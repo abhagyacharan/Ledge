@@ -1,25 +1,40 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Eye, EyeOff, Milestone } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, Milestone } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { useState } from "react";
-import { SectionCard } from "@/components/dash/page-title";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import { TaskRow } from "@/modules/todos/components/task-row";
 import type { DateContext } from "@/modules/todos/components/types";
 import type { TaskRow as TaskRowData } from "@/server/data/tasks";
+import { inDaysWords, type ListGroup, type PhaseState } from "../../plan-page";
 import { groupByPhase, visibleTasks, type PhaseGroup } from "../../plan-view";
 
+/** What a phase card needs besides its tasks (worked out on the server, see plan-page.tsx). */
+export type PhaseInfo = {
+  id: string;
+  /** "Week 2" and "Portfolio": the label is both, the card prints "Week 2 · Portfolio". */
+  prefix: string;
+  name: string;
+  /** "7 – 20 Dec" */
+  range: string;
+  state: PhaseState;
+  endsWith: string | null;
+};
+
 const foldButton =
-  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-dash-ink-soft outline-none transition-colors duration-150 hover:bg-dash-well/70 hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-10";
+  "flex min-h-11 w-full items-center gap-3 rounded-xl px-1 text-[13px] font-medium text-dash-ink-soft outline-none transition-colors duration-150 hover:bg-dash-well/70 hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-10";
+
+const card =
+  "min-w-0 rounded-2xl border border-dash-edge bg-dash-card text-dash-ink shadow-(--dash-card-shadow)";
 
 /**
- * A plan's phases as cards of the app's real task rows (docs/plans designs 8j, 8k): the same rows
- * as Today and Upcoming, so ticking, Undo and the detail drawer work exactly as there. A
- * milestone says so on its row. With a mouse the done tasks of a phase fold away while something
- * in it is still open ("Show 3 done"); on a phone a long phase folds its tail ("6 more tasks").
- * A finished or archived plan (`folding` false) is shown in full.
+ * A plan's phases as cards of the app's real task rows (docs/plans redesign 10l, 10m, 10v): the
+ * same rows as Today and Upcoming, so ticking, Undo and the detail drawer work exactly as there.
+ * Only the current phase starts open ("Now 2 of 5", with "Show 2 done" for the ticked ones); a
+ * finished phase folds to "done 4 of 4" and a later one to its dates, its count and what it ends
+ * with. A finished or archived plan is a record and starts with every phase folded. Another
+ * grouping (By due date, Manual order, from the View button of the plan's list) is one card.
  */
 export function PlanTasks({
   phases,
@@ -27,29 +42,68 @@ export function PlanTasks({
   milestoneIds,
   ctx,
   folding,
+  mode = "phase",
+  showDone = false,
 }: {
-  phases: { id: string; name: string }[];
+  phases: PhaseInfo[];
   /** The plan's tasks with their subtasks, as `getPlanTasks` returns them. */
   tasks: TaskRowData[];
   milestoneIds: string[];
   ctx: DateContext;
+  /** False for a finished or archived plan: every phase starts folded and shows everything. */
   folding: boolean;
+  mode?: ListGroup;
+  /** Show every ticked task (the View menu's "Show done tasks"). */
+  showDone?: boolean;
 }) {
-  const desktop = useMediaQuery("(min-width: 768px)");
-  const groups = groupByPhase(phases, tasks);
   const milestones = new Set(milestoneIds);
+  const subtasksOf = (id: string) => tasks.filter((t) => t.parentId === id);
 
+  if (mode !== "phase") {
+    const top = tasks.filter((t) => t.parentId === null);
+    return (
+      <section aria-label="Tasks" className={cn(card, "px-4 py-2 md:px-5")}>
+        {top.length === 0 ? (
+          <p className="py-3 text-[13px] text-dash-ink-soft">Nothing to show with these choices.</p>
+        ) : (
+          <ul>
+            <AnimatePresence initial={false}>
+              {top.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  subtasks={subtasksOf(task.id)}
+                  ctx={ctx}
+                  marker={
+                    milestones.has(task.id) ? (
+                      <MilestoneMark
+                        when={task.dueDate ? inDaysWords(task.dueDate, ctx.today) : null}
+                      />
+                    ) : undefined
+                  }
+                />
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+      </section>
+    );
+  }
+
+  const groups = groupByPhase(phases, tasks);
+  const byId = new Map(phases.map((p) => [p.id, p]));
   return (
     <div className="flex flex-col gap-3 md:gap-4">
       {groups.map((group) => (
         <PhaseCard
           key={group.id}
           group={group}
+          info={byId.get(group.id) ?? null}
           all={tasks}
           milestones={milestones}
           ctx={ctx}
-          desktop={desktop}
           folding={folding}
+          showDone={showDone}
         />
       ))}
     </div>
@@ -58,96 +112,129 @@ export function PlanTasks({
 
 function PhaseCard({
   group,
+  info,
   all,
   milestones,
   ctx,
-  desktop,
   folding,
+  showDone: showAllDone,
 }: {
   group: PhaseGroup<TaskRowData>;
+  info: PhaseInfo | null;
   all: TaskRowData[];
   milestones: Set<string>;
   ctx: DateContext;
-  desktop: boolean;
   folding: boolean;
+  showDone: boolean;
 }) {
+  const state: PhaseState = info?.state ?? "later";
+  const [open, setOpen] = useState(folding && state === "current");
   const [showDone, setShowDone] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const { shown, hiddenDone, hiddenMore } = visibleTasks(group.tasks, {
-    desktop,
-    showDone,
-    expanded,
-    folding,
+  const panelId = useId();
+  const { shown, hiddenDone } = visibleTasks(group.tasks, {
+    desktop: true,
+    showDone: showDone || showAllDone,
+    expanded: true,
+    // A finished phase shows its ticked tasks when opened: they are all there is.
+    folding: folding && state !== "done",
   });
-  // The fold buttons stay after they have been used, so the choice can be undone.
-  const canHideDone = desktop && folding && showDone && group.done > 0 && group.done < group.total;
-  const canCollapse = !desktop && folding && expanded && group.total > 7;
-  const headingId = `phase-${group.id}`;
+  const canHideDone =
+    folding && showDone && !showAllDone && group.done > 0 && group.done < group.total;
+  const title = info ? `${info.prefix} · ${info.name}` : group.name;
+  const count = `${group.done} of ${group.total}`;
+
+  let aside: string;
+  if (!folding || state === "done") aside = state === "done" ? `done ${count}` : count;
+  else if (state === "current") aside = `Now ${count}`;
+  else {
+    aside = [
+      info?.range,
+      `${group.total} ${group.total === 1 ? "task" : "tasks"}`,
+      info?.endsWith ? `ends with ${info.endsWith}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
 
   return (
-    <SectionCard
-      id={headingId}
-      heading={<span className="text-[15px] font-semibold">{group.name}</span>}
-      aside={
-        <span className="font-mono text-xs font-medium text-dash-ink-soft">
-          {group.done} of {group.total}
-          <span className="sr-only"> done</span>
-        </span>
-      }
-      className="md:px-5"
-    >
-      {group.total === 0 ? (
-        <p className="py-3 text-[13px] text-dash-ink-soft">No tasks in this phase yet.</p>
-      ) : (
-        <ul>
-          <AnimatePresence initial={false}>
-            {shown.map((task) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                subtasks={all.filter((t) => t.parentId === task.id)}
-                ctx={ctx}
-                marker={milestones.has(task.id) ? <MilestoneMark /> : undefined}
-              />
-            ))}
-          </AnimatePresence>
-        </ul>
-      )}
-
-      {hiddenDone > 0 ? (
-        <button type="button" onClick={() => setShowDone(true)} className={foldButton}>
-          <Eye aria-hidden className="size-4 w-5" />
-          Show {hiddenDone} done
+    <section aria-labelledby={`${panelId}-title`} className={card}>
+      <h2 id={`${panelId}-title`}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((o) => !o)}
+          className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:px-5"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold break-words">{title}</span>
+            <span className="mt-0.5 block font-mono text-xs leading-snug font-medium break-words text-dash-ink-soft">
+              {aside}
+              {open && state === "current" && info ? ` · ${info.range}` : ""}
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "size-4 shrink-0 text-dash-ink-soft transition-transform duration-200 ease-snap motion-reduce:transition-none",
+              open && "rotate-180",
+            )}
+          />
         </button>
+      </h2>
+      {open ? (
+        <div id={panelId} className="px-4 pb-2 md:px-5">
+          {group.total === 0 ? (
+            <p className="py-3 text-[13px] text-dash-ink-soft">No tasks in this phase yet.</p>
+          ) : (
+            <ul className="border-t border-dash-edge">
+              <AnimatePresence initial={false}>
+                {shown.map((task) => (
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    subtasks={all.filter((t) => t.parentId === task.id)}
+                    ctx={ctx}
+                    marker={
+                      milestones.has(task.id) ? (
+                        <MilestoneMark
+                          when={
+                            task.status === "open" && task.dueDate
+                              ? inDaysWords(task.dueDate, ctx.today)
+                              : null
+                          }
+                        />
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
+          {hiddenDone > 0 ? (
+            <button type="button" onClick={() => setShowDone(true)} className={foldButton}>
+              <Eye aria-hidden className="size-4" />
+              Show {hiddenDone} done
+            </button>
+          ) : null}
+          {canHideDone ? (
+            <button type="button" onClick={() => setShowDone(false)} className={foldButton}>
+              <EyeOff aria-hidden className="size-4" />
+              Hide {group.done} done
+            </button>
+          ) : null}
+        </div>
       ) : null}
-      {canHideDone ? (
-        <button type="button" onClick={() => setShowDone(false)} className={foldButton}>
-          <EyeOff aria-hidden className="size-4 w-5" />
-          Hide {group.done} done
-        </button>
-      ) : null}
-      {hiddenMore > 0 ? (
-        <button type="button" onClick={() => setExpanded(true)} className={foldButton}>
-          <ChevronDown aria-hidden className="size-4 w-5" />
-          {hiddenMore} more {hiddenMore === 1 ? "task" : "tasks"}
-        </button>
-      ) : null}
-      {canCollapse ? (
-        <button type="button" onClick={() => setExpanded(false)} className={foldButton}>
-          <ChevronUp aria-hidden className="size-4 w-5" />
-          Show fewer
-        </button>
-      ) : null}
-    </SectionCard>
+    </section>
   );
 }
 
-/** "Milestone" with its icon, in a row's details line: a word and an icon, not colour alone. */
-function MilestoneMark({ className }: { className?: string }) {
+/** "Milestone · in 3 days" with its icon, in a row's details line: words and an icon, not colour alone. */
+function MilestoneMark({ when }: { when: string | null }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 font-semibold text-dash-ink", className)}>
+    <span className="inline-flex items-center gap-1 font-semibold text-dash-ink">
       <Milestone aria-hidden className="size-3.5" />
-      Milestone
+      Milestone{when ? ` · ${when}` : ""}
     </span>
   );
 }

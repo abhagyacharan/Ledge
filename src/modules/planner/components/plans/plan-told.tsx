@@ -1,50 +1,56 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { Sheet, SheetBody, SheetHeader } from "@/components/dash/sheet";
 import { cn } from "@/lib/utils";
 import type { ToldRow } from "../../plan-view";
 
 /**
- * "What you told Ledge" (docs/plans designs 8j): the goal in your words, the plan length and time,
- * and every question with its answer, follow-ups too ("Skipped" for a skip). A fold that starts
- * closed; read-only, because an active plan changes through "Add more tasks".
+ * The plan's "why" line and "See what you told Ledge" (docs/plans redesign 10l, 10v). The line
+ * is a short read of the goal; the button opens a sheet with the full goal in your words, the plan
+ * length and time, and every question with its answer, follow-ups too ("Skipped" for a skip).
+ * Read-only, because an active plan changes through "Add more tasks". It replaces the old fold.
  */
-export function PlanTold({ goal, rows }: { goal: string; rows: ToldRow[] }) {
+export function PlanWhy({
+  line,
+  goal,
+  rows,
+  className,
+}: {
+  line: string;
+  goal: string;
+  rows: ToldRow[];
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
-  const id = useId();
   return (
-    <section className="rounded-2xl border border-dash-edge bg-dash-card text-dash-ink shadow-(--dash-card-shadow)">
-      <h2>
+    <div className={className}>
+      <p className="text-[14px] leading-relaxed break-words text-dash-ink-soft md:text-[15px]">
+        {line}{" "}
         <button
           type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen((o) => !o)}
-          className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl px-4 text-left text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-11 items-center font-semibold text-dash-ink underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8"
         >
-          What you told Ledge
-          <ChevronDown
-            aria-hidden
-            className={cn(
-              "size-4 shrink-0 text-dash-ink-soft transition-transform duration-200 ease-snap",
-              open && "rotate-180",
-            )}
-          />
+          See what you told Ledge
         </button>
-      </h2>
-      {open ? (
-        <div id={id} className="flex flex-col gap-3 px-4 pb-4">
-          <blockquote className="rounded-2xl bg-dash-well px-3.5 py-3 text-sm leading-relaxed break-words">
+      </p>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetHeader
+          title="What you told Ledge"
+          description={`${goal.length.toLocaleString("en-US")} / 1,000`}
+        />
+        <SheetBody className="flex flex-col gap-4 pb-4">
+          <blockquote className="rounded-2xl bg-dash-well px-4 py-3.5 text-[15px] leading-relaxed break-words whitespace-pre-line text-dash-ink">
             &ldquo;{goal}&rdquo;
           </blockquote>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 text-[13px] leading-snug">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[13px] leading-snug">
             {rows.map((row, i) => (
               <div key={`${row.label}-${i}`} className="contents">
                 <dt className="text-dash-ink-soft">{row.label}</dt>
                 <dd
                   className={cn(
-                    "max-w-[60vw] text-right font-medium break-words md:max-w-xs",
+                    "text-right font-medium break-words",
                     row.mono && "font-mono",
                     row.text === "Skipped" && "font-normal text-dash-ink-soft",
                   )}
@@ -54,8 +60,8 @@ export function PlanTold({ goal, rows }: { goal: string; rows: ToldRow[] }) {
               </div>
             ))}
           </dl>
-        </div>
-      ) : null}
-    </section>
+        </SheetBody>
+      </Sheet>
+    </div>
   );
 }

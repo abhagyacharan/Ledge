@@ -14,6 +14,7 @@ import {
   FolderOpen,
   Repeat as RepeatIcon,
   Target,
+  Timer,
   Trash2,
   TriangleAlert,
   X,
@@ -42,6 +43,11 @@ import {
 import { daysBetween, formatRowDay, formatTime, isOverdue, timeNowIn, trimTime } from "@/lib/dates";
 import { describeStored } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
+import type { ChangeKind } from "@/modules/planner/change";
+import { AskLedgeChips } from "@/modules/planner/components/shared/ask-ledge-chips";
+import { changeSavedTaskAction, undoChangeSavedTaskAction } from "@/modules/planner/actions";
+import { composeNotes, parseEstimateLine } from "@/modules/planner/estimate";
+import { MAX_ESTIMATE, MIN_ESTIMATE } from "@/modules/planner/schema";
 import type { ReminderChoice } from "@/modules/reminders/schema";
 import type { List } from "@/server/db/schema";
 import type { TaskRow } from "@/server/data/tasks";
@@ -70,7 +76,17 @@ export type TaskDetailData = {
   /** Title of the parent when this task is a subtask. */
   parentTitle: string | null;
   /** The plan this task belongs to, and its phase, for the chip under the title. */
-  plan?: { planId: string; title: string; phase: string | null } | null;
+  plan?: {
+    planId: string;
+    title: string;
+    /** The phase's place in the plan ("Week 2"), else its name. */
+    phase: string | null;
+    /**
+     * "Ask Ledge to change this" for this task: "on", "off" when the server has no AI key, or
+     * "none" when the plan is not active (a saved change only applies to an active plan).
+     */
+    askLedge: "on" | "off" | "none";
+  } | null;
   /** The task's reminder choice (null: none set) and the Settings default that may apply to it. Null when push is not set up. */
   reminder?: { choice: ReminderChoice | null; defaultChoice: ReminderChoice | null } | null;
 };
@@ -149,7 +165,36 @@ function DrawerBody({
   const done = task.status === "done";
 
   const [title, setTitle] = useState(task.title);
-  const [notes, setNotes] = useState(task.notes ?? "");
+  // A plan task keeps its time estimate as the first line of its notes (planner/estimate.ts): the
+  // Estimate row edits that line and the notes box shows only the rest.
+  const planTask = Boolean(plan) && !isSubtask;
+  const [estimate, setEstimate] = useState<number | null>(
+    planTask ? parseEstimateLine(task.notes).minutes : null,
+  );
+  const [notes, setNotes] = useState(
+    planTask ? parseEstimateLine(task.notes).rest : (task.notes ?? ""),
+  );
+  const notesOf = (text: string, minutes: number | null) =>
+    planTask ? (composeNotes(minutes, text) ?? "") : text.trim();
+  // A change made from outside the fields (Ask Ledge) arrives as new props: show it.
+  const [seenTitle, setSeenTitle] = useState(task.title);
+  const [seenNotes, setSeenNotes] = useState(task.notes);
+  if (task.title !== seenTitle) {
+    setSeenTitle(task.title);
+    setTitle(task.title);
+  }
+  if (task.notes !== seenNotes) {
+    setSeenNotes(task.notes);
+    if (task.notes !== (notesOf(notes, estimate) || null)) {
+      if (planTask) {
+        const parsed = parseEstimateLine(task.notes);
+        setEstimate(parsed.minutes);
+        setNotes(parsed.rest);
+      } else {
+        setNotes(task.notes ?? "");
+      }
+    }
+  }
   const [titleError, setTitleError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -208,11 +253,33 @@ function DrawerBody({
     setTitle(next);
   }
 
-  async function saveNotes() {
-    const next = notes.trim();
+  async function saveNotes(minutes: number | null = estimate) {
+    const next = notesOf(notes, minutes);
     if (next !== (task.notes ?? "") && !(await save({ notes: next }))) {
-      setNotes(task.notes ?? "");
+      const parsed = planTask ? parseEstimateLine(task.notes) : null;
+      setNotes(parsed ? parsed.rest : (task.notes ?? ""));
+      if (parsed) setEstimate(parsed.minutes);
     }
+  }
+
+  function commitEstimate(text: string) {
+    const digits = text.replace(/\D/g, "");
+    const minutes =
+      digits === ""
+        ? null
+        : Math.min(MAX_ESTIMATE, Math.max(MIN_ESTIMATE, Number.parseInt(digits, 10)));
+    setEstimate(minutes);
+    if (minutes !== estimate) void saveNotes(minutes);
+  }
+
+  /** Ask Ledge: change this saved task in place; the toast's Undo puts it back. */
+  async function askLedge(kind: ChangeKind): Promise<string | null> {
+    if (!plan) return null;
+    const result = await changeSavedTaskAction({ planId: plan.planId, taskId: task.id, kind });
+    if (!result.ok) return result.error;
+    undoToast(result.data.summary, () => void run(undoChangeSavedTaskAction(result.data)));
+    router.refresh();
+    return null;
   }
 
   async function trash() {
@@ -463,6 +530,31 @@ function DrawerBody({
               className="ml-auto h-11 rounded-full bg-transparent px-2 text-right text-[14px] font-medium text-dash-ink outline-none hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 disabled:text-dash-ink-soft"
             />
           </div>
+          {planTask ? (
+            <div className={rowClass}>
+              <label htmlFor="task-estimate" className={rowLabel}>
+                <Timer aria-hidden className="size-4" /> Estimate
+              </label>
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                <input
+                  id="task-estimate"
+                  key={estimate ?? "none"}
+                  inputMode="numeric"
+                  defaultValue={estimate ?? ""}
+                  placeholder="None"
+                  aria-describedby="task-estimate-unit"
+                  onBlur={(e) => commitEstimate(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  className="h-11 w-20 rounded-full bg-transparent px-2 text-right font-mono text-[14px] font-medium text-dash-ink outline-none placeholder:font-sans placeholder:font-normal placeholder:text-dash-ink-soft hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
+                <span id="task-estimate-unit" className="text-[14px] text-dash-ink-soft">
+                  min
+                </span>
+              </span>
+            </div>
+          ) : null}
           {reminders.available && detail.reminder ? (
             <div className={rowClass}>
               <span className={rowLabel}>
@@ -607,6 +699,15 @@ function DrawerBody({
             className="field-sizing-content min-h-24 w-full resize-none bg-transparent text-[15px] leading-relaxed text-dash-ink outline-none placeholder:text-dash-ink-soft md:text-sm"
           />
         </div>
+
+        {plan && !isSubtask && plan.askLedge !== "none" && done === false ? (
+          <AskLedgeChips
+            onAsk={askLedge}
+            disabled={plan.askLedge === "off"}
+            repeating={Boolean(view.recurrenceRule)}
+            className="rounded-2xl border border-dash-edge bg-dash-card px-4 py-3 shadow-(--dash-card-shadow) md:border-0 md:bg-dash-well md:shadow-none"
+          />
+        ) : null}
 
         <div className="flex gap-2 pt-1">
           <button type="button" className={actionButton} onClick={() => void duplicate()}>
