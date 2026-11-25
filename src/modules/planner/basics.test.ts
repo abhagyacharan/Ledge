@@ -161,11 +161,12 @@ describe("the resolver keeps tasks inside the start date and off weekends", () =
       ]),
       { today, end, start, weekdaysOnly: true },
     );
-    expect(plan.tasks.map((t) => t.dueDate)).toEqual([
-      "2026-12-07",
-      "2026-12-07",
-      "2026-12-29",
-      "2026-12-05", // a repeat follows its own rule
+    // Phase p1 ends Sunday 6 Dec: its weekend tasks go back to Friday 4 Dec, so they stay in p1.
+    expect(plan.tasks.map((t) => [t.dueDate, t.phaseId])).toEqual([
+      ["2026-12-04", "p1"],
+      ["2026-12-04", "p1"],
+      ["2026-12-29", "p1"],
+      ["2026-12-05", "p1"], // a repeat follows its own rule
     ]);
     for (const t of plan.tasks.filter((x) => x.repeat === "none")) {
       expect(isoWeekday(t.dueDate as string)).toBeLessThan(6);

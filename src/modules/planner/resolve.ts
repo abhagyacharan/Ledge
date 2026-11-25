@@ -240,12 +240,20 @@ export type TaskWindow = {
 /**
  * A date moved off the weekend for "Weekdays only": Saturday and Sunday go to the Monday after,
  * or to the Friday before when that Monday is past `end`. Kept as it is when neither fits.
+ * With `phaseEnd`, a date inside its phase also stays inside it: when the Monday would be past the
+ * phase's last day it goes to the Friday before instead, so the task keeps the right phase.
  */
-export function moveOffWeekend(date: string, start: string, end: string): string {
+export function moveOffWeekend(
+  date: string,
+  start: string,
+  end: string,
+  phaseEnd?: string | null,
+): string {
   const day = isoWeekday(date);
   if (day < 6) return date;
+  const limit = phaseEnd && date <= phaseEnd && phaseEnd < end ? phaseEnd : end;
   const monday = addDaysIso(date, 8 - day);
-  if (monday <= end) return monday;
+  if (monday <= limit) return monday;
   const friday = addDaysIso(date, 5 - day);
   return friday >= start ? friday : date;
 }
@@ -283,9 +291,15 @@ export function resolveTasks(raw: ModelPlanTask[], window: TaskWindow): DraftTas
       checks.push(`A repeat needs a date, so it starts ${window.firstDayWords ?? "today"}.`);
     }
     if (repeat !== "none" && !dueDate) repeat = "none";
-    // Weekdays only: a one-off task never lands on a weekend. Repeats follow their own rule.
+
+    const mapped = window.idMap?.get(task.phaseId);
+    const known = phases.some((p) => p.id === task.phaseId);
+    const phase = mapped ?? (known ? task.phaseId : nearestPhase(phases, dueDate));
+    // Weekdays only: a one-off task never lands on a weekend, and the move keeps it in its phase.
+    // Repeats follow their own rule.
     if (window.weekdaysOnly && repeat === "none" && dueDate) {
-      dueDate = moveOffWeekend(dueDate, today, end);
+      const phaseEnd = phases.find((p) => p.id === phase)?.endDate ?? null;
+      dueDate = moveOffWeekend(dueDate, today, end, phaseEnd);
     }
 
     let repeatUntil: string | null = null;
@@ -301,9 +315,6 @@ export function resolveTasks(raw: ModelPlanTask[], window: TaskWindow): DraftTas
       }
     }
 
-    const mapped = window.idMap?.get(task.phaseId);
-    const known = phases.some((p) => p.id === task.phaseId);
-    const phase = mapped ?? (known ? task.phaseId : nearestPhase(phases, dueDate));
     if ((perPhase.get(phase) ?? 0) >= window.maxPerPhase) continue;
     perPhase.set(phase, (perPhase.get(phase) ?? 0) + 1);
 
