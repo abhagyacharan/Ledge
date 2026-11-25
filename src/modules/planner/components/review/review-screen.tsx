@@ -1,12 +1,10 @@
 "use client";
 
-import { ChevronRight, Loader2, X } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Sheet, SheetBody, SheetHeader } from "@/components/dash/sheet";
-import { describeBasics } from "../../schema";
+import { DashButton } from "@/components/dash/dash-button";
+import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
 import { run, UNDO_MS } from "@/modules/todos/components/run-action";
 import { useTodos } from "@/modules/todos/components/todos-provider";
 import {
@@ -16,10 +14,14 @@ import {
   undoAddMoreTasksAction,
   undoAddPlanAction,
 } from "../../actions";
+import { moveLaterByWeek } from "../../plan-edit";
+import { draftWeeklyLoad } from "../../plan-status";
 import {
   draftPlanSchema,
+  isWeekdaysOnly,
   MAX_MORE_TASKS,
   MAX_TASKS,
+  weeklyBudgetMinutes,
   type DraftPlan,
   type DraftTask,
   type ListChoice,
@@ -27,26 +29,38 @@ import {
 } from "../../schema";
 import { ReviewSkeleton } from "../flow/making-step";
 import type { FlowDates } from "../flow/types";
-import { CardEditor } from "./card-editor";
 import { CardsView, type CardsHandle } from "./cards-view";
-import { ListView, phaseAnchor } from "./list-view";
-import { PhaseStrip, TitleField, ViewToggle } from "./review-parts";
+import { ChangeAsk } from "./change-ask";
+import { LoadStrip } from "./load-strip";
+import { Outline, phaseAnchor, type PhaseAction } from "./outline";
+import { Kbd, ReviewHeader } from "./review-header";
+import { PhaseStrip, ViewToggle } from "./review-parts";
 import {
+  applySuggestion,
   blankTask,
-  cutTasks,
+  countsLine,
+  cutPhase,
+  firstProblemKey,
   insertInPhase,
   isCut,
+  keepAll,
   keptTasks,
+  moreTitle,
   orderedTasks,
+  overBudgetNote,
+  phasePrefix,
   setCut,
   shortTitle,
   summarize,
   taskProblems,
 } from "./review-logic";
-import { CutTray, destinationName, SummaryFrame, SummaryPanel, type ListState } from "./summary";
+import { CardEditor } from "./card-editor";
+import { CutTray, destinationName, type ListState } from "./summary";
+import { TaskPanel } from "./task-panel";
 import {
   clearPosition,
   readPosition,
+  useIsDesktop,
   useMounted,
   useReviewView,
   writePosition,
@@ -56,10 +70,12 @@ export type ReviewScreenProps = {
   /** "new": the plan being made (draft). "more": suggestions for an active plan. */
   mode: "new" | "more";
   planId: string;
-  /** The cards and the plan around them. For "more", only title, phases, dates and tasks matter. */
+  /** The tasks and the plan around them. For "more", only title, phases, dates and tasks matter. */
   draft: DraftPlan;
   basics: PlanBasics | null;
   dates: FlowDates;
+  /** False when the server has no AI key: the Ask Ledge chips are shown off. Default true. */
+  aiAvailable?: boolean;
 };
 
 /** The review waits for the browser: it reads where you were and which view you like. */
@@ -80,14 +96,32 @@ const isTyping = (target: EventTarget | null) =>
   (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 const isPressable = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
-  target.closest("button, a, [role=radio], [role=checkbox]") !== null;
+  target.closest("button, a, [role=radio], [role=checkbox], [role=tab]") !== null;
 
-function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenProps) {
+function focusDetailTitle(select = false) {
+  const input = document
+    .getElementById("review-detail")
+    ?.querySelector<HTMLInputElement>('input[aria-label="Task title"]');
+  input?.focus();
+  if (select) input?.select();
+}
+
+function ReviewInner({
+  mode,
+  planId,
+  draft: base,
+  basics,
+  dates,
+  aiAvailable = true,
+}: ReviewScreenProps) {
   const router = useRouter();
   const { lists, inboxId } = useTodos();
   const [view, setView] = useReviewView();
+  const desktop = useIsDesktop();
   const isNew = mode === "new";
   const maxTasks = isNew ? MAX_TASKS : MAX_MORE_TASKS;
+  // A wide screen always shows the outline beside the detail; One by one is a phone choice.
+  const outlineMode = desktop || view === "list";
 
   const [tasks, setTasks] = useState<DraftTask[]>(() => orderedTasks(base.tasks, base.phases));
   const [title, setTitle] = useState(base.title);
@@ -99,42 +133,58 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
   const [index, setIndex] = useState(() =>
     Math.min(readPosition(planId), Math.max(0, base.tasks.length - 1)),
   );
-  const [seen, setSeen] = useState(() => Math.min(readPosition(planId) + 1, base.tasks.length));
-  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [selectedKey, setSelectedKey] = useState<string | null>(base.tasks[0]?.key ?? null);
+  const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [freshKey, setFreshKey] = useState<string | null>(null);
-  const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [trayOpen, setTrayOpen] = useState(false);
-  const [selectedKey, setSelectedKey] = useState<string | null>(base.tasks[0]?.key ?? null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [addError, setAddError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | undefined>();
   const [adding, setAdding] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [focusToken, setFocusToken] = useState(0);
+  /** Bumps when something outside the editor changed a task, so the editor starts from it. */
+  const [version, setVersion] = useState(0);
   const cards = useRef<CardsHandle>(null);
 
   const phases = base.phases;
+  const planStart = base.startDate;
+  const planEnd = base.endDate;
   const total = tasks.length;
   const summary = useMemo(
     () =>
       summarize({
         tasks,
         phases,
-        startDate: base.startDate,
-        endDate: base.endDate,
+        startDate: planStart,
+        endDate: planEnd,
         today: dates.today,
         locale: dates.locale,
       }),
-    [tasks, phases, base.startDate, base.endDate, dates.today, dates.locale],
+    [tasks, phases, planStart, planEnd, dates.today, dates.locale],
   );
+  const problems = useMemo(
+    () =>
+      taskProblems(
+        keptTasks(tasks),
+        dates.today,
+        isNew ? { start: planStart, end: planEnd } : undefined,
+      ),
+    [tasks, dates.today, isNew, planStart, planEnd],
+  );
+  const problemCount = Object.keys(problems).length;
+  const weeks = useMemo(
+    () =>
+      isNew && basics
+        ? draftWeeklyLoad({ tasks, startDate: planStart, endDate: planEnd }, basics)
+        : [],
+    [isNew, basics, tasks, planStart, planEnd],
+  );
+  const selected = tasks.find((t) => t.key === selectedKey) ?? tasks[0];
   const current = tasks[index];
-  const stripPhase =
-    view === "cards"
-      ? (current?.phaseId ?? null)
-      : (tasks.find((t) => t.key === selectedKey)?.phaseId ?? null);
+  const stripPhase = outlineMode ? (selected?.phaseId ?? null) : (current?.phaseId ?? null);
 
-  // ---- remembering where you were
+  // ---- remembering where you were (One by one)
   useEffect(() => {
     writePosition(planId, index);
   }, [planId, index]);
@@ -176,16 +226,22 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
     return () => window.clearTimeout(timer);
   }, [isNew, draftNow, saveNow]);
 
-  // ---- changing cards
+  // ---- changing tasks
   const updateTask = useCallback((key: string, next: DraftTask) => {
     setTasks((all) => all.map((t) => (t.key === key ? next : t)));
-    setErrors((e) => {
-      if (!(key in e)) return e;
-      const rest = { ...e };
-      delete rest[key];
-      return rest;
-    });
   }, []);
+  /** An edit from the detail: applied at once, and the task moves if its phase changed. */
+  const editTask = useCallback(
+    (key: string, next: DraftTask) => {
+      setTasks((all) =>
+        orderedTasks(
+          all.map((t) => (t.key === key ? next : t)),
+          phases,
+        ),
+      );
+    },
+    [phases],
+  );
 
   function offerUndo(message: string, undo: () => void) {
     toast(message, {
@@ -195,6 +251,122 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
     });
   }
 
+  function restore(snapshot: DraftTask[]) {
+    setTasks(snapshot);
+    setVersion((v) => v + 1);
+  }
+
+  function cutRow(key: string) {
+    const task = tasks.find((t) => t.key === key);
+    if (!task || isCut(task)) return;
+    updateTask(key, setCut(task, true));
+    setVersion((v) => v + 1);
+    offerUndo(`Cut “${shortTitle(task.title)}”`, () => {
+      updateTask(key, task);
+      setVersion((v) => v + 1);
+    });
+  }
+
+  function bringBack(key: string) {
+    const task = tasks.find((t) => t.key === key);
+    if (!task || !isCut(task)) return;
+    updateTask(key, setCut(task, false));
+    setVersion((v) => v + 1);
+  }
+
+  function bringAllBack() {
+    setTasks((all) => keepAll(all));
+    setVersion((v) => v + 1);
+  }
+
+  function phaseAction(phaseId: string, action: PhaseAction) {
+    const snapshot = tasks;
+    const prefix = (() => {
+      const phase = phases.find((p) => p.id === phaseId);
+      return phase ? phasePrefix(phase, planStart, planEnd) : "the phase";
+    })();
+    if (action === "keep") {
+      setTasks(keepAll(tasks, phaseId));
+      setVersion((v) => v + 1);
+      return;
+    }
+    if (action === "cut") {
+      const next = cutPhase(tasks, phaseId);
+      const n = next.filter(isCut).length - tasks.filter(isCut).length;
+      if (n === 0) return;
+      restoreAfter(next, `Cut ${n} ${n === 1 ? "task" : "tasks"} in ${prefix}`, snapshot);
+      return;
+    }
+    const result = moveLaterByWeek({ tasks, startDate: planStart, endDate: planEnd }, phaseId, {
+      weekdaysOnly: basics ? isWeekdaysOnly(basics) : false,
+    });
+    if (result.moved === 0 && result.stopped === 0) {
+      toast(result.message, { id: "plan-review", duration: UNDO_MS });
+      return;
+    }
+    restoreAfter(result.tasks, result.message, snapshot);
+  }
+
+  function restoreAfter(next: DraftTask[], message: string, snapshot: DraftTask[]) {
+    setTasks(next);
+    setVersion((v) => v + 1);
+    offerUndo(message, () => restore(snapshot));
+  }
+
+  function applyReply(key: string, replacements: DraftTask[]) {
+    const before = tasks;
+    const old = before.find((t) => t.key === key);
+    const next = applySuggestion(before, key, replacements, phases);
+    if (next === before) return;
+    const oldKeys = new Set(before.map((t) => t.key));
+    const first = next.find((t) => !oldKeys.has(t.key));
+    setTasks(next);
+    setVersion((v) => v + 1);
+    if (first) {
+      setSelectedKey(first.key);
+      setSheetKey((open) => (open === key ? first.key : open));
+      const at = next.findIndex((t) => t.key === first.key);
+      if (at >= 0) setIndex(at);
+    }
+    offerUndo(`Changed “${shortTitle(old?.title ?? "task")}”`, () => {
+      restore(before);
+      setSelectedKey(key);
+      const at = before.findIndex((t) => t.key === key);
+      if (at >= 0) setIndex(at);
+    });
+  }
+
+  function openTask(key: string) {
+    setSelectedKey(key);
+    if (!desktop) setSheetKey(key);
+  }
+
+  function openSelected(key: string) {
+    setSelectedKey(key);
+    if (desktop) requestAnimationFrame(() => focusDetailTitle());
+    else setSheetKey(key);
+  }
+
+  function addTask(phaseId: string) {
+    if (tasks.length >= maxTasks) return;
+    const phase = phases.find((p) => p.id === phaseId);
+    const date = phase ? (phase.startDate > dates.today ? phase.startDate : dates.today) : null;
+    const blank = blankTask(tasks, phaseId, date);
+    const next = insertInPhase(tasks, blank, phases);
+    setTasks(next);
+    setSelectedKey(blank.key);
+    const at = next.findIndex((t) => t.key === blank.key);
+    if (at >= 0) setIndex(at);
+    if (outlineMode) {
+      if (desktop) requestAnimationFrame(() => focusDetailTitle(true));
+      else setSheetKey(blank.key);
+    } else {
+      setFreshKey(blank.key);
+      setEditingKey(blank.key);
+    }
+  }
+
+  // ---- One by one: decide, edit
   function decide(direction: "cut" | "keep") {
     const task = tasks[index];
     if (!task) return;
@@ -203,43 +375,25 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
       direction === "cut" ? setCut(task, true) : isCut(task) ? setCut(task, false) : task;
     if (nextTask !== task) updateTask(task.key, nextTask);
     if (index >= tasks.length - 1) {
-      setSummaryOpen(true);
-      setSeen(tasks.length);
+      // The last one: everything is decided, so show the whole plan to add.
+      setSelectedKey(task.key);
+      setView("list");
     } else {
       setIndex(index + 1);
-      setSeen((s) => Math.max(s, index + 2));
     }
     setFocusToken((t) => t + 1);
     offerUndo(`${direction === "cut" ? "Cut" : "Kept"} “${shortTitle(task.title)}”`, () => {
       updateTask(task.key, task);
-      setSummaryOpen(false);
       setIndex(was);
       setFocusToken((t) => t + 1);
     });
-  }
-
-  function cutRow(key: string) {
-    const task = tasks.find((t) => t.key === key);
-    if (!task || isCut(task)) return;
-    updateTask(key, setCut(task, true));
-    offerUndo(`Cut “${shortTitle(task.title)}”`, () => updateTask(key, task));
-  }
-
-  function bringBack(key: string) {
-    const task = tasks.find((t) => t.key === key);
-    if (!task || !isCut(task)) return;
-    updateTask(key, setCut(task, false));
-  }
-
-  function bringAllBack() {
-    setTasks((all) => all.map((t) => (isCut(t) ? setCut(t, false) : t)));
   }
 
   function startEdit(key: string) {
     setEditingKey(key);
     setSelectedKey(key);
     const at = tasks.findIndex((t) => t.key === key);
-    if (view === "cards" && at >= 0) setIndex(at);
+    if (!outlineMode && at >= 0) setIndex(at);
   }
 
   function finishEdit(key: string, next: DraftTask) {
@@ -250,7 +404,7 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
     setTasks((all) => {
       const ordered = orderedTasks(all, phases);
       const at = ordered.findIndex((t) => t.key === key);
-      if (view === "cards" && at >= 0) setIndex(at);
+      if (at >= 0) setIndex(at);
       return ordered;
     });
     setFocusToken((t) => t + 1);
@@ -268,35 +422,33 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
     setFocusToken((t) => t + 1);
   }
 
-  function addTask(phaseId: string) {
-    if (tasks.length >= maxTasks) return;
-    const phase = phases.find((p) => p.id === phaseId);
-    const date = phase ? (phase.startDate > dates.today ? phase.startDate : dates.today) : null;
-    const blank = blankTask(tasks, phaseId, date);
-    const next = insertInPhase(tasks, blank, phases);
-    setTasks(next);
-    setFreshKey(blank.key);
-    setEditingKey(blank.key);
-    setSelectedKey(blank.key);
-    setSummaryOpen(false);
-    const at = next.findIndex((t) => t.key === blank.key);
+  function showFirstProblem() {
+    const key = firstProblemKey(tasks, problems);
+    if (!key) return;
+    setSelectedKey(key);
+    const at = tasks.findIndex((t) => t.key === key);
     if (at >= 0) setIndex(at);
+    if (outlineMode) {
+      requestAnimationFrame(() =>
+        document
+          .querySelector(`[data-task-key="${key}"]`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
+      if (!desktop) setSheetKey(key);
+    }
   }
 
   function jumpToPhase(phaseId: string) {
-    if (view === "cards") {
+    if (!outlineMode) {
       const at = tasks.findIndex((t) => t.phaseId === phaseId);
-      if (at < 0) return;
-      setSummaryOpen(false);
-      setIndex(at);
-      setSeen((s) => Math.max(s, at + 1));
-    } else {
-      const first = tasks.find((t) => t.phaseId === phaseId);
-      if (first) setSelectedKey(first.key);
-      document
-        .getElementById(phaseAnchor(phaseId))
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (at >= 0) setIndex(at);
+      return;
     }
+    const first = tasks.find((t) => t.phaseId === phaseId);
+    if (first) setSelectedKey(first.key);
+    document
+      .getElementById(phaseAnchor(phaseId))
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // ---- Add plan
@@ -308,18 +460,10 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
       setAddError("Keep at least one task to add the plan.");
       return;
     }
-    const problems = taskProblems(kept, dates.today);
-    const firstBad = kept.find((t) => problems[t.key]);
-    if (firstBad) {
-      setErrors(problems);
-      setAddError("A few tasks need a look first. They are marked on their cards.");
-      setSummaryOpen(false);
-      setSelectedKey(firstBad.key);
-      const at = tasks.findIndex((t) => t.key === firstBad.key);
-      if (at >= 0) setIndex(at);
+    if (problemCount > 0) {
+      showFirstProblem();
       return;
     }
-    setErrors({});
     setAdding(true);
     try {
       if (!isNew) {
@@ -385,13 +529,13 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
   }
 
   // ---- keys
-  const latest = useRef({ decide, cutRow, bringBack, startEdit, addPlan });
+  const latest = useRef({ cutRow, bringBack, startEdit, openSelected, addPlan });
   useEffect(() => {
-    latest.current = { decide, cutRow, bringBack, startEdit, addPlan };
+    latest.current = { cutRow, bringBack, startEdit, openSelected, addPlan };
   });
-  const keyState = useRef({ view, summaryOpen, editingKey, index, selectedKey, tasks });
+  const keyState = useRef({ outlineMode, editingKey, index, selectedKey, tasks, sheetKey });
   useEffect(() => {
-    keyState.current = { view, summaryOpen, editingKey, index, selectedKey, tasks };
+    keyState.current = { outlineMode, editingKey, index, selectedKey, tasks, sheetKey };
   });
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -403,18 +547,11 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      if (document.querySelector("[role=dialog], [role=listbox]")) return;
+      if (document.querySelector("[role=dialog], [role=listbox], [role=menu]")) return;
       if (s.editingKey || isTyping(event.target)) return;
       const key = event.key;
       const letter = key.length === 1 ? key.toLowerCase() : key;
-      if (s.view === "cards") {
-        if (s.summaryOpen) {
-          if (key === "ArrowLeft" || key === "Escape") {
-            event.preventDefault();
-            setSummaryOpen(false);
-          }
-          return;
-        }
+      if (!s.outlineMode) {
         const task = s.tasks[s.index];
         if (!task) return;
         if (key === "ArrowLeft" || letter === "x") {
@@ -432,7 +569,7 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
         }
         return;
       }
-      // List view
+      // The outline
       const at = s.tasks.findIndex((t) => t.key === s.selectedKey);
       const select = (to: number) => {
         const target = s.tasks[Math.max(0, Math.min(s.tasks.length - 1, to))];
@@ -444,323 +581,319 @@ function ReviewInner({ mode, planId, draft: base, basics, dates }: ReviewScreenP
             ?.scrollIntoView({ block: "nearest" }),
         );
       };
-      const selected = at >= 0 ? s.tasks[at] : undefined;
+      const picked = at >= 0 ? s.tasks[at] : undefined;
       if (letter === "j" || key === "ArrowDown") {
         event.preventDefault();
         select(at + 1);
       } else if (letter === "k" || key === "ArrowUp") {
         event.preventDefault();
         select(at <= 0 ? 0 : at - 1);
-      } else if (selected && (key === "ArrowLeft" || letter === "x")) {
+      } else if (picked && letter === "x") {
         event.preventDefault();
-        latest.current.cutRow(selected.key);
-      } else if (selected && key === "ArrowRight") {
+        if (isCut(picked)) latest.current.bringBack(picked.key);
+        else latest.current.cutRow(picked.key);
+      } else if (picked && (letter === "e" || (key === "Enter" && !isPressable(event.target)))) {
         event.preventDefault();
-        latest.current.bringBack(selected.key);
-      } else if (selected && letter === "e") {
-        event.preventDefault();
-        latest.current.startEdit(selected.key);
-      } else if (selected && key === "Enter" && !isPressable(event.target)) {
-        event.preventDefault();
-        setSheetKey(selected.key);
+        latest.current.openSelected(picked.key);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // ---- pieces shared by both views
-  const addLabel = isNew
-    ? "Add plan"
-    : `Add ${summary.kept} ${summary.kept === 1 ? "task" : "tasks"}`;
-  const destination = isNew ? destinationName(listState, lists, inboxId) : base.title;
-  const timeNote = basics ? `About ${describeBasics(basics).time}.` : null;
-  const planStart = base.startDate;
-  const planEnd = base.endDate;
-  const sheetTask = sheetKey ? tasks.find((t) => t.key === sheetKey) : undefined;
+  // ---- pieces
+  const addCount = summary.kept;
+  const addLabel = isNew ? "Add plan" : `Add ${addCount} ${addCount === 1 ? "task" : "tasks"}`;
   const canAdd = tasks.length < maxTasks;
-
-  const saveStatus =
-    saveState === "saving"
+  const sheetTask = !desktop && sheetKey ? tasks.find((t) => t.key === sheetKey) : undefined;
+  const takenKeys = tasks.map((t) => t.key);
+  const saveStatus = !isNew
+    ? ""
+    : saveState === "saving"
       ? "Saving…"
       : saveState === "saved"
         ? "Saved"
         : saveState === "error"
           ? "Not saved"
           : "";
-  const headerRight = isNew ? (
-    <div className="flex items-center gap-2">
-      <span aria-live="polite" className="font-mono text-xs text-dash-ink-soft">
-        {saveStatus}
-      </span>
-      <button
-        type="button"
-        onClick={() => void saveDraftAndLeave()}
-        className="h-11 rounded-full px-3 text-sm font-semibold text-dash-ink outline-none hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        Save draft
-      </button>
-    </div>
-  ) : (
-    <span className="w-11" />
+  const firstPhase = phases.find((p) => p.id === tasks[0]?.phaseId);
+
+  const header = (
+    <ReviewHeader
+      mode={mode}
+      eyebrow={isNew ? "Review your plan" : `${base.title} · Add more tasks`}
+      title={
+        isNew
+          ? title
+          : moreTitle(total, firstPhase ? phasePrefix(firstPhase, planStart, planEnd) : null)
+      }
+      onTitle={(v) => {
+        setTitle(v);
+        setTitleError(undefined);
+      }}
+      titleError={titleError}
+      summary={isNew ? base.summary : `Based on what is done and what is open in ${base.title}.`}
+      counts={
+        isNew
+          ? countsLine({
+              kept: summary.kept,
+              milestones: summary.milestones,
+              startDate: planStart,
+              endDate: planEnd,
+              weeklyBudget: basics ? weeklyBudgetMinutes(basics) : null,
+            })
+          : null
+      }
+      overNote={overBudgetNote(weeks)}
+      listState={listState}
+      onListChange={setListState}
+      destination={destinationName(listState, lists, inboxId)}
+      addLabel={addLabel}
+      adding={adding}
+      empty={summary.kept === 0}
+      problemCount={problemCount}
+      onShowFirst={showFirstProblem}
+      onAdd={() => void addPlan()}
+      onClose={close}
+      closeLabel={isNew ? "Close, the plan stays in Drafts" : "Close"}
+      saveStatus={saveStatus}
+    >
+      <div className="flex lg:hidden">
+        <ViewToggle value={view} onChange={setView} />
+      </div>
+    </ReviewHeader>
   );
 
-  const dialogs = (
-    <>
-      <CutTray
-        open={trayOpen}
-        onOpenChange={setTrayOpen}
-        tasks={tasks}
-        phases={phases}
-        planStart={planStart}
-        planEnd={planEnd}
-        onBringBack={bringBack}
-        onBringAllBack={bringAllBack}
-      />
-      <Sheet open={sheetKey !== null} onOpenChange={(open) => !open && setSheetKey(null)}>
-        <SheetHeader title="Edit task" description="Changes apply when you press Done." />
-        <SheetBody>
-          {sheetTask ? (
-            <CardEditor
-              key={sheetTask.key}
-              task={sheetTask}
+  const errorLine = addError ? (
+    <p role="alert" className="text-[13px] font-medium text-dash-bad">
+      {addError}
+    </p>
+  ) : null;
+
+  const cutTray = (
+    <CutTray
+      open={trayOpen}
+      onOpenChange={setTrayOpen}
+      tasks={tasks}
+      phases={phases}
+      planStart={planStart}
+      planEnd={planEnd}
+      onBringBack={bringBack}
+      onBringAllBack={bringAllBack}
+    />
+  );
+
+  // ------------------------------------------------------------- Skim / outline
+  if (outlineMode) {
+    return (
+      <div className="dash mx-auto flex w-full max-w-6xl flex-col gap-4">
+        {header}
+        {errorLine}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            {weeks.length > 0 ? (
+              <div className="hidden lg:block">
+                <LoadStrip weeks={weeks} />
+              </div>
+            ) : null}
+            <PhaseStrip
+              className="lg:hidden"
+              phases={phases}
+              planStart={planStart}
+              planEnd={planEnd}
+              current={stripPhase}
+              onJump={jumpToPhase}
+            />
+            <Outline
+              tasks={tasks}
               phases={phases}
               planStart={planStart}
               planEnd={planEnd}
               dates={dates}
-              problem={errors[sheetTask.key]}
-              onDone={(next) => {
-                updateTask(sheetTask.key, next);
-                setSheetKey(null);
-                setTasks((all) => orderedTasks(all, phases));
-              }}
-              onCancel={() => setSheetKey(null)}
+              problems={problems}
+              selectedKey={selected?.key ?? null}
+              canAdd={canAdd}
+              canMoveLater={isNew}
+              onOpen={openTask}
+              onCut={cutRow}
+              onBringBack={bringBack}
+              onAddTask={addTask}
+              onPhaseAction={phaseAction}
             />
-          ) : null}
-        </SheetBody>
-      </Sheet>
-    </>
-  );
-
-  const titleBlock = isNew ? (
-    <TitleField
-      value={title}
-      onChange={(v) => {
-        setTitle(v);
-        setTitleError(undefined);
-      }}
-      big={view === "list"}
-      error={titleError}
-    />
-  ) : (
-    <h1 className="min-w-0 flex-1 font-display text-[28px] leading-[1.15] font-semibold text-dash-ink md:text-[34px]">
-      More for {base.title}
-    </h1>
-  );
-
-  const progressValue = view === "list" || summaryOpen ? total : seen;
-
-  // ---------------------------------------------------------------- List view
-  if (view === "list") {
-    return (
-      <div className="dash mx-auto flex w-full max-w-5xl flex-col gap-6 lg:flex-row lg:items-start">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <nav
-              aria-label="Breadcrumb"
-              className="flex items-center gap-2 font-mono text-xs font-medium text-dash-ink-soft"
-            >
-              <Link href="/plans" className="hover:text-dash-ink">
-                Plans
-              </Link>
-              <ChevronRight aria-hidden className="size-3" />
-              {isNew ? (
-                <span>New plan</span>
-              ) : (
-                <Link href={`/plans/${planId}`} className="max-w-40 truncate hover:text-dash-ink">
-                  {base.title}
-                </Link>
-              )}
-              <ChevronRight aria-hidden className="size-3" />
-              <span aria-current="page" className="text-dash-ink">
-                {isNew ? "Review" : "Add tasks"}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-dash-ink-soft">
+              <span className="hidden items-center gap-1 lg:inline-flex">
+                <Kbd>↑</Kbd>
+                <Kbd>↓</Kbd> move
               </span>
-            </nav>
-            {headerRight}
+              <span className="hidden items-center gap-1 lg:inline-flex">
+                <Kbd>X</Kbd> cut
+              </span>
+              <span className="hidden items-center gap-1 lg:inline-flex">
+                <Kbd>E</Kbd> edit
+              </span>
+              <span className="hidden items-center gap-1 lg:inline-flex">
+                <Kbd>Enter</Kbd> open
+              </span>
+              <span className="hidden items-center gap-1 lg:inline-flex">
+                <Kbd>Ctrl Enter</Kbd> add plan
+              </span>
+              <span className="lg:ml-auto">Everything is kept unless you cut it.</span>
+            </div>
+            <p aria-live="polite" className="sr-only">
+              {summary.cut} cut
+            </p>
           </div>
-          <div className="flex items-center gap-4">
-            {titleBlock}
-            <ViewToggle value={view} onChange={setView} />
-          </div>
-          {isNew && base.summary ? (
-            <p className="-mt-2 text-sm text-dash-ink-soft">{base.summary}</p>
-          ) : null}
-          <PhaseStrip
-            className="lg:hidden"
-            phases={phases}
-            planStart={planStart}
-            planEnd={planEnd}
-            current={stripPhase}
-            onJump={jumpToPhase}
-          />
-          <ListView
-            tasks={tasks}
-            phases={phases}
-            planStart={planStart}
-            planEnd={planEnd}
-            dates={dates}
-            errors={errors}
-            selectedKey={selectedKey}
-            editingKey={editingKey}
-            canAdd={canAdd}
-            onSelect={setSelectedKey}
-            onEdit={startEdit}
-            onEditDone={finishEdit}
-            onEditCancel={cancelEdit}
-            onCut={cutRow}
-            onBringBack={bringBack}
-            onAddTask={addTask}
-          />
-          <p className="hidden flex-wrap gap-x-4 gap-y-1 text-xs text-dash-ink-soft md:flex">
-            <span>
-              <kbd className="font-mono">J</kbd> <kbd className="font-mono">K</kbd> move
-            </span>
-            <span>
-              <kbd className="font-mono">←</kbd> or <kbd className="font-mono">X</kbd> cut
-            </span>
-            <span>
-              <kbd className="font-mono">→</kbd> keep
-            </span>
-            <span>
-              <kbd className="font-mono">E</kbd> edit in place
-            </span>
-            <span>
-              <kbd className="font-mono">Enter</kbd> open
-            </span>
-          </p>
-          <p aria-live="polite" className="sr-only">
-            {cutTasks(tasks).length} cut
-          </p>
+          <aside
+            id="review-detail"
+            aria-label="Task detail"
+            className="hidden w-[26rem] shrink-0 rounded-3xl border border-dash-edge bg-dash-card p-5 shadow-(--dash-card-shadow) lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
+          >
+            {selected ? (
+              <TaskPanel
+                task={selected}
+                position={`${tasks.findIndex((t) => t.key === selected.key) + 1} of ${total}`}
+                version={version}
+                phases={phases}
+                planStart={planStart}
+                planEnd={planEnd}
+                dates={dates}
+                problem={problems[selected.key]}
+                planId={planId}
+                takenKeys={takenKeys}
+                aiAvailable={aiAvailable}
+                showHeading
+                onChange={(next) => editTask(selected.key, next)}
+                onUseSuggestion={(r) => applyReply(selected.key, r)}
+                onCut={() => cutRow(selected.key)}
+                onBringBack={() => bringBack(selected.key)}
+              />
+            ) : (
+              <p className="text-sm text-dash-ink-soft">Pick a task to see it here.</p>
+            )}
+          </aside>
         </div>
-        <SummaryPanel
-          summary={summary}
-          total={total}
-          reviewed={progressValue}
-          mode={mode}
-          addLabel={addLabel}
-          adding={adding}
-          addError={addError}
-          listState={listState}
-          onListChange={setListState}
-          timeNote={timeNote}
-          dates={dates}
-          destination={destination}
-          onAdd={() => void addPlan()}
-        />
-        {dialogs}
+        {cutTray}
+        <Sheet open={sheetTask !== undefined} onOpenChange={(open) => !open && setSheetKey(null)}>
+          <SheetHeader
+            title={sheetTask ? phaseTitle(sheetTask, phases, planStart, planEnd) : "Task"}
+            description={
+              sheetTask
+                ? `${tasks.findIndex((t) => t.key === sheetTask.key) + 1} of ${total}`
+                : undefined
+            }
+          />
+          <SheetBody>
+            {sheetTask ? (
+              <TaskPanel
+                task={sheetTask}
+                position=""
+                version={version}
+                phases={phases}
+                planStart={planStart}
+                planEnd={planEnd}
+                dates={dates}
+                problem={problems[sheetTask.key]}
+                planId={planId}
+                takenKeys={takenKeys}
+                aiAvailable={aiAvailable}
+                showHeading={false}
+                onChange={(next) => editTask(sheetTask.key, next)}
+                onUseSuggestion={(r) => applyReply(sheetTask.key, r)}
+                onCut={() => {
+                  cutRow(sheetTask.key);
+                  setSheetKey(null);
+                }}
+                onBringBack={() => bringBack(sheetTask.key)}
+              />
+            ) : null}
+          </SheetBody>
+          <SheetFooter>
+            <DashButton className="flex-1" onClick={() => setSheetKey(null)}>
+              Done
+            </DashButton>
+          </SheetFooter>
+        </Sheet>
       </div>
     );
   }
 
-  // --------------------------------------------------------------- Cards view
+  // --------------------------------------------------------------- One by one
   return (
-    <div className="dash mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-xl flex-col gap-3 md:min-h-[calc(100dvh-8rem)]">
-      <div
-        role="progressbar"
-        aria-label="Cards reviewed"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={progressValue}
-        className="h-1 w-full overflow-hidden rounded-full bg-dash-track"
-      >
-        <div
-          className="h-full rounded-full bg-dash-accent transition-[width] duration-300 ease-snap motion-reduce:transition-none"
-          style={{ width: `${total === 0 ? 0 : (progressValue / total) * 100}%` }}
-        />
-      </div>
-      {summaryOpen ? (
-        <SummaryFrame
-          title={title}
-          summary={summary}
-          total={total}
-          mode={mode}
-          addLabel={addLabel}
-          adding={adding}
-          addError={addError}
-          listState={listState}
-          onListChange={setListState}
-          onOpenTray={() => setTrayOpen(true)}
-          onAdd={() => void addPlan()}
-          onBackToCards={() => setSummaryOpen(false)}
-          planStart={planStart}
-          planEnd={planEnd}
-        />
-      ) : (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              aria-label={isNew ? "Close, the plan stays in Drafts" : "Close"}
-              onClick={close}
-              className="grid size-11 shrink-0 place-items-center rounded-full border border-dash-edge bg-dash-card text-dash-ink outline-none hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {adding ? (
-                <Loader2 aria-hidden className="size-[18px] animate-spin" />
-              ) : (
-                <X aria-hidden className="size-[18px]" />
-              )}
-            </button>
-            <span className="font-mono text-xs font-medium text-dash-ink-soft">
-              {isNew ? "Review your plan" : "More tasks"}
-            </span>
-            {headerRight}
-          </div>
-          <div className="flex items-center gap-3">{titleBlock}</div>
-          <div className="-mt-1 flex items-center justify-between gap-3">
-            <p className="min-w-0 text-sm leading-snug text-dash-ink-soft">
-              {isNew ? base.summary : "Suggested next steps for this plan."}
-            </p>
-            <ViewToggle value={view} onChange={setView} />
-          </div>
-          <PhaseStrip
-            phases={phases}
-            planStart={planStart}
-            planEnd={planEnd}
-            current={stripPhase}
-            onJump={jumpToPhase}
-          />
-          <CardsView
-            ref={cards}
-            tasks={tasks}
-            index={index}
-            phases={phases}
-            planStart={planStart}
-            planEnd={planEnd}
-            dates={dates}
-            errors={errors}
-            editing={editingKey !== null}
-            cutCount={summary.cut}
-            focusToken={focusToken}
-            canAdd={canAdd}
-            onDecide={decide}
-            onEdit={() => current && startEdit(current.key)}
-            onEditDone={(next) => current && finishEdit(current.key, next)}
-            onEditCancel={cancelEdit}
-            onOpenTray={() => setTrayOpen(true)}
-            onSkipToSummary={() => {
-              setSummaryOpen(true);
-              setSeen(total);
-            }}
-            onAddTask={() => addTask(current?.phaseId ?? phases[0]?.id ?? "")}
-          />
-        </>
-      )}
-      {addError && !summaryOpen ? (
-        <p role="alert" className="text-center text-[13px] font-medium text-dash-bad">
-          {addError}
-        </p>
-      ) : null}
-      {dialogs}
+    <div className="dash mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-xl flex-col gap-3">
+      {header}
+      {errorLine}
+      <PhaseStrip
+        phases={phases}
+        planStart={planStart}
+        planEnd={planEnd}
+        current={stripPhase}
+        onJump={jumpToPhase}
+      />
+      <CardsView
+        ref={cards}
+        tasks={tasks}
+        index={index}
+        phases={phases}
+        planStart={planStart}
+        planEnd={planEnd}
+        dates={dates}
+        errors={problems}
+        editing={editingKey !== null}
+        cutCount={summary.cut}
+        focusToken={focusToken}
+        canAdd={canAdd}
+        onDecide={decide}
+        onEdit={() => current && startEdit(current.key)}
+        onEditDone={(next) => current && finishEdit(current.key, next)}
+        onEditCancel={cancelEdit}
+        onOpenTray={() => setTrayOpen(true)}
+        onAddTask={() => addTask(current?.phaseId ?? phases[0]?.id ?? "")}
+        askSlot={
+          current ? (
+            <div className="mt-auto pt-2">
+              <ChangeAsk
+                key={`${current.key}:${version}`}
+                planId={planId}
+                task={current}
+                takenKeys={takenKeys}
+                dates={dates}
+                aiAvailable={aiAvailable}
+                onUse={(r) => applyReply(current.key, r)}
+              />
+            </div>
+          ) : null
+        }
+      />
+      {cutTray}
+      <Sheet open={sheetKey !== null} onOpenChange={(open) => !open && setSheetKey(null)}>
+        <SheetHeader title="Edit task" description="Changes apply as you make them." />
+        <SheetBody>
+          {sheetKey && tasks.find((t) => t.key === sheetKey) ? (
+            <CardEditor
+              key={`${sheetKey}:${version}`}
+              task={tasks.find((t) => t.key === sheetKey) as DraftTask}
+              phases={phases}
+              planStart={planStart}
+              planEnd={planEnd}
+              dates={dates}
+              problem={problems[sheetKey]}
+              onChange={(next) => editTask(sheetKey, next)}
+              onDone={() => setSheetKey(null)}
+              onCancel={() => setSheetKey(null)}
+            />
+          ) : null}
+        </SheetBody>
+        <SheetFooter>
+          <DashButton className="flex-1" onClick={() => setSheetKey(null)}>
+            Done
+          </DashButton>
+        </SheetFooter>
+      </Sheet>
     </div>
   );
+}
+
+function phaseTitle(task: DraftTask, phases: DraftPlan["phases"], start: string, end: string) {
+  const phase = phases.find((p) => p.id === task.phaseId);
+  return phase ? `${phasePrefix(phase, start, end)} · ${phase.name}` : "Task";
 }

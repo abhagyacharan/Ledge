@@ -23,40 +23,43 @@ export function PhaseStrip({
   className?: string;
 }) {
   return (
-    <div
-      role="tablist"
-      aria-label="Phases"
-      className={cn(
-        "no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4 md:mr-0 md:flex-wrap md:pr-0",
-        className,
-      )}
-    >
-      {phases.map((phase) => {
-        const on = phase.id === current;
-        return (
-          <button
-            key={phase.id}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            onClick={() => onJump(phase.id)}
-            className={cn(
-              "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9",
-              on
-                ? "bg-dash-ink font-semibold text-dash-card"
-                : "bg-dash-well text-dash-ink hover:bg-dash-edge",
-            )}
-          >
-            {on ? <Check aria-hidden className="size-3.5" strokeWidth={2.75} /> : null}
-            {phaseLabel(phase, planStart, planEnd)}
-          </button>
-        );
-      })}
+    <div className={cn("relative", className)}>
+      <div
+        role="tablist"
+        aria-label="Phases"
+        className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-10 md:mr-0 md:flex-wrap md:pr-0"
+      >
+        {phases.map((phase) => {
+          const on = phase.id === current;
+          return (
+            <button
+              key={phase.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => onJump(phase.id)}
+              className={cn(
+                "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9",
+                on
+                  ? "bg-dash-ink font-semibold text-dash-card"
+                  : "bg-dash-well text-dash-ink hover:bg-dash-edge",
+              )}
+            >
+              {on ? <Check aria-hidden className="size-3.5" strokeWidth={2.75} /> : null}
+              {phaseLabel(phase, planStart, planEnd)}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-background to-transparent md:hidden"
+      />
     </div>
   );
 }
 
-/** Cards or List, remembered. A tick marks the chosen one as well as the fill. */
+/** Skim or One by one, remembered. A tick marks the chosen one as well as the fill. */
 export function ViewToggle({
   value,
   onChange,
@@ -65,8 +68,8 @@ export function ViewToggle({
   onChange: (next: ReviewView) => void;
 }) {
   const options = [
-    { id: "cards" as const, label: "Cards", icon: GalleryHorizontal },
-    { id: "list" as const, label: "List", icon: List },
+    { id: "list" as const, label: "Skim", icon: List },
+    { id: "cards" as const, label: "One by one", icon: GalleryHorizontal },
   ];
   return (
     <div
