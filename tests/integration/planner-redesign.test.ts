@@ -5,10 +5,21 @@ import type { SavedChangeReceipt } from "@/modules/planner/change";
 import { parseEstimateLine } from "@/modules/planner/estimate";
 import type { DraftTask, PlanQuestion } from "@/modules/planner/schema";
 import { getListTasks } from "@/server/data/tasks";
-import { getPlan, getPlanTasks, getTodayAcrossPlans } from "@/server/data/plans";
+import {
+  applySavedTaskChange,
+  getChangeableTask,
+  getPlan,
+  getPlanCounts,
+  getPlanTasks,
+  getTodayAcrossPlans,
+  listActivePlanLinks,
+  listPlans,
+  readSavedChangeUndo,
+  savedTaskAsDraft,
+} from "@/server/data/plans";
 import { getDueByTasks } from "@/server/data/views";
 import { db } from "@/server/db/client";
-import { aiUsage, plans, tasks } from "@/server/db/schema";
+import { aiUsage, lists, plans, tasks } from "@/server/db/schema";
 import { resetVoiceLimits } from "@/server/voice-limit";
 import { testAuth } from "../helpers/action-session";
 import { makeList, makeTask } from "../helpers/data";
@@ -249,6 +260,151 @@ describe("Ask Ledge to change this: a saved task, with Undo", () => {
     expect(undone).toMatchObject({ title: practice.title, notes: practice.notes });
   });
 
+  it("refuses a forged or tampered Undo and changes nothing", async () => {
+    const { planId } = await addedPlan();
+    const before = await getPlanTasks(a.id, planId);
+    const target = before.find((t) => t.parentId === null && !t.recurrenceRule);
+    const victim = before.find((t) => t.parentId === null && t.id !== target?.id);
+    if (!target || !victim) throw new Error("not enough tasks");
+    const receipt = data(
+      await actions.changeSavedTaskAction({ planId, taskId: target.id, kind: "split" }),
+    );
+    const [body, signature] = receipt.token.split(".");
+    if (!body || !signature) throw new Error("token has no signature");
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Record<
+      string,
+      unknown
+    >;
+
+    // The same signature over a payload that also deletes another task, and a made-up token.
+    const tampered = Buffer.from(
+      JSON.stringify({ ...payload, addedTaskIds: [victim.id] }),
+    ).toString("base64url");
+    const forged = [
+      { token: `${tampered}.${signature}` },
+      { token: `${body}.${signature.slice(0, -2)}xx` },
+      { token: "not-a-token" },
+      {
+        ...receipt,
+        token: `${Buffer.from(JSON.stringify({ ...payload, before: { title: "Pwned", notes: null, dueDate: null } })).toString("base64url")}.${signature}`,
+      },
+    ];
+    for (const input of forged) {
+      expect(await actions.undoChangeSavedTaskAction(input)).toMatchObject({
+        ok: false,
+        error: "This task has changed, so it can't be undone here.",
+      });
+    }
+    // The old receipt shape (ids in the clear) is refused too.
+    expect(
+      await actions.undoChangeSavedTaskAction({
+        planId,
+        taskId: target.id,
+        addedTaskIds: [victim.id],
+      }),
+    ).toMatchObject({ ok: false });
+
+    const [victimRow] = await db.select().from(tasks).where(eq(tasks.id, victim.id));
+    expect(victimRow).toMatchObject({ title: victim.title, deletedAt: null });
+    const [still] = await db.select().from(tasks).where(eq(tasks.id, target.id));
+    expect(still?.title).toBe(`${target.title}: part one`);
+
+    // An Undo older than 10 minutes is refused.
+    expect(readSavedChangeUndo(receipt.token, a.id)).not.toBeNull();
+    expect(readSavedChangeUndo(receipt.token, a.id, Date.now() + 11 * 60 * 1000)).toBeNull();
+    expect(readSavedChangeUndo(receipt.token, b.id)).toBeNull();
+  });
+
+  it("refuses Undo once the task was edited after the change, and a second Undo", async () => {
+    const { planId } = await addedPlan();
+    const target = (await getPlanTasks(a.id, planId)).find(
+      (t) => t.parentId === null && !t.recurrenceRule,
+    );
+    if (!target) throw new Error("no task");
+    const receipt = data(
+      await actions.changeSavedTaskAction({ planId, taskId: target.id, kind: "split" }),
+    );
+    await db.update(tasks).set({ title: "My own words" }).where(eq(tasks.id, target.id));
+    expect(await actions.undoChangeSavedTaskAction(receipt)).toMatchObject({ ok: false });
+    const [row] = await db.select().from(tasks).where(eq(tasks.id, target.id));
+    expect(row?.title).toBe("My own words");
+    const [added] = await db
+      .select()
+      .from(tasks)
+      .where(eq(tasks.id, receipt.addedTaskIds[0] ?? target.id));
+    expect(added?.deletedAt).toBeNull();
+
+    // Undo works once, then is refused (the task no longer reads what the change wrote).
+    await db
+      .update(tasks)
+      .set({ title: `${target.title}: part one` })
+      .where(eq(tasks.id, target.id));
+    data(await actions.undoChangeSavedTaskAction(receipt));
+    expect(await actions.undoChangeSavedTaskAction(receipt)).toMatchObject({ ok: false });
+  });
+
+  it("refuses to write over an edit made while Ledge was asked", async () => {
+    const { planId } = await addedPlan();
+    const target = (await getPlanTasks(a.id, planId)).find(
+      (t) => t.parentId === null && !t.recurrenceRule,
+    );
+    if (!target) throw new Error("no task");
+    const seen = await getChangeableTask(a.id, planId, target.id);
+    if (!seen) throw new Error("not changeable");
+    // The edit lands during the model's reply.
+    await db.update(tasks).set({ title: "Edited meanwhile" }).where(eq(tasks.id, target.id));
+    const draft = savedTaskAsDraft(seen.task, seen.subtasks);
+    const outcome = await applySavedTaskChange(a.id, {
+      planId,
+      taskId: target.id,
+      kind: "easier",
+      replacement: [{ ...draft, title: "Easier version" }],
+      seen,
+    });
+    expect(outcome).toEqual({ ok: false, reason: "changed" });
+    const [row] = await db.select().from(tasks).where(eq(tasks.id, target.id));
+    expect(row?.title).toBe("Edited meanwhile");
+    // Another user's apply finds nothing.
+    expect(
+      await applySavedTaskChange(b.id, {
+        planId,
+        taskId: target.id,
+        kind: "easier",
+        replacement: [draft],
+        seen,
+      }),
+    ).toEqual({ ok: false, reason: "gone" });
+  });
+
+  it("moves a milestone to part two of a split, and Undo moves it back", async () => {
+    const { planId } = await addedPlan();
+    const target = (await getPlanTasks(a.id, planId)).find(
+      (t) => t.parentId === null && !t.recurrenceRule,
+    );
+    if (!target) throw new Error("no task");
+    const plan = await getPlan(a.id, planId);
+    const others = (plan?.milestoneTaskIds ?? []).filter((id) => id !== target.id);
+    await db
+      .update(plans)
+      .set({ milestoneTaskIds: [...others, target.id] })
+      .where(eq(plans.id, planId));
+
+    const receipt = data(
+      await actions.changeSavedTaskAction({ planId, taskId: target.id, kind: "split" }),
+    );
+    const added = receipt.addedTaskIds[0];
+    const split = await getPlan(a.id, planId);
+    expect(split?.milestoneTaskIds).toContain(added);
+    expect(split?.milestoneTaskIds).not.toContain(target.id);
+    expect(split?.milestoneTaskIds).toHaveLength(others.length + 1);
+
+    data(await actions.undoChangeSavedTaskAction(receipt));
+    const undone = await getPlan(a.id, planId);
+    expect(undone?.milestoneTaskIds).toContain(target.id);
+    expect(undone?.milestoneTaskIds).not.toContain(added);
+    expect(undone?.milestoneTaskIds).toHaveLength(others.length + 1);
+  });
+
   it("refuses a task that is not this plan's", async () => {
     const { planId } = await addedPlan();
     const list = await makeList(a.id, "Other");
@@ -352,5 +508,53 @@ describe("plan tags on task rows", () => {
     const bRows = await getDueByTasks(b.id, today);
     expect(bRows.map((t) => t.title)).toEqual(["B task"]);
     expect(bRows[0]?.planTitle).toBeNull();
+  });
+});
+
+describe("plan progress counts", () => {
+  it("agree on Plans, the sidebar and the plan page, leaving out tasks of a list in Trash", async () => {
+    const { planId } = await addedPlan();
+    // Two plan tasks in another list, then that list goes to Trash (its task rows stay).
+    const elsewhere = await makeList(a.id, "Side list");
+    await makeTask(a.id, elsewhere.id, "Side task", { planId, planPhase: "p1" });
+    await makeTask(a.id, elsewhere.id, "Side task done", {
+      planId,
+      planPhase: "p1",
+      status: "done",
+      completedAt: new Date(),
+    });
+    await db.update(lists).set({ deletedAt: new Date() }).where(eq(lists.id, elsewhere.id));
+
+    const counts = async () => {
+      const listed = (await listPlans(a.id)).find((p) => p.id === planId);
+      const link = (await listActivePlanLinks(a.id)).find((p) => p.id === planId);
+      const top = (await getPlanTasks(a.id, planId)).filter((t) => t.parentId === null);
+      return {
+        listPlans: listed?.progress,
+        links: link ? { total: link.total, done: link.done } : undefined,
+        page: { total: top.length, done: top.filter((t) => t.status === "done").length },
+        planCounts: await getPlanCounts(a.id, planId),
+      };
+    };
+    const first = await counts();
+    expect(first.page.total).toBeGreaterThan(0);
+    expect(first.listPlans).toEqual(first.page);
+    expect(first.links).toEqual(first.page);
+    expect(first.planCounts).toEqual(first.page);
+    expect((await getPlanTasks(a.id, planId)).some((t) => t.title.startsWith("Side task"))).toBe(
+      false,
+    );
+
+    // Back from Trash, the side tasks count everywhere at once.
+    await db.update(lists).set({ deletedAt: null }).where(eq(lists.id, elsewhere.id));
+    const second = await counts();
+    expect(second.page.total).toBe(first.page.total + 2);
+    expect(second.page.done).toBe(first.page.done + 1);
+    expect(second.listPlans).toEqual(second.page);
+    expect(second.links).toEqual(second.page);
+
+    // Another user sees none of it.
+    expect(await listActivePlanLinks(b.id)).toEqual([]);
+    expect(await getPlanTasks(b.id, planId)).toEqual([]);
   });
 });

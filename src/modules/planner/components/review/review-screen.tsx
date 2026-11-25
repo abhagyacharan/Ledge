@@ -298,9 +298,13 @@ function ReviewInner({
       restoreAfter(next, `Cut ${n} ${n === 1 ? "task" : "tasks"} in ${prefix}`, snapshot);
       return;
     }
-    const result = moveLaterByWeek({ tasks, startDate: planStart, endDate: planEnd }, phaseId, {
-      weekdaysOnly: basics ? isWeekdaysOnly(basics) : false,
-    });
+    const result = moveLaterByWeek(
+      { tasks, startDate: planStart, endDate: planEnd, phases },
+      phaseId,
+      {
+        weekdaysOnly: basics ? isWeekdaysOnly(basics) : false,
+      },
+    );
     if (result.moved === 0 && result.stopped === 0) {
       toast(result.message, { id: "plan-review", duration: UNDO_MS });
       return;

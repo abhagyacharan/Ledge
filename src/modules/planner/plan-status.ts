@@ -606,8 +606,10 @@ export function timelineModel(input: {
       current: today >= p.startDate && today <= p.endDate,
     };
   });
+  // The same day scale as the here tick: the middle of the milestone's day, so a milestone due
+  // today sits at the tick.
   const at = (date: string) =>
-    Math.min(100, Math.max(0, ((daysBetween(startDate, date) + 1) / total) * 100));
+    Math.min(100, Math.max(0, ((daysBetween(startDate, date) + 0.5) / total) * 100));
   const milestones = input.milestones
     .filter((m): m is { title: string; dueDate: string; done?: boolean } => m.dueDate !== null)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))

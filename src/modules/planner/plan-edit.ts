@@ -1,6 +1,6 @@
 import { addDaysIso } from "@/lib/dates";
 import { moveOffWeekend } from "./resolve";
-import { GOAL_MAX, TITLE_MAX, type DraftPlan, type DraftTask } from "./schema";
+import { GOAL_MAX, TITLE_MAX, type DraftPlan, type DraftTask, type PlanPhase } from "./schema";
 
 /**
  * Edits to a draft in the review, and the prefilled goal of "Plan what's next"
@@ -22,10 +22,11 @@ export type MoveResult = {
  * Move later by a week: every kept (not cut), dated task of one phase moves 7 days later, never
  * past the plan's last day (a task that would pass it lands on that day; with Weekdays only, on
  * the last weekday before it). A repeat's end moves with it, also held to the last day. Tasks with
- * no date stay as they are.
+ * no date stay as they are. With the phases given, the weekend nudge of a date still inside its
+ * phase never pushes it past the phase's last day (it goes to the Friday before instead).
  */
 export function moveLaterByWeek(
-  draft: Pick<DraftPlan, "tasks" | "startDate" | "endDate">,
+  draft: Pick<DraftPlan, "tasks" | "startDate" | "endDate"> & { phases?: PlanPhase[] },
   phaseId: string,
   options: { weekdaysOnly?: boolean } = {},
 ): MoveResult {
@@ -43,7 +44,8 @@ export function moveLaterByWeek(
     const wanted = addDaysIso(t.dueDate, 7);
     let dueDate = wanted > end ? end : wanted;
     if (options.weekdaysOnly && t.repeat === "none") {
-      dueDate = moveOffWeekend(dueDate, draft.startDate, end);
+      const phaseEnd = draft.phases?.find((p) => p.id === phaseId)?.endDate ?? null;
+      dueDate = moveOffWeekend(dueDate, draft.startDate, end, phaseEnd);
     }
     if (wanted > end) stopped += 1;
     else moved += 1;

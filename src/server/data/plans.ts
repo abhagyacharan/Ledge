@@ -1,5 +1,6 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { addDaysIso, daysBetween, todayIn } from "@/lib/dates";
 import {
   basicsSchema,
@@ -44,7 +45,15 @@ import { getTask, restoreTaskVisibly, trashTask } from "./tasks";
 import { getPlansDueByTasks, type ViewTask } from "./views";
 import { positionAtEnd, positionBetween } from "@/lib/ordering";
 import { composeNotes, parseEstimateLine } from "@/modules/planner/estimate";
-import { changeSummary, type ChangeKind, type SavedChangeReceipt } from "@/modules/planner/change";
+import {
+  changeSummary,
+  SAVED_CHANGE_UNDO_MS,
+  savedChangeUndoSchema,
+  type ChangeKind,
+  type SavedChangeReceipt,
+  type SavedChangeUndo,
+} from "@/modules/planner/change";
+import { getEnv } from "@/server/env";
 import { deleteTrashedListForever, deleteTrashedTaskForever } from "./trash";
 
 /**
@@ -157,6 +166,23 @@ export type PlanListItem = PlanRecord & {
 const STATUS_ORDER: Record<PlanStatus, number> = { draft: 0, active: 1, done: 2, archived: 3 };
 
 /**
+ * The one rule for which tasks of a plan count, shared by Plans and Home (`listPlans`), the
+ * sidebar and Lists rings (`listActivePlanLinks`) and the plan page (`getPlanTasks`), so their
+ * numbers agree: this user's top-level tasks of the plans, not in Trash, not the finished copies a
+ * repeat leaves behind, and in a list that is not in Trash.
+ */
+function countedPlanTasks(userId: string, planIds: string[]) {
+  return and(
+    eq(tasks.userId, userId),
+    inArray(tasks.planId, planIds),
+    isNull(tasks.deletedAt),
+    isNull(tasks.parentId),
+    isNull(tasks.recurrenceOriginId),
+    sql`exists (select 1 from ${lists} where ${lists.id} = ${tasks.listId} and ${lists.userId} = ${userId} and ${lists.deletedAt} is null)`,
+  );
+}
+
+/**
  * The user's plans (not in Trash), drafts first, then active, done and archived, newest first
  * within each. Progress counts top-level tasks; a repeating task counts once and is done only when
  * it has finished its run (the finished copies a repeat leaves behind are not counted).
@@ -193,18 +219,10 @@ export async function listPlans(
       updatedAt: tasks.updatedAt,
     })
     .from(tasks)
-    .innerJoin(lists, and(eq(lists.id, tasks.listId), eq(lists.userId, userId)))
     .where(
-      and(
-        eq(tasks.userId, userId),
-        inArray(
-          tasks.planId,
-          rows.map((r) => r.id),
-        ),
-        isNull(tasks.deletedAt),
-        isNull(tasks.parentId),
-        isNull(tasks.recurrenceOriginId),
-        isNull(lists.deletedAt),
+      countedPlanTasks(
+        userId,
+        rows.map((r) => r.id),
       ),
     )
     .orderBy(asc(tasks.dueDate), asc(tasks.position));
@@ -256,21 +274,10 @@ export async function listPlans(
 export async function getPlanTasks(userId: string, planId: string): Promise<Task[]> {
   const plan = await getPlan(userId, planId);
   if (!plan) return [];
-  const top = await db
-    .select({ task: tasks })
+  const topTasks = await db
+    .select()
     .from(tasks)
-    .innerJoin(lists, and(eq(lists.id, tasks.listId), eq(lists.userId, userId)))
-    .where(
-      and(
-        eq(tasks.userId, userId),
-        eq(tasks.planId, planId),
-        isNull(tasks.deletedAt),
-        isNull(tasks.parentId),
-        isNull(tasks.recurrenceOriginId),
-        isNull(lists.deletedAt),
-      ),
-    );
-  const topTasks = top.map((r) => r.task);
+    .where(countedPlanTasks(userId, [planId]));
   if (topTasks.length === 0) return [];
   const phaseIndex = new Map(plan.phases.map((p, i) => [p.id, i]));
   const rank = (t: Task) => (t.planPhase ? (phaseIndex.get(t.planPhase) ?? 999) : 999);
@@ -741,15 +748,9 @@ export async function listActivePlanLinks(userId: string): Promise<ActivePlanLin
     })
     .from(tasks)
     .where(
-      and(
-        eq(tasks.userId, userId),
-        inArray(
-          tasks.planId,
-          rows.map((r) => r.id),
-        ),
-        isNull(tasks.deletedAt),
-        isNull(tasks.parentId),
-        isNull(tasks.recurrenceOriginId),
+      countedPlanTasks(
+        userId,
+        rows.map((r) => r.id),
       ),
     )
     .groupBy(tasks.planId);
@@ -850,10 +851,11 @@ export async function getChangeableTask(
 
 /**
  * The review card a saved task reads as, for the change request: the estimate from the notes'
- * first line, the open subtasks' titles. A saved repeat keeps its own rule; `repeat` only marks it
- * as repeating so the change keeps its date and drops subtasks.
+ * first line, the open subtasks' titles, and whether it is one of the plan's milestones (a split
+ * moves the milestone to the last part, as in the review). A saved repeat keeps its own rule;
+ * `repeat` only marks it as repeating so the change keeps its date and drops subtasks.
  */
-export function savedTaskAsDraft(task: Task, subtasks: Task[]): DraftTask {
+export function savedTaskAsDraft(task: Task, subtasks: Task[], milestone = false): DraftTask {
   const { minutes, rest } = parseEstimateLine(task.notes);
   const repeats = task.recurrenceRule !== null;
   return {
@@ -866,7 +868,7 @@ export function savedTaskAsDraft(task: Task, subtasks: Task[]): DraftTask {
     repeat: repeats ? "daily" : "none",
     repeatUntil: repeats ? task.recurrenceUntil : null,
     estimateMinutes: minutes,
-    milestone: false,
+    milestone,
     subtasks: repeats
       ? []
       : subtasks
@@ -886,39 +888,137 @@ function safeBetween(before: string, after: string | null): string {
   }
 }
 
+function undoSignature(body: string): string {
+  return createHmac("sha256", getEnv().BETTER_AUTH_SECRET)
+    .update(`plan-change-undo:${body}`)
+    .digest("base64url");
+}
+
+/** The signed Undo token: the payload in base64url, a dot, its HMAC. */
+export function signSavedChangeUndo(payload: SavedChangeUndo): string {
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${body}.${undoSignature(body)}`;
+}
+
+/**
+ * The Undo payload in a token, or null when the signature is wrong, it is someone else's, it is
+ * older than 10 minutes (or from the future), or it does not read as a payload.
+ */
+export function readSavedChangeUndo(
+  token: string,
+  userId: string,
+  now = Date.now(),
+): SavedChangeUndo | null {
+  const dot = token.lastIndexOf(".");
+  if (dot <= 0) return null;
+  const body = token.slice(0, dot);
+  const expected = Buffer.from(undoSignature(body));
+  const given = Buffer.from(token.slice(dot + 1));
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+  const parsed = savedChangeUndoSchema.safeParse(raw);
+  if (!parsed.success || parsed.data.userId !== userId) return null;
+  const age = now - parsed.data.issuedAt;
+  if (age < -60_000 || age > SAVED_CHANGE_UNDO_MS) return null;
+  return parsed.data;
+}
+
+const sameSubtasks = (a: Task[], b: Task[]) =>
+  a.length === b.length &&
+  a.every(
+    (s, i) =>
+      s.id === b[i]?.id &&
+      s.title === b[i]?.title &&
+      s.status === b[i]?.status &&
+      s.position === b[i]?.position,
+  );
+
+export type SavedChangeOutcome =
+  | { ok: true; receipt: SavedChangeReceipt }
+  /** gone: not this user's open task of this plan; changed: edited while the change was asked. */
+  | { ok: false; reason: "gone" | "changed" };
+
 /**
  * Applies a change to a saved plan task in place, in one transaction: the task takes the first
  * part's title, notes (with the estimate line) and date; its open subtasks are replaced when the
  * reply changes them (done ones stay); a split's second part is a new task right after it in the
- * same list and phase, carrying the plan. A repeating task keeps its date and rule. The plan's
- * milestones are not changed. Returns what Undo needs; null when the task is not this user's open
- * task of this plan.
+ * same list and phase, carrying the plan (and the milestone, when the task was one). A repeating
+ * task keeps its date and rule.
+ *
+ * `seen` is the task and subtasks as read before the model was asked: the task is read again
+ * inside the transaction (locked) and the change is refused when it was edited in the meantime,
+ * so an edit made during the request is never overwritten. Returns a signed token for Undo.
  */
 export async function applySavedTaskChange(
   userId: string,
-  input: { planId: string; taskId: string; kind: ChangeKind; replacement: DraftTask[] },
-): Promise<SavedChangeReceipt | null> {
-  const found = await getChangeableTask(userId, input.planId, input.taskId);
+  input: {
+    planId: string;
+    taskId: string;
+    kind: ChangeKind;
+    replacement: DraftTask[];
+    seen: { task: Task; subtasks: Task[] };
+  },
+): Promise<SavedChangeOutcome> {
   const [first, second] = input.replacement;
-  if (!found || !first) return null;
-  const { task, subtasks } = found;
-  const repeats = task.recurrenceRule !== null;
-  const open = subtasks.filter((s) => s.status === "open");
-  const sameSteps =
-    open.length === first.subtasks.length && open.every((s, i) => s.title === first.subtasks[i]);
-  const replaceSteps = !repeats && !sameSteps;
+  if (!first) return { ok: false, reason: "gone" };
+  const seen = input.seen.task;
 
-  return db.transaction(async (tx) => {
-    await tx
+  return db.transaction(async (tx): Promise<SavedChangeOutcome> => {
+    const [task] = await tx
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.userId, userId), eq(tasks.id, input.taskId), isNull(tasks.deletedAt)))
+      .for("update");
+    if (
+      !task ||
+      task.planId !== input.planId ||
+      task.parentId !== null ||
+      task.recurrenceOriginId !== null ||
+      task.status !== "open"
+    ) {
+      return { ok: false, reason: "gone" };
+    }
+    const subtasks = await tx
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.userId, userId), eq(tasks.parentId, task.id), isNull(tasks.deletedAt)))
+      .orderBy(asc(tasks.position));
+    if (
+      task.updatedAt.getTime() !== seen.updatedAt.getTime() ||
+      task.title !== seen.title ||
+      task.notes !== seen.notes ||
+      task.dueDate !== seen.dueDate ||
+      task.recurrenceRule !== seen.recurrenceRule ||
+      !sameSubtasks(subtasks, input.seen.subtasks)
+    ) {
+      return { ok: false, reason: "changed" };
+    }
+
+    const repeats = task.recurrenceRule !== null;
+    const open = subtasks.filter((s) => s.status === "open");
+    const sameSteps =
+      open.length === first.subtasks.length && open.every((s, i) => s.title === first.subtasks[i]);
+    const replaceSteps = !repeats && !sameSteps;
+    const newNotes = composeNotes(first.estimateMinutes, first.notes);
+    const issuedAt = Date.now();
+    const madeAt: Date[] = [];
+
+    const [written] = await tx
       .update(tasks)
       .set({
         title: first.title,
-        notes: composeNotes(first.estimateMinutes, first.notes),
+        notes: newNotes,
         ...(repeats
           ? {}
           : { dueDate: first.dueDate, dueTime: first.dueDate ? task.dueTime : null }),
       })
-      .where(and(eq(tasks.userId, userId), eq(tasks.id, task.id)));
+      .where(and(eq(tasks.userId, userId), eq(tasks.id, task.id)))
+      .returning({ title: tasks.title, notes: tasks.notes });
 
     const removed = replaceSteps ? open : [];
     const newSubtaskIds: string[] = [];
@@ -945,12 +1045,14 @@ export async function applySavedTaskChange(
         const [row] = await tx
           .insert(tasks)
           .values({ userId, listId: task.listId, parentId: task.id, title, position })
-          .returning({ id: tasks.id });
+          .returning({ id: tasks.id, createdAt: tasks.createdAt });
         newSubtaskIds.push(row.id);
+        madeAt.push(row.createdAt);
       }
     }
 
     const addedTaskIds: string[] = [];
+    let milestoneMoved = false;
     if (second) {
       const [next] = await tx
         .select({ position: tasks.position })
@@ -978,8 +1080,9 @@ export async function applySavedTaskChange(
           planPhase: task.planPhase,
           position: safeBetween(task.position, next?.position ?? null),
         })
-        .returning({ id: tasks.id });
+        .returning({ id: tasks.id, createdAt: tasks.createdAt });
       addedTaskIds.push(row.id);
+      madeAt.push(row.createdAt);
       let last: string | null = null;
       for (const title of second.subtasks) {
         const position = positionAtEnd(last);
@@ -988,13 +1091,38 @@ export async function applySavedTaskChange(
           .insert(tasks)
           .values({ userId, listId: task.listId, parentId: row.id, title, position });
       }
+
+      // A milestone moves to the last part, as a split does in the review.
+      const [planRow] = await tx
+        .select({ milestoneTaskIds: plans.milestoneTaskIds })
+        .from(plans)
+        .where(and(eq(plans.userId, userId), eq(plans.id, input.planId)))
+        .for("update");
+      const ids = lenient(z.array(z.uuid()), planRow?.milestoneTaskIds) ?? [];
+      if (ids.includes(task.id)) {
+        await tx
+          .update(plans)
+          .set({ milestoneTaskIds: ids.map((id) => (id === task.id ? row.id : id)) })
+          .where(and(eq(plans.userId, userId), eq(plans.id, input.planId)));
+        milestoneMoved = true;
+      }
     }
 
-    return {
+    const createdFrom = madeAt.reduce<Date | null>(
+      (min, at) => (min === null || at < min ? at : min),
+      null,
+    );
+    const token = signSavedChangeUndo({
+      v: 1,
+      userId,
       planId: input.planId,
       taskId: task.id,
       kind: input.kind,
+      issuedAt,
+      createdFrom: createdFrom ? createdFrom.toISOString() : null,
+      planPhase: task.planPhase,
       before: { title: task.title, notes: task.notes, dueDate: task.dueDate },
+      after: { title: written?.title ?? first.title, notes: written?.notes ?? newNotes },
       oldSubtasks: removed.map((s) => ({
         id: s.id,
         title: s.title,
@@ -1007,62 +1135,108 @@ export async function applySavedTaskChange(
       })),
       newSubtaskIds,
       addedTaskIds,
-      summary: changeSummary(input.kind, task.title),
+      milestoneMoved,
+    });
+    return {
+      ok: true,
+      receipt: {
+        token,
+        taskId: task.id,
+        addedTaskIds,
+        summary: changeSummary(input.kind, task.title),
+      },
     };
   });
 }
 
 /**
- * Undo of a saved change: the task's title, notes and date as they were, the replaced subtasks
- * back with their ids and order, and the new subtasks and the split's second part removed. Only
- * touches this user's task of this plan. False when the task is gone.
+ * Undo of a saved change, from its signed token: the task's title, notes and date as they were,
+ * the replaced subtasks back with their ids and order, the subtasks and the split's second part
+ * the change made removed (only rows made by it: the right parent, plan and phase, created at the
+ * change or later), and a moved milestone moved back. Nothing that existed before the change is
+ * removed. Returns the task's id; null (refused) when the token is not valid for this user, is
+ * older than 10 minutes, or the task no longer reads what the change wrote (it was edited since,
+ * or already undone).
  */
-export async function undoSavedTaskChange(
-  userId: string,
-  receipt: SavedChangeReceipt,
-): Promise<boolean> {
-  const task = await getTask(userId, receipt.taskId);
-  if (!task || task.planId !== receipt.planId || task.parentId !== null) return false;
-  const repeats = task.recurrenceRule !== null;
-  await db.transaction(async (tx) => {
+export async function undoSavedTaskChange(userId: string, token: string): Promise<string | null> {
+  const change = readSavedChangeUndo(token, userId);
+  if (!change) return null;
+  return db.transaction(async (tx) => {
+    const [task] = await tx
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.userId, userId), eq(tasks.id, change.taskId), isNull(tasks.deletedAt)))
+      .for("update");
+    if (
+      !task ||
+      task.planId !== change.planId ||
+      task.parentId !== null ||
+      task.title !== change.after.title ||
+      task.notes !== change.after.notes
+    ) {
+      return null;
+    }
+    const repeats = task.recurrenceRule !== null;
     await tx
       .update(tasks)
       .set({
-        title: receipt.before.title,
-        notes: receipt.before.notes,
+        title: change.before.title,
+        notes: change.before.notes,
         ...(repeats
           ? {}
           : {
-              dueDate: receipt.before.dueDate,
-              dueTime: receipt.before.dueDate ? task.dueTime : null,
+              dueDate: change.before.dueDate,
+              dueTime: change.before.dueDate ? task.dueTime : null,
             }),
       })
       .where(and(eq(tasks.userId, userId), eq(tasks.id, task.id)));
-    if (receipt.newSubtaskIds.length > 0) {
+
+    const createdFrom = change.createdFrom ? new Date(change.createdFrom) : null;
+    if (createdFrom && change.newSubtaskIds.length > 0) {
       await tx
         .delete(tasks)
         .where(
           and(
             eq(tasks.userId, userId),
             eq(tasks.parentId, task.id),
-            inArray(tasks.id, receipt.newSubtaskIds),
+            inArray(tasks.id, change.newSubtaskIds),
+            gte(tasks.createdAt, createdFrom),
           ),
         );
     }
-    if (receipt.addedTaskIds.length > 0) {
+    if (createdFrom && change.addedTaskIds.length > 0) {
       // The added part's subtasks go with it (the parent foreign key cascades).
       await tx
         .delete(tasks)
         .where(
           and(
             eq(tasks.userId, userId),
-            eq(tasks.planId, receipt.planId),
+            eq(tasks.planId, change.planId),
             isNull(tasks.parentId),
-            inArray(tasks.id, receipt.addedTaskIds),
+            change.planPhase === null
+              ? isNull(tasks.planPhase)
+              : eq(tasks.planPhase, change.planPhase),
+            inArray(tasks.id, change.addedTaskIds),
+            gte(tasks.createdAt, createdFrom),
           ),
         );
+      if (change.milestoneMoved) {
+        const [planRow] = await tx
+          .select({ milestoneTaskIds: plans.milestoneTaskIds })
+          .from(plans)
+          .where(and(eq(plans.userId, userId), eq(plans.id, change.planId)))
+          .for("update");
+        const ids = lenient(z.array(z.uuid()), planRow?.milestoneTaskIds) ?? [];
+        const added = new Set(change.addedTaskIds);
+        const next = ids.filter((id) => !added.has(id));
+        if (!next.includes(task.id)) next.push(task.id);
+        await tx
+          .update(plans)
+          .set({ milestoneTaskIds: next })
+          .where(and(eq(plans.userId, userId), eq(plans.id, change.planId)));
+      }
     }
-    for (const s of receipt.oldSubtasks) {
+    for (const s of change.oldSubtasks) {
       await tx
         .insert(tasks)
         .values({
@@ -1080,8 +1254,8 @@ export async function undoSavedTaskChange(
         })
         .onConflictDoNothing();
     }
+    return task.id;
   });
-  return true;
 }
 
 // ---------------------------------------------------------------------------------------------

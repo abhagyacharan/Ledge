@@ -287,15 +287,32 @@ export const savedSubtaskSchema = z.object({
 });
 export type SavedSubtask = z.infer<typeof savedSubtaskSchema>;
 
-/** What `changeSavedTaskAction` returns: enough for `undoChangeSavedTaskAction` to restore it. */
-export const savedChangeReceiptSchema = z.object({
+/**
+ * What Undo needs, kept inside a token the server signs (HMAC with BETTER_AUTH_SECRET), so the
+ * client only carries it back: nothing in it can be chosen by the client. Undo checks the
+ * signature, the user, the age, and that the task still reads what the change wrote.
+ */
+export const savedChangeUndoSchema = z.object({
+  v: z.literal(1),
+  userId: z.string().min(1).max(200),
   planId,
   taskId: z.uuid(),
   kind: z.enum(CHANGE_KINDS),
+  /** When the change was made (ms since 1970, the app's clock): Undo works for 10 minutes. */
+  issuedAt: z.number().int().nonnegative(),
+  /** The database's created_at of the first row the change made: rows it made are this or later. */
+  createdFrom: z.iso.datetime({ offset: true }).nullable(),
+  /** The task's phase at the change: the split's second part carries it. */
+  planPhase: z.string().max(40).nullable(),
   before: z.object({
     title: z.string().min(1).max(500),
     notes: z.string().max(10_000).nullable(),
     dueDate: isoDate.nullable(),
+  }),
+  /** What the change wrote: Undo is refused once the task no longer reads this. */
+  after: z.object({
+    title: z.string().min(1).max(500),
+    notes: z.string().max(10_000).nullable(),
   }),
   /** The subtasks the change replaced (removed, put back by Undo). */
   oldSubtasks: z.array(savedSubtaskSchema).max(50),
@@ -303,10 +320,26 @@ export const savedChangeReceiptSchema = z.object({
   newSubtaskIds: z.array(z.uuid()).max(MAX_SUBTASKS),
   /** The second part of a split (removed by Undo, with its subtasks). */
   addedTaskIds: z.array(z.uuid()).max(1),
-  /** "Split Build two sample sites in two" etc., for the toast. */
-  summary: z.string().max(300),
+  /** The task was a milestone and the split moved it to part two: Undo moves it back. */
+  milestoneMoved: z.boolean(),
 });
-export type SavedChangeReceipt = z.infer<typeof savedChangeReceiptSchema>;
+export type SavedChangeUndo = z.infer<typeof savedChangeUndoSchema>;
+
+/** How long a saved change can be undone. */
+export const SAVED_CHANGE_UNDO_MS = 10 * 60 * 1000;
+
+/** What `changeSavedTaskAction` returns: the signed token for Undo, and words for the toast. */
+export type SavedChangeReceipt = {
+  token: string;
+  taskId: string;
+  /** The second part of a split, when there is one. */
+  addedTaskIds: string[];
+  /** "Split in two: Build two sample sites", for the toast. */
+  summary: string;
+};
+
+/** What `undoChangeSavedTaskAction` accepts: the receipt (only its token is used). */
+export const undoSavedChangeInput = z.object({ token: z.string().min(1).max(1_000_000) });
 
 /** The toast line after a change: "Split in two: Build two sample sites". */
 export function changeSummary(kind: ChangeKind, title: string): string {

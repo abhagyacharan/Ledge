@@ -41,8 +41,8 @@ import type { PlanStep } from "@/server/db/schema";
 import {
   changeSavedTaskInput,
   NO_SPLIT_REPEAT,
-  savedChangeReceiptSchema,
   suggestTaskChangeInput,
+  undoSavedChangeInput,
   type SavedChangeReceipt,
 } from "./change";
 import { composeNotes } from "./estimate";
@@ -703,7 +703,11 @@ export async function changeSavedTaskAction(input: unknown) {
     const wanted = plan.endDate && plan.endDate > minEnd ? plan.endDate : minEnd;
     const end = wanted > maxPlanEnd(today) ? maxPlanEnd(today) : wanted;
 
-    const draftTask = savedTaskAsDraft(found.task, found.subtasks);
+    const draftTask = savedTaskAsDraft(
+      found.task,
+      found.subtasks,
+      plan.milestoneTaskIds.includes(found.task.id),
+    );
     const outcome = await changeTaskForUser(userId, {
       planId,
       goal: plan.goal,
@@ -715,24 +719,32 @@ export async function changeSavedTaskAction(input: unknown) {
       task: draftTask,
     });
     if (!outcome.ok) return fail(PLANNER_MESSAGES[outcome.failure]);
-    const receipt = await applySavedTaskChange(userId, {
+    // `found` is what was read before the model was asked: an edit made meanwhile wins.
+    const applied = await applySavedTaskChange(userId, {
       planId,
       taskId,
       kind,
       replacement: outcome.data,
+      seen: found,
     });
-    if (!receipt) return fail("That task can't be changed here.");
+    if (!applied.ok) {
+      return fail(
+        applied.reason === "changed"
+          ? "This task changed while Ledge was working on it, so nothing was changed. Try again."
+          : "That task can't be changed here.",
+      );
+    }
     refresh();
-    return ok<SavedChangeReceipt>(receipt);
+    return ok<SavedChangeReceipt>(applied.receipt);
   });
 }
 
+/** Undo of a saved change: takes the receipt back; only its signed token is used. */
 export async function undoChangeSavedTaskAction(input: unknown) {
-  return guarded(savedChangeReceiptSchema, input, async (receipt, userId) => {
-    if (!(await undoSavedTaskChange(userId, receipt))) {
-      return fail("This task has changed, so it can't be undone here.");
-    }
+  return guarded(undoSavedChangeInput, input, async ({ token }, userId) => {
+    const taskId = await undoSavedTaskChange(userId, token);
+    if (!taskId) return fail("This task has changed, so it can't be undone here.");
     refresh();
-    return ok({ taskId: receipt.taskId });
+    return ok({ taskId });
   });
 }

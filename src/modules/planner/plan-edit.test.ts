@@ -92,6 +92,28 @@ describe("move later by a week", () => {
     // Wed 16 Dec + 7 passes Sun 20 Dec: it stops at the last weekday, Fri 18 Dec.
     expect(result.tasks[0]?.dueDate).toBe("2026-12-18");
   });
+
+  it("keeps the weekend nudge inside the phase when the phases are given", () => {
+    const phases = [
+      { id: "p1", name: "Start", startDate: start, endDate: "2026-12-06" },
+      { id: "p2", name: "Middle", startDate: "2026-12-07", endDate: "2026-12-13" },
+      { id: "p3", name: "End", startDate: "2026-12-14", endDate: end },
+    ];
+    // Sat 5 Dec + 7 = Sat 12 Dec, still in p2 (ends Sun 13 Dec): Monday would leave the phase.
+    const result = moveLaterByWeek(
+      { tasks: [card({ dueDate: "2026-12-05" })], startDate: start, endDate: end, phases },
+      "p2",
+      { weekdaysOnly: true },
+    );
+    expect(result.tasks[0]).toMatchObject({ dueDate: "2026-12-11", phaseId: "p2" });
+    // Without the phases it goes to the Monday, as before.
+    const plain = moveLaterByWeek(
+      { tasks: [card({ dueDate: "2026-12-05" })], startDate: start, endDate: end },
+      "p2",
+      { weekdaysOnly: true },
+    );
+    expect(plain.tasks[0]?.dueDate).toBe("2026-12-14");
+  });
 });
 
 describe("plan what's next", () => {

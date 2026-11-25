@@ -345,12 +345,35 @@ describe("the timeline", () => {
     expect(model.segments[1]?.fill).toBeLessThan(100);
     expect(model.segments[2]?.fill).toBe(0);
     expect(model.milestones.map((m) => [m.name, m.at, m.passed])).toEqual([
-      ["Portfolio live", 50, false],
-      ["First client", 100, false],
+      ["Portfolio live", 48.2, false],
+      ["First client", 98.2, false],
     ]);
     expect(model.description).toBe(
       "Week 2 of 4, today 2026-12-03. Week 1 done. Next milestone: Portfolio live, 2026-12-06. Last: First client, 2026-12-20.",
     );
+  });
+});
+
+describe("the timeline's day scale", () => {
+  it("puts a milestone due today at the here tick", () => {
+    const model = timelineModel({
+      phases,
+      startDate: start,
+      endDate: end,
+      today,
+      milestones: [{ title: "Today's checkpoint", dueDate: today }],
+      formatDate: (d) => d,
+    });
+    expect(model.milestones[0]?.at).toBe(model.here);
+    const first = timelineModel({
+      phases,
+      startDate: start,
+      endDate: end,
+      today: start,
+      milestones: [{ title: "Day one", dueDate: start }],
+      formatDate: (d) => d,
+    });
+    expect(first.milestones[0]?.at).toBe(first.here);
   });
 });
 
