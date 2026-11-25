@@ -26,6 +26,7 @@ export function PlanTimeline({
 }) {
   const full = !thin;
   const { segments, here, milestones } = model;
+  const labelled = milestones.find((m) => !m.passed) ?? milestones.at(-1);
   return (
     <div
       role="img"
@@ -91,16 +92,19 @@ export function PlanTimeline({
           >
             {hereLabel}
           </span>
-          {milestones.map((m, i) => (
+          {labelled ? (
+            // Only the next milestone is named under the bar (the last one once all have passed):
+            // several long names side by side would run into each other. The rest are in the
+            // description and in the plan's milestones list.
             <span
-              key={i}
-              style={{ left: `${m.at}%`, transform: `translateX(${shift(m.at)})` }}
-              className="absolute top-4 inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-dash-ink-soft"
+              style={{ left: `${labelled.at}%`, transform: `translateX(${shift(labelled.at)})` }}
+              className="absolute top-4 inline-flex max-w-[60%] items-center gap-1 text-[11px] whitespace-nowrap text-dash-ink-soft"
             >
-              <Diamond aria-hidden className="size-[11px]" strokeWidth={2} />
-              {m.name} <span className="font-mono">{m.date}</span>
+              <Diamond aria-hidden className="size-[11px] shrink-0" strokeWidth={2} />
+              <span className="min-w-0 truncate">{labelled.name}</span>
+              <span className="shrink-0 font-mono">{labelled.date}</span>
             </span>
-          ))}
+          ) : null}
         </div>
       ) : null}
     </div>

@@ -46,7 +46,7 @@ export function UpNextCard({
         <h2 id="up-next-heading" className="text-[15px] font-semibold">
           Up next today
         </h2>
-        {asideMinutes ? (
+        {asideMinutes && !timeLine ? (
           <span className="hidden font-mono text-xs font-medium text-dash-ink-soft md:inline">
             {asideMinutes}
           </span>
