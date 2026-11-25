@@ -1,74 +1,63 @@
-import { Plus, Target } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { dashButton } from "@/components/dash/dash-button";
 import { PageTitle } from "@/components/dash/page-title";
 import { EmptyState } from "@/components/shell/empty-state";
-import { todayIn } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { DraftCard } from "@/modules/planner/components/plans/draft-card";
+import { agoWords, draftStepShort } from "@/modules/planner/components/plans/home-ago";
+import { HomeDrafts } from "@/modules/planner/components/plans/home-drafts";
+import { HomeEmpty, PLANNER_OFF } from "@/modules/planner/components/plans/home-empty";
+import { HomeTodayCard } from "@/modules/planner/components/plans/home-today-card";
 import { NewPlanShortcut } from "@/modules/planner/components/plans/new-plan-shortcut";
 import { PlanCard } from "@/modules/planner/components/plans/plan-card";
-import { PlansFilter } from "@/modules/planner/components/plans/plans-filter";
-import {
-  countByFilter,
-  draftStepText,
-  FILTER_LABELS,
-  inFilter,
-  monthAiLine,
-  parseFilter,
-  type PlanFilter,
-} from "@/modules/planner/plan-view";
-import { getAiUsageSummary } from "@/server/data/ai-usage";
-import { listPlans } from "@/server/data/plans";
-import { getUserSettings } from "@/server/data/settings";
+import { PlansFilter, toHomeFilter } from "@/modules/planner/components/plans/plans-filter";
+import { draftStepText, FILTER_LABELS, parseFilter } from "@/modules/planner/plan-view";
+import { TaskDrawerHost } from "@/modules/todos/components/task-drawer-host";
+import { loadDateContext } from "@/modules/todos/date-context";
+import { getTodayAcrossPlans, listPlans } from "@/server/data/plans";
 import { plannerAvailable } from "@/server/planner";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Plans" };
 
-const EMPTY: Record<Exclude<PlanFilter, "active">, string> = {
-  drafts: "A plan you start and leave shows up here.",
+const EMPTY = {
   done: "A plan you finish moves here.",
   archived: "Archived plans keep their history here.",
-};
+} as const;
 
 /**
- * Plans home (docs/plans designs 8a, 8b, 8l): every plan with its progress. Drafts come first under
- * Active with a dashed edge, then plans, the most recently touched with the orange ring. The filter
- * lives in the URL (`?status=`).
+ * Plans home (screens 10a, 10b, 10c): today's tasks from every plan first, then a card per plan
+ * with its status in words and a thin timeline, drafts folded into one quiet row, and the
+ * Active, Done and Archived chips. The filter lives in the URL (`?status=`). Plans lives inside
+ * Tasks, so the phone back link goes to Tasks.
  */
 export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
   const { userId } = await requireUser();
-  const [{ status }, settings, plans, usage] = await Promise.all([
+  const [{ status, task }, { ctx }, plans, across] = await Promise.all([
     searchParams,
-    getUserSettings(userId),
+    loadDateContext(userId),
     listPlans(userId),
-    getAiUsageSummary(userId),
+    getTodayAcrossPlans(userId),
   ]);
-  const filter = parseFilter(status);
+  const filter = toHomeFilter(parseFilter(status));
   const available = plannerAvailable();
-  const today = todayIn(settings.timezone);
-  const counts = countByFilter(plans);
-  const shown = plans.filter((p) => inFilter(p, filter));
-  const drafts = shown.filter((p) => p.status === "draft");
-  const rest = shown.filter((p) => p.status !== "draft");
-  // Only the plan touched most recently gets the orange ring (any active plan, whatever the filter).
-  let recent: string | null = null;
-  let recentAt = 0;
-  for (const p of plans) {
-    if (p.status === "active" && p.touchedAt.getTime() > recentAt) {
-      recent = p.id;
-      recentAt = p.touchedAt.getTime();
-    }
-  }
+  const now = new Date();
+
+  const drafts = plans.filter((p) => p.status === "draft");
+  const counts = {
+    active: plans.filter((p) => p.status === "active").length,
+    done: plans.filter((p) => p.status === "done").length,
+    archived: plans.filter((p) => p.status === "archived").length,
+  };
+  const shown = plans.filter((p) => p.status === filter);
   const none = plans.length === 0;
 
   return (
     <div className="dash mx-auto max-w-[880px]">
       <NewPlanShortcut enabled={available} />
       <PageTitle
-        back={{ href: "/", label: "Home" }}
+        back={{ href: "/tasks", label: "Tasks" }}
         title="Plans"
         action={
           available ? (
@@ -101,60 +90,43 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
         Goals turned into tasks. Their tasks also show in Today and Upcoming.
       </p>
 
-      {!available ? (
-        <p
-          role="note"
-          className="mb-4 rounded-2xl bg-dash-well px-4 py-3 text-[13px] leading-relaxed text-dash-ink"
-        >
-          The planner isn&apos;t set up on this server yet. It needs a Groq key (
-          <span className="font-mono">GROQ_API_KEY</span>) to ask questions and draft plans. Your
-          existing plans still work.
-        </p>
+      {!available && !none ? (
+        <div role="note" className="mb-4 flex flex-col gap-1 text-[13px] text-dash-ink-soft">
+          <p>{PLANNER_OFF} Your plans and their tasks still work.</p>
+          <p>
+            Add more tasks and Ask Ledge to change this are off too. Reschedule, Mark done and
+            editing tasks by hand all still work.
+          </p>
+        </div>
       ) : null}
 
       {none ? (
-        <div className="mt-2 rounded-3xl border border-dash-edge bg-dash-card p-2 shadow-(--dash-card-shadow) md:mt-4">
-          <EmptyState
-            icon={Target}
-            title="Plan a goal and Ledge turns it into tasks."
-            hint="Say what you want to do. Ledge asks a few questions, then drafts dated tasks for you to keep or cut."
-            action={
-              available ? (
-                <Link href="/plans/new" className={cn(dashButton(), "h-12 gap-2 px-5 md:h-11")}>
-                  <Plus aria-hidden />
-                  New plan
-                </Link>
-              ) : undefined
-            }
-          />
-        </div>
+        <HomeEmpty available={available} />
       ) : (
-        <>
+        <div className="flex flex-col gap-4">
+          {filter === "active" && counts.active > 0 ? (
+            <HomeTodayCard today={across} ctx={ctx} />
+          ) : null}
+          {filter === "active" && drafts.length > 0 ? (
+            <HomeDrafts
+              drafts={drafts.map((d) => ({
+                id: d.id,
+                title: d.title,
+                stepText: draftStepShort(draftStepText(d)),
+                ago: agoWords(d.updatedAt, now),
+              }))}
+            />
+          ) : null}
           <PlansFilter current={filter} counts={counts} />
           {/* grid-cols-1 is minmax(0, 1fr): a long word in a card wraps instead of widening it. */}
-          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
-            {drafts.map((p) => (
-              <DraftCard
-                key={p.id}
-                planId={p.id}
-                title={p.title}
-                goal={p.goal}
-                stepText={draftStepText(p)}
-              />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+            {shown.map((p) => (
+              <PlanCard key={p.id} plan={p} today={ctx.today} locale={ctx.locale} />
             ))}
-            {rest.map((p) => (
-              <PlanCard
-                key={p.id}
-                plan={p}
-                accent={p.id === recent}
-                today={today}
-                locale={settings.locale}
-              />
-            ))}
-            {filter === "active" && available ? (
+            {filter === "active" && available && counts.active > 0 ? (
               <Link
                 href="/plans/new"
-                className="hidden min-h-[196px] flex-col items-center justify-center gap-2.5 rounded-3xl border border-dash-edge text-sm font-medium text-dash-ink-soft outline-none transition-colors duration-150 hover:bg-dash-well/60 focus-visible:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--dash-ink)] md:flex"
+                className="hidden min-h-[168px] flex-col items-center justify-center gap-2.5 rounded-3xl border border-dashed border-dash-edge text-sm font-medium text-dash-ink-soft outline-none transition-colors duration-150 hover:bg-dash-well/60 focus-visible:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--dash-ink)] md:flex"
               >
                 <span
                   aria-hidden
@@ -166,22 +138,22 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
               </Link>
             ) : null}
           </div>
-          {shown.length === 0 && filter !== "active" ? (
+          {shown.length === 0 ? (
             <div className="rounded-2xl border border-dash-edge bg-dash-card shadow-(--dash-card-shadow)">
-              <EmptyState title={`Nothing in ${FILTER_LABELS[filter]}`} hint={EMPTY[filter]} />
+              <EmptyState
+                title={`Nothing in ${FILTER_LABELS[filter]}`}
+                hint={filter === "active" ? "Plan a goal and it shows up here." : EMPTY[filter]}
+              />
             </div>
           ) : null}
-          <Link
-            href="/settings/voice#ai-usage"
-            className="mx-auto mt-3 flex min-h-11 w-fit items-center gap-1.5 text-xs text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--dash-ink)] md:mx-0"
-          >
-            AI this month:{" "}
-            <span className="font-mono">
-              {monthAiLine(usage.thisMonth.requests, usage.thisMonth.costMicros)}
-            </span>
-          </Link>
-        </>
+        </div>
       )}
+
+      <TaskDrawerHost
+        userId={userId}
+        taskParam={typeof task === "string" ? task : undefined}
+        ctx={ctx}
+      />
     </div>
   );
 }

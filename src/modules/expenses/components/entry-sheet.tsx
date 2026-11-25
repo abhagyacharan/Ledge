@@ -35,6 +35,7 @@ import { MicButton } from "@/modules/voice/components/mic-button";
 import { CategoryIcon } from "../category-icons";
 import { MAX_EXTRA_MONTHS } from "../emi-series";
 import { QUICK_ADD_EVENT } from "@/modules/todos/components/quick-add-button";
+import { CaptureTypeRow, PLAN_CAPTURE_EVENT } from "@/modules/todos/components/capture-type-row";
 
 export type EntryFormContext = { currency: string; today: string };
 
@@ -57,9 +58,8 @@ type Props = {
   defaultDate?: string;
 };
 
-/** The type row (docs/new_design.md screen 1c): Task first, then the money kinds. */
-const TYPES: { value: EntryKind | "task"; label: string }[] = [
-  { value: "task", label: "Task" },
+/** The second row inside Transaction (docs/new_design.md screen 1c): the money kinds. */
+const TYPES: { value: EntryKind; label: string }[] = [
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
   { value: "emi", label: "EMI or loan" },
@@ -258,39 +258,51 @@ function EntryForm({
       <SheetBody>
         <div className="flex flex-col gap-5">
           {onKindChange ? (
-            <div
-              role="radiogroup"
-              aria-label="Type"
-              className="no-scrollbar -mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
-            >
-              {TYPES.map((t) => {
-                const on = t.value === kind;
-                return (
-                  <button
-                    key={t.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => {
-                      if (on) return;
-                      if (t.value === "task") {
-                        close();
-                        window.dispatchEvent(new Event(QUICK_ADD_EVENT));
-                      } else onKindChange(t.value);
-                    }}
-                    className={cn(
-                      "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-[13px]",
-                      on
-                        ? "bg-dash-ink font-semibold text-dash-card"
-                        : "bg-dash-well text-dash-ink hover:bg-dash-edge",
-                    )}
-                  >
-                    {on ? <Check aria-hidden className="size-3.5" strokeWidth={2.5} /> : null}
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              {/* The type row (screen 10t): Task, Transaction and Plan. */}
+              <CaptureTypeRow
+                current="transaction"
+                onPick={(type) => {
+                  if (type === "task") {
+                    close();
+                    window.dispatchEvent(new Event(QUICK_ADD_EVENT));
+                  } else if (type === "plan") {
+                    close();
+                    window.dispatchEvent(new Event(PLAN_CAPTURE_EVENT));
+                  }
+                }}
+              />
+              {/* Transaction's own second row: which kind of money entry. */}
+              <div
+                role="radiogroup"
+                aria-label="Kind of transaction"
+                className="no-scrollbar -mx-4 -mt-2 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+              >
+                {TYPES.map((t) => {
+                  const on = t.value === kind;
+                  return (
+                    <button
+                      key={t.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => {
+                        if (!on) onKindChange(t.value);
+                      }}
+                      className={cn(
+                        "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-[13px]",
+                        on
+                          ? "bg-dash-ink font-semibold text-dash-card"
+                          : "bg-dash-well text-dash-ink hover:bg-dash-edge",
+                      )}
+                    >
+                      {on ? <Check aria-hidden className="size-3.5" strokeWidth={2.5} /> : null}
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           ) : null}
 
           {/* The amount: the one big field, no box (screen 1c). */}

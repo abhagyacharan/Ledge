@@ -344,11 +344,16 @@ test("the round button opens the sheet on the page's kind, and the type row swit
   await expect(page.getByRole("button", { name: /Quick add task/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Log a transaction" }).click();
   await expect(page.getByRole("dialog", { name: "Add expense" })).toBeVisible();
+  // Task and Transaction (and Plan with an AI key) on top; Transaction's own kinds beneath.
   const types = page.getByRole("radiogroup", { name: "Type" });
-  for (const kind of ["Task", "Expense", "Income", "EMI or loan", "Investment"]) {
-    await expect(types.getByRole("radio", { name: kind })).toBeVisible();
+  for (const type of ["Task", "Transaction"]) {
+    await expect(types.getByRole("radio", { name: type })).toBeVisible();
   }
-  await types.getByRole("radio", { name: "Income" }).click();
+  const kinds = page.getByRole("radiogroup", { name: "Kind of transaction" });
+  for (const kind of ["Expense", "Income", "EMI or loan", "Investment"]) {
+    await expect(kinds.getByRole("radio", { name: kind })).toBeVisible();
+  }
+  await kinds.getByRole("radio", { name: "Income" }).click();
   const dialog = page.getByRole("dialog", { name: "Add income" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Amount", { exact: true })).toBeFocused();

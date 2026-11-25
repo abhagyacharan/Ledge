@@ -8,6 +8,8 @@ import {
   Folder,
   ListChecks,
   Repeat,
+  Target,
+  Timer,
   TriangleAlert,
 } from "lucide-react";
 import Link from "next/link";
@@ -33,6 +35,8 @@ import {
 } from "@/lib/dates";
 import { describeStored } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
+import { parseEstimateLine } from "@/modules/planner/estimate";
+import { minutesWords } from "@/modules/planner/plan-status";
 import type { TaskRow as TaskRowData } from "@/server/data/tasks";
 import { setTaskDoneAction, undoRecurringCompletionAction } from "../actions/tasks";
 import { run, undoToast } from "./run-action";
@@ -349,6 +353,15 @@ export function TaskRow({
   const repeatText = describeStored(task.recurrenceRule, task.recurrenceMode, task.recurrenceUntil);
   const present = useIsPresent();
   const reduceMotion = useReducedMotion();
+  // A plan's task shows the plan's name (and week) where the list name would be (10p).
+  const planTag =
+    context && task.planId && task.planTitle
+      ? task.planPhaseLabel
+        ? `${task.planTitle} · ${task.planPhaseLabel}`
+        : task.planTitle
+      : null;
+  // Estimates are the first line of a plan task's notes.
+  const estimateMinutes = task.planId ? parseEstimateLine(task.notes).minutes : null;
   const exit = reduceMotion ? exitWithoutMotion(done) : done ? EXIT_AFTER_TICK : EXIT_QUICK;
 
   return (
@@ -374,75 +387,95 @@ export function TaskRow({
         priority={task.priority}
         ahead={ahead}
       />
-      <Link
-        href={hrefFor(task.id)}
-        data-task-link
-        scroll={false}
-        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg py-2 pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
-      >
-        <span
-          className={cn(
-            "block text-[15px] leading-snug break-words transition-colors duration-150 md:text-sm",
-            done && "text-dash-ink-soft",
-          )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Link
+          href={hrefFor(task.id)}
+          data-task-link
+          scroll={false}
+          className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg py-2 pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
         >
-          {/* The strike-through draws left to right as the tick fills; a gradient line, so it
-              follows the text over every line of a long title. */}
           <span
             className={cn(
-              "bg-[linear-gradient(var(--dash-ink-soft),var(--dash-ink-soft))] bg-[position:0_58%] bg-no-repeat [box-decoration-break:clone] transition-[background-size] duration-200 ease-out",
-              done ? "bg-[length:100%_1.5px]" : "bg-[length:0%_1.5px]",
+              "block text-[15px] leading-snug break-words transition-colors duration-150 md:text-sm",
+              done && "text-dash-ink-soft",
             )}
           >
-            {task.title}
-          </span>
-        </span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs empty:hidden">
-          {marker}
-          <DueLabel task={task} ctx={ctx} done={done} timeOnly={timeOnly} />
-          {task.hasReminder && !done ? (
-            <span role="img" aria-label="Has a reminder" className="text-dash-ink-soft">
-              <Bell className="size-3.5" aria-hidden />
-            </span>
-          ) : null}
-          {repeatText ? (
-            <span className="inline-flex items-center gap-1 text-dash-ink-soft">
-              <Repeat className="size-3.5" aria-hidden />
-              {repeatText}
-            </span>
-          ) : null}
-          {task.priority > 0 ? (
+            {/* The strike-through draws left to right as the tick fills; a gradient line, so it
+              follows the text over every line of a long title. */}
             <span
               className={cn(
-                "inline-flex items-center gap-1 font-medium",
-                PRIORITY_STYLE[task.priority],
+                "bg-[linear-gradient(var(--dash-ink-soft),var(--dash-ink-soft))] bg-[position:0_58%] bg-no-repeat [box-decoration-break:clone] transition-[background-size] duration-200 ease-out",
+                done ? "bg-[length:100%_1.5px]" : "bg-[length:0%_1.5px]",
               )}
             >
-              <Flag className="size-3.5" aria-hidden />
-              {PRIORITY_LABELS[task.priority]}
-              <span className="sr-only"> priority</span>
+              {task.title}
             </span>
-          ) : null}
-          {subtasks.length > 0 ? (
-            <span className="inline-flex items-center gap-1 text-dash-ink-soft">
-              <ListChecks className="size-3.5" aria-hidden />
-              <span aria-label={`${subtasksDone} of ${subtasks.length} subtasks done`}>
-                {subtasksDone}/{subtasks.length}
+          </span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs empty:hidden">
+            {marker}
+            <DueLabel task={task} ctx={ctx} done={done} timeOnly={timeOnly} />
+            {task.hasReminder && !done ? (
+              <span role="img" aria-label="Has a reminder" className="text-dash-ink-soft">
+                <Bell className="size-3.5" aria-hidden />
               </span>
-            </span>
-          ) : null}
-          {context ? (
-            <span className="inline-flex min-w-0 items-center gap-1 text-dash-ink-soft">
-              <Folder className="size-3.5 shrink-0" aria-hidden />
-              <span className="sr-only">In </span>
-              <span className="truncate">
-                {context.parentTitle ? `${context.parentTitle} · ` : ""}
-                {context.listName}
+            ) : null}
+            {repeatText ? (
+              <span className="inline-flex items-center gap-1 text-dash-ink-soft">
+                <Repeat className="size-3.5" aria-hidden />
+                {repeatText}
               </span>
-            </span>
-          ) : null}
-        </span>
-      </Link>
+            ) : null}
+            {task.priority > 0 ? (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-medium",
+                  PRIORITY_STYLE[task.priority],
+                )}
+              >
+                <Flag className="size-3.5" aria-hidden />
+                {PRIORITY_LABELS[task.priority]}
+                <span className="sr-only"> priority</span>
+              </span>
+            ) : null}
+            {subtasks.length > 0 ? (
+              <span className="inline-flex items-center gap-1 text-dash-ink-soft">
+                <ListChecks className="size-3.5" aria-hidden />
+                <span aria-label={`${subtasksDone} of ${subtasks.length} subtasks done`}>
+                  {subtasksDone}/{subtasks.length}
+                </span>
+              </span>
+            ) : null}
+            {estimateMinutes !== null ? (
+              <span className="inline-flex items-center gap-1 font-mono text-dash-ink-soft">
+                <Timer className="size-3.5" aria-hidden />
+                <span className="sr-only">About </span>
+                {minutesWords(estimateMinutes)}
+              </span>
+            ) : null}
+            {context && !planTag ? (
+              <span className="inline-flex min-w-0 items-center gap-1 text-dash-ink-soft">
+                <Folder className="size-3.5 shrink-0" aria-hidden />
+                <span className="sr-only">In </span>
+                <span className="truncate">
+                  {context.parentTitle ? `${context.parentTitle} · ` : ""}
+                  {context.listName}
+                </span>
+              </span>
+            ) : null}
+          </span>
+        </Link>
+        {planTag ? (
+          // Its own tap target (10p): opens the plan, while the rest of the row opens the task.
+          <Link
+            href={`/plans/${task.planId}`}
+            className="-mt-2.5 -mb-1 inline-flex min-h-11 w-fit max-w-full items-center gap-1 rounded-lg pr-2 text-xs text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Target aria-hidden className="size-3.5 shrink-0" />
+            <span className="sr-only">Plan: </span>
+            <span className="truncate underline-offset-4 hover:underline">{planTag}</span>
+          </Link>
+        ) : null}
+      </div>
     </motion.li>
   );
 }

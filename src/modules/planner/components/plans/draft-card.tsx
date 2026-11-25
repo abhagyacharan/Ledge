@@ -1,19 +1,18 @@
 "use client";
 
-import { ArrowRight, PencilLine } from "lucide-react";
+import { PencilLine } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { dashButton } from "@/components/dash/dash-button";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/modules/todos/components/confirm-dialog";
 import { run } from "@/modules/todos/components/run-action";
 import { deleteDraftAction } from "../../actions";
 
 /**
- * A plan that was started and never added (docs/plans designs 8a, 8b): a dashed edge, where it
- * stopped ("Draft · question 3 of 5"), the goal quoted with a mouse, Continue and Discard.
+ * One draft as a quiet row (screens 10a, 10b): "Run a 5k · question 3 of 5 · 2 days ago", with
+ * Continue and Discard. `lead` puts the count first when it is the only draft ("1 draft · …").
  *
  * Discard asks first. A draft has no tasks, but it holds the goal and every answer, and there is
  * no Trash for it, so the calmer choice is one small confirmation instead of an Undo that could
@@ -22,13 +21,19 @@ import { deleteDraftAction } from "../../actions";
 export function DraftCard({
   planId,
   title,
-  goal,
   stepText,
+  ago,
+  lead,
+  className,
 }: {
   planId: string;
   title: string;
-  goal: string;
+  /** Where it stopped: "question 3 of 5". */
   stepText: string;
+  /** "2 days ago". */
+  ago: string;
+  lead?: string;
+  className?: string;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -47,48 +52,37 @@ export function DraftCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border-[1.5px] border-dashed border-dash-ink-soft p-4 transition-opacity duration-150 md:min-h-[196px] md:gap-4 md:rounded-3xl md:p-6",
+        "flex flex-wrap items-center gap-x-3 gap-y-1 transition-opacity duration-150",
         pending && "opacity-60",
+        className,
       )}
     >
-      <div className="flex items-center gap-3 md:gap-3.5">
-        <span
-          aria-hidden
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-dash-well text-dash-ink md:size-[52px]"
-        >
-          <PencilLine className="size-[18px] md:size-5" strokeWidth={1.75} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold break-words md:text-lg">{title}</p>
-          <p className="mt-0.5 font-mono text-xs font-medium text-dash-ink-soft md:mt-1">
-            {stepText}
-          </p>
-        </div>
-      </div>
-      <p className="hidden text-sm leading-relaxed text-dash-ink-soft md:line-clamp-3 md:block">
-        &ldquo;{goal}&rdquo;
+      <PencilLine aria-hidden className="size-4 shrink-0 text-dash-ink-soft" strokeWidth={1.75} />
+      <p className="min-w-0 flex-1 basis-48 text-[13px] text-dash-ink-soft">
+        {lead ? <span className="font-semibold text-dash-ink">{lead} · </span> : null}
+        <span className="font-medium text-dash-ink">{title}</span>
+        {" · "}
+        {stepText}
+        <span className="hidden md:inline"> · {ago}</span>
       </p>
-      <div className="flex gap-2 md:mt-auto">
+      <span className="flex shrink-0 items-center">
         <Link
           href={`/plans/${planId}/setup`}
-          className={cn(
-            dashButton({ variant: "secondary" }),
-            "h-11 flex-1 md:h-11 md:flex-none md:px-5",
-          )}
+          className="inline-flex h-11 items-center rounded-full px-3 text-[13px] font-semibold text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           Continue
-          <ArrowRight aria-hidden />
+          <span className="sr-only"> {title}</span>
         </Link>
         <button
           type="button"
           disabled={pending}
           onClick={() => setConfirming(true)}
           aria-label={`Discard ${title}`}
-          className={cn(dashButton({ variant: "ghost" }), "h-11 md:h-11 md:px-4")}
+          className="inline-flex h-11 items-center rounded-full px-3 text-[13px] font-medium text-dash-ink-soft outline-none transition-colors duration-150 hover:bg-dash-well hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           Discard
         </button>
-      </div>
+      </span>
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

@@ -8,10 +8,12 @@ import {
   FolderOpen,
   Plus,
   SlidersHorizontal,
+  Target,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { motion, useReducedMotion, type Transition } from "motion/react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { DashButton } from "@/components/dash/dash-button";
@@ -32,6 +34,7 @@ import { timeNowIn, todayIn } from "@/lib/dates";
 import type { RecurrenceMode } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import { LOG_TRANSACTION_EVENT } from "@/modules/expenses/components/transaction-launcher";
+import { looksLikeGoal } from "@/modules/planner/goal-hint";
 import type { ReminderChoice } from "@/modules/reminders/schema";
 import { setTaskReminderAction } from "../actions/reminders";
 import { createTaskAction, trashTaskAction } from "../actions/tasks";
@@ -42,7 +45,9 @@ import {
   type ParsedQuickAdd,
   type QuickAddToken,
 } from "../quick-add-parser";
+import { CaptureTypeRow, PLAN_CAPTURE_EVENT } from "./capture-type-row";
 import { DueDateField } from "./due-date-field";
+import { PlanCapture, planHref } from "./plan-capture";
 import { QUICK_ADD_EVENT, type QuickAddPrefill } from "./quick-add-button";
 import { ReminderField } from "./reminder-field";
 import { RepeatField, type RepeatChange } from "./repeat-field";
@@ -72,14 +77,6 @@ const TOKEN_ICONS: Record<string, LucideIcon> = {
   priority: Flag,
 };
 
-const CAPTURE_TYPES = [
-  { value: "task", label: "Task" },
-  { value: "expense", label: "Expense" },
-  { value: "income", label: "Income" },
-  { value: "emi", label: "EMI or loan" },
-  { value: "investment", label: "Investment" },
-] as const;
-
 const PILL_SPRING: Transition = { type: "spring", duration: 0.3, bounce: 0 };
 
 function under(pathname: string, route: string): boolean {
@@ -101,7 +98,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * has (due date and time, priority, list, notes, repeat), and understands a typed sentence.
  */
 export function QuickAdd() {
-  const { lists, inboxId } = useTodos();
+  const { lists, inboxId, planner } = useTodos();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [prefill, setPrefill] = useState<QuickAddPrefill>({});
@@ -181,6 +178,7 @@ export function QuickAdd() {
           onClose={() => setOpen(false)}
         />
       </Sheet>
+      {planner ? <PlanCapture /> : null}
     </>
   );
 }
@@ -201,7 +199,7 @@ function QuickAddForm({
   /** The title field: the sheet focuses it on open, and Enter puts the caret back in it. */
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
-  const { lists, timeZone, locale, weekStartsOn, reminders } = useTodos();
+  const { lists, timeZone, locale, weekStartsOn, reminders, planner } = useTodos();
   const [dateCtx] = useState<DateContext>(() => {
     const now = new Date();
     return {
@@ -234,6 +232,10 @@ function QuickAddForm({
   // Opened from somewhere that already chose things (the inline field's "More options"): show all.
   const [more, setMore] = useState(Boolean(prefill.expanded));
   const [lastAdded, setLastAdded] = useState<{ id: string; message: string } | null>(null);
+  // Texts the "Make this a plan?" hint was dismissed or ignored for, in this sheet session.
+  const [hintGone, setHintGone] = useState<ReadonlySet<string>>(new Set());
+  const goalText = title.trim();
+  const showPlanHint = planner && looksLikeGoal(goalText) && !hintGone.has(goalText);
 
   // A #list in the text wins over the menu; removing its chip gives the menu back.
   const effectiveListId = parsed.listId ?? listId;
@@ -290,6 +292,8 @@ function QuickAddForm({
   function save(keepOpen: boolean) {
     const value = parsed.title;
     if (!value) return;
+    // Saving the text as a plain task ignores the hint for it.
+    setHintGone((gone) => new Set([...gone, goalText]));
     startTransition(async () => {
       const result = await run(
         createTaskAction({
@@ -347,40 +351,18 @@ function QuickAddForm({
       <SheetHeader title="Add a task" action={<MicButton onBeforeStart={onClose} />} />
       <SheetBody>
         <div className="flex flex-col gap-4">
-          {/* The type row, as on the transaction sheet (docs/new_design.md §5 "Capture sheet"). */}
-          <div
-            role="radiogroup"
-            aria-label="Type"
-            className="no-scrollbar -mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
-          >
-            {CAPTURE_TYPES.map((t) => {
-              const on = t.value === "task";
-              return (
-                <button
-                  key={t.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => {
-                    if (on) return;
-                    onClose();
-                    window.dispatchEvent(
-                      new CustomEvent(LOG_TRANSACTION_EVENT, { detail: t.value }),
-                    );
-                  }}
-                  className={cn(
-                    "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-[13px]",
-                    on
-                      ? "bg-dash-ink font-semibold text-dash-card"
-                      : "bg-dash-well text-dash-ink hover:bg-dash-edge",
-                  )}
-                >
-                  {on ? <Check aria-hidden className="size-3.5" strokeWidth={2.5} /> : null}
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
+          {/* The type row (screen 10t): Task, Transaction and Plan. */}
+          <CaptureTypeRow
+            current="task"
+            onPick={(type) => {
+              onClose();
+              if (type === "transaction") {
+                window.dispatchEvent(new CustomEvent(LOG_TRANSACTION_EVENT, { detail: "expense" }));
+              } else if (type === "plan") {
+                window.dispatchEvent(new CustomEvent(PLAN_CAPTURE_EVENT, { detail: goalText }));
+              }
+            }}
+          />
           {/* The last add, confirmed in place with Undo (docs/new_design.md screen 1d). */}
           <div aria-live="polite" className="empty:hidden">
             {lastAdded ? (
@@ -457,6 +439,33 @@ function QuickAddForm({
               </div>
             ) : null}
           </div>
+
+          {showPlanHint ? (
+            <div
+              role="note"
+              className="flex items-center gap-3 rounded-2xl bg-dash-well py-1 pr-1 pl-3.5 text-[13px] text-dash-ink"
+            >
+              <Target aria-hidden className="size-4 shrink-0 text-dash-ink-soft" />
+              <p className="min-w-0 flex-1 py-2 leading-snug">
+                Make this a plan? Ledge can break it into weekly steps.
+              </p>
+              <Link
+                href={planHref(goalText)}
+                onClick={onClose}
+                className="inline-flex h-11 shrink-0 items-center rounded-full px-3 font-semibold text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-edge focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                Plan it
+              </Link>
+              <button
+                type="button"
+                aria-label="Dismiss"
+                onClick={() => setHintGone((gone) => new Set([...gone, goalText]))}
+                className="grid size-11 shrink-0 place-items-center rounded-full text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            </div>
+          ) : null}
 
           <button
             type="button"
