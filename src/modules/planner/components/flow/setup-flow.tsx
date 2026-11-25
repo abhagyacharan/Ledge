@@ -14,20 +14,15 @@ import {
   saveFollowupAnswersAction,
   saveGoalAction,
 } from "../../actions";
-import {
-  describeBasics,
-  type DraftPlan,
-  type PlanAnswer,
-  type PlanBasics,
-  type PlanQuestion,
-} from "../../schema";
+import type { DraftPlan, PlanAnswer, PlanBasics, PlanQuestion } from "../../schema";
 import { ReviewScreen } from "../review/review-screen";
 import { BasicsStep } from "./basics-step";
 import { call, problemOf } from "./call";
+import { buildSoFar, BUSY_SECONDS, makingLines, sameTarget, type SoFarTarget } from "./flow-logic";
 import { FlowFrame, flowButton } from "./flow-frame";
 import { GoalStep } from "./goal-step";
 import { MakingStep, useMake } from "./making-step";
-import { stepProgress } from "./progress";
+import { askingStages, stepProgress, type Stage } from "./progress";
 import { QuestionStep } from "./question-step";
 import type { FlowDates, SetupPlan } from "./types";
 
@@ -75,8 +70,61 @@ export function SetupFlow({
   const [answers, setAnswers] = useState<PlanAnswer[]>(plan.answers);
   const [draft, setDraft] = useState<DraftPlan | null>(plan.draft);
   const [startIndex, setStartIndex] = useState(0);
+  const [followStart, setFollowStart] = useState(0);
+  /** Where Next returns to after a jump from "Your plan so far"; null when not jumped. */
+  const [backTo, setBackTo] = useState<{ screen: Screen; index: number } | null>(null);
+  /** A new value remounts the question steps so a jump lands on its question. */
+  const [jumpKey, setJumpKey] = useState(0);
 
   const leave = () => router.push("/plans");
+
+  function show(screenName: Screen, index: number) {
+    if (screenName === "questions") setStartIndex(index);
+    if (screenName === "followups") setFollowStart(index);
+    setJumpKey((k) => k + 1);
+    setScreen(screenName);
+  }
+  function jump(to: SoFarTarget, from: SoFarTarget) {
+    if (sameTarget(from, to)) return;
+    setBackTo(
+      (prev) =>
+        prev ??
+        (from.kind === "goal"
+          ? { screen: "goal", index: 0 }
+          : from.kind === "basics"
+            ? { screen: "basics", index: 0 }
+            : {
+                screen: from.round === "main" ? "questions" : "followups",
+                index: from.index,
+              }),
+    );
+    if (to.kind === "goal") show("goal", 0);
+    else if (to.kind === "basics") show("basics", 0);
+    else show(to.round === "main" ? "questions" : "followups", to.index);
+  }
+  /** Back to where the jump started. Returns false when there was no jump. */
+  function returnFromJump(): boolean {
+    if (!backTo) return false;
+    const target = backTo;
+    setBackTo(null);
+    show(target.screen, target.index);
+    return true;
+  }
+  const linesFor = (here: SoFarTarget) =>
+    buildSoFar({
+      goal,
+      basics,
+      questions,
+      followups,
+      answers,
+      today: dates.today,
+      locale: dates.locale,
+      here,
+    });
+  const soFarFor = (here: SoFarTarget) => ({
+    lines: linesFor(here),
+    onJump: (to: SoFarTarget) => jump(to, here),
+  });
   const hasLater = Boolean(questions?.length) || answers.length > 0 || draft !== null;
 
   const idsOf = (list: PlanQuestion[] | null) => new Set((list ?? []).map((q) => q.id));
@@ -93,9 +141,11 @@ export function SetupFlow({
     case "goal":
       return (
         <GoalStep
+          key={`goal-${jumpKey}`}
           initial={goal}
           warnOnChange={hasLater}
           voice={voice}
+          soFar={soFarFor({ kind: "goal" })}
           onClose={leave}
           onSubmit={async (next) => {
             if (next !== goal.trim()) {
@@ -106,8 +156,12 @@ export function SetupFlow({
               setFollowups(null);
               setAnswers([]);
               setDraft(null);
+              // The later answers are gone, so there is nothing to return to.
+              setBackTo(null);
+              setScreen("basics");
+              return null;
             }
-            setScreen("basics");
+            if (!returnFromJump()) setScreen("basics");
             return null;
           }}
         />
@@ -116,15 +170,21 @@ export function SetupFlow({
     case "basics":
       return (
         <BasicsStep
+          key={`basics-${jumpKey}`}
           initial={basics}
           dates={dates}
+          soFar={soFarFor({ kind: "basics" })}
           onClose={leave}
-          onBack={() => setScreen("goal")}
+          onBack={() => {
+            if (!returnFromJump()) setScreen("goal");
+          }}
           onSubmit={async (next) => {
             const result = await call(saveBasicsAction({ planId, basics: next }));
             if (!result.ok) return problemOf(result);
             setBasics(next);
-            setScreen(questions && questions.length > 0 ? "questions" : "askQ");
+            if (!returnFromJump()) {
+              setScreen(questions && questions.length > 0 ? "questions" : "askQ");
+            }
             return null;
           }}
         />
@@ -135,7 +195,7 @@ export function SetupFlow({
         <AskScreen
           key="askQ"
           heading="Thinking up questions for your goal"
-          eyebrow="Questions"
+          stages={askingStages("questions")}
           progress={stepProgress({ name: "questions", index: 0, total: 5 })}
           run={() => askQuestionsAction({ planId })}
           onDone={(data: { questions: PlanQuestion[] }) => {
@@ -151,12 +211,15 @@ export function SetupFlow({
     case "questions":
       return (
         <QuestionStep
-          key={`q-${startIndex}`}
+          key={`q-${startIndex}-${jumpKey}`}
           round="main"
           voice={voice}
           questions={questions ?? []}
           initialAnswers={roundAnswers(questions)}
           startIndex={startIndex}
+          soFar={{ lines: linesFor, onJump: jump }}
+          returning={backTo !== null}
+          onReturn={returnFromJump}
           onClose={leave}
           onBack={() => setScreen("basics")}
           onSave={async (next, done) => {
@@ -175,7 +238,7 @@ export function SetupFlow({
         <AskScreen
           key="askF"
           heading="Checking if anything needs a follow-up"
-          eyebrow="Follow-ups"
+          stages={askingStages("followups")}
           progress={stepProgress({ name: "followups", index: 0, total: 1 })}
           run={() => askFollowupsAction({ planId })}
           onDone={(data: { followups: PlanQuestion[] }) => {
@@ -196,11 +259,15 @@ export function SetupFlow({
     case "followups":
       return (
         <QuestionStep
-          key="f"
+          key={`f-${followStart}-${jumpKey}`}
           round="followup"
           voice={voice}
           questions={followups ?? []}
           initialAnswers={roundAnswers(followups)}
+          startIndex={followStart}
+          soFar={{ lines: linesFor, onJump: jump }}
+          returning={backTo !== null}
+          onReturn={returnFromJump}
           onClose={leave}
           onBack={() => {
             setStartIndex(Math.max(0, (questions?.length ?? 1) - 1));
@@ -219,7 +286,15 @@ export function SetupFlow({
       return (
         <MakingRun
           key="making"
-          heading={makingHeading(basics)}
+          heading="Making your plan"
+          lines={makingLines({
+            basics,
+            questions,
+            followups,
+            answers,
+            today: dates.today,
+            locale: dates.locale,
+          })}
           run={() => makePlanAction({ planId })}
           onDone={(data: { draft: DraftPlan }) => {
             setDraft(data.draft);
@@ -237,21 +312,16 @@ export function SetupFlow({
   }
 }
 
-function makingHeading(basics: PlanBasics | null): string {
-  if (!basics) return "Shaping your plan";
-  const { length, time } = describeBasics(basics);
-  const long = typeof basics.length === "string" ? `a ${length} plan` : `a plan ${length}`;
-  return `Shaping ${long} around ${time}`;
-}
-
 function MakingRun<T>({
   heading,
+  lines,
   run,
   onDone,
   onClose,
   onSaveDraft,
 }: {
   heading: string;
+  lines: string[];
   run: () => Promise<Result<T>>;
   onDone: (data: T) => void;
   onClose: () => void;
@@ -262,8 +332,11 @@ function MakingRun<T>({
     <MakingStep
       status={make.status}
       reason={make.reason}
+      seconds={make.seconds}
       heading={heading}
+      lines={lines}
       onRetry={make.retry}
+      onTryNow={make.tryNow}
       onSaveDraft={onSaveDraft}
       onClose={onClose}
     />
@@ -272,11 +345,12 @@ function MakingRun<T>({
 
 /**
  * A short wait while the AI thinks up the questions (or the follow-ups). If it fails the person
- * can try again, go back, or (for follow-ups) carry on without them.
+ * can try again, go back, or (for follow-ups) carry on without them. A rate limit counts down and
+ * tries once more by itself, the same as the making screen.
  */
 function AskScreen<T>({
   heading,
-  eyebrow,
+  stages,
   progress,
   run,
   onDone,
@@ -286,7 +360,7 @@ function AskScreen<T>({
   onSkip,
 }: {
   heading: string;
-  eyebrow: string;
+  stages: Stage[];
   progress: number;
   run: () => Promise<Result<T>>;
   onDone: (data: T) => void;
@@ -296,11 +370,42 @@ function AskScreen<T>({
   onSkip?: () => void;
 }) {
   const make = useMake(() => call(run()), onDone);
+  if (make.status === "busy") {
+    return (
+      <FlowFrame
+        progress={progress}
+        stages={stages}
+        onClose={onClose}
+        closeLabel="Close, your answers are saved"
+      >
+        <div
+          role="status"
+          className="my-auto flex flex-col items-center gap-2.5 rounded-3xl bg-dash-card px-6 py-7 text-center ring-1 ring-dash-edge"
+        >
+          <span className="sr-only">Ledge is busy. Trying again in {BUSY_SECONDS} seconds.</span>
+          <div aria-hidden className="font-display text-xl font-semibold text-dash-ink">
+            Ledge is busy. Trying again in <span className="font-mono">{make.seconds}</span>{" "}
+            seconds.
+          </div>
+          <div className="text-[13px] text-dash-ink-soft">
+            Your answers are kept. You can leave; it waits in Drafts.
+          </div>
+          <button
+            type="button"
+            onClick={make.tryNow}
+            className={cn(flowButton("secondary"), "mt-1.5 h-11 w-full text-sm md:h-11")}
+          >
+            Try now
+          </button>
+        </div>
+      </FlowFrame>
+    );
+  }
   if (make.status === "error") {
     return (
       <FlowFrame
         progress={progress}
-        eyebrow={eyebrow}
+        stages={stages}
         onClose={onClose}
         closeLabel="Close, your answers are saved"
       >
@@ -334,7 +439,7 @@ function AskScreen<T>({
     );
   }
   return (
-    <FlowFrame progress={progress} eyebrow={eyebrow} onClose={onClose} busy>
+    <FlowFrame progress={progress} stages={stages} onClose={onClose} busy>
       <p
         role="status"
         className="mt-3 font-display text-2xl leading-tight font-semibold text-dash-ink"

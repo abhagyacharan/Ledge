@@ -1,27 +1,33 @@
 "use client";
 
-import { CircleAlert, RotateCcw } from "lucide-react";
+import { Check, CircleAlert, Clock, Loader2, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Result } from "@/lib/result";
 import { cn } from "@/lib/utils";
+import { BUSY_SECONDS, isBusyReason } from "./flow-logic";
 import { FlowFrame, flowButton } from "./flow-frame";
-import { stepProgress } from "./progress";
+import { stageBar, stepProgress } from "./progress";
 
 /** After this long without an answer the screen gives up and offers Try again. */
 export const MAKE_TIMEOUT_MS = 30_000;
 const TIMEOUT_REASON = "The planner didn't answer in time. This usually clears up in a minute.";
 
-export type MakeStatus = "making" | "error";
+export type MakeStatus = "making" | "busy" | "error";
 
 /**
  * Runs `run` once on mount (and again on Try again), with a 30 second limit. Calls `onDone` with
  * the data when it works; otherwise gives the reason. A late answer after the limit is ignored.
+ * When the AI is rate limited ("Ledge is busy") the status is `busy` for `BUSY_SECONDS`, counting
+ * down in `seconds`, then it tries once more by itself; `tryNow` skips the wait.
  */
 export function useMake<T>(run: () => Promise<Result<T>>, onDone: (data: T) => void) {
   const [status, setStatus] = useState<MakeStatus>("making");
   const [reason, setReason] = useState("");
+  const [seconds, setSeconds] = useState(BUSY_SECONDS);
   const started = useRef(false);
   const token = useRef(0);
+  /** The one automatic retry after a busy answer has been used. */
+  const retried = useRef(false);
   const latest = useRef({ run, onDone });
   useEffect(() => {
     latest.current = { run, onDone };
@@ -30,6 +36,15 @@ export function useMake<T>(run: () => Promise<Result<T>>, onDone: (data: T) => v
   const start = useCallback(() => {
     const mine = ++token.current;
     setStatus("making");
+    const fail = (why: string) => {
+      if (isBusyReason(why) && !retried.current) {
+        setSeconds(BUSY_SECONDS);
+        setStatus("busy");
+      } else {
+        setReason(why);
+        setStatus("error");
+      }
+    };
     const timeout = new Promise<"timeout">((resolve) =>
       window.setTimeout(() => resolve("timeout"), MAKE_TIMEOUT_MS),
     );
@@ -38,19 +53,16 @@ export function useMake<T>(run: () => Promise<Result<T>>, onDone: (data: T) => v
         if (mine !== token.current) return;
         if (outcome === "timeout") {
           token.current += 1;
-          setReason(TIMEOUT_REASON);
-          setStatus("error");
+          fail(TIMEOUT_REASON);
         } else if (outcome.ok) {
           latest.current.onDone(outcome.data);
         } else {
-          setReason(outcome.error);
-          setStatus("error");
+          fail(outcome.error);
         }
       })
       .catch(() => {
         if (mine !== token.current) return;
-        setReason("Couldn't reach the server. Check your connection and try again.");
-        setStatus("error");
+        fail("Couldn't reach the server. Check your connection and try again.");
       });
   }, []);
 
@@ -61,7 +73,33 @@ export function useMake<T>(run: () => Promise<Result<T>>, onDone: (data: T) => v
     start();
   }, [start]);
 
-  return { status, reason, retry: start };
+  // The busy countdown: one tick a second, then the one retry.
+  useEffect(() => {
+    if (status !== "busy") return;
+    const timer = window.setTimeout(() => {
+      if (seconds <= 1) {
+        retried.current = true;
+        start();
+      } else setSeconds(seconds - 1);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [status, seconds, start]);
+
+  return {
+    status,
+    reason,
+    seconds,
+    /** Try again from an error: a fresh go, with its own automatic retry if busy. */
+    retry: () => {
+      retried.current = false;
+      start();
+    },
+    /** Skip the busy wait; this counts as the automatic retry. */
+    tryNow: () => {
+      retried.current = true;
+      start();
+    },
+  };
 }
 
 const sk = "dash-skeleton";
@@ -102,38 +140,122 @@ export function ReviewSkeleton({ className }: { className?: string }) {
   );
 }
 
+/** The phone review's skim layout (phase chips, stacked phase cards) as a placeholder. */
+function SkimSkeleton() {
+  return (
+    <div aria-hidden className="mt-2 flex flex-col gap-2.5">
+      <span className={cn(sk, "h-[26px] w-3/5")} />
+      <span className={cn(sk, "h-3 w-4/5")} />
+      <div className="flex gap-1.5">
+        <span className={cn(sk, "h-9 w-30 rounded-full")} />
+        <span className={cn(sk, "h-9 w-28 rounded-full")} />
+        <span className={cn(sk, "h-9 w-22 rounded-full")} />
+      </div>
+      <div className="flex flex-col gap-3 rounded-3xl border border-dash-edge bg-dash-card p-3.5">
+        <span className={cn(sk, "h-3.5 w-[45%]")} />
+        <span className={cn(sk, "h-3.5 w-[85%]")} />
+        <span className={cn(sk, "h-3.5 w-[70%]")} />
+        <span className={cn(sk, "h-3.5 w-[78%]")} />
+      </div>
+    </div>
+  );
+}
+
 /**
- * Making your plan (screen 8g): what is being shaped, skeleton cards, and, when it fails or takes
- * over 30 seconds, an error that keeps the answers with Try again and Save as draft.
+ * Making your plan (screens 8g, 10h). While it works, Ledge reads back what it is using as checked
+ * lines (`lines`), then "Writing phases and tasks" and a skeleton. When it fails or takes over 30
+ * seconds the error keeps the answers with Try again and Save as draft. When the AI is rate
+ * limited it counts down and tries once more by itself, with Try now.
  */
 export function MakingStep({
   status,
   reason,
+  seconds = BUSY_SECONDS,
   heading,
+  lines,
   note = "Usually under 20 seconds. You can leave; it waits in Drafts.",
   eyebrow = "Making your plan",
   errorHeading = "Ledge couldn't make a plan right now. Your answers are kept.",
   onRetry,
+  onTryNow,
   onSaveDraft,
   saveDraftLabel = "Save as draft",
   onClose,
 }: {
   status: MakeStatus;
   reason: string;
+  /** Seconds left of the busy wait. */
+  seconds?: number;
   heading: string;
+  /** The read-back lines; without them the screen shows the note and the old skeleton. */
+  lines?: string[];
   note?: string;
   eyebrow?: string;
   errorHeading?: string;
   onRetry: () => void;
+  onTryNow?: () => void;
   onSaveDraft: () => void;
   saveDraftLabel?: string;
   onClose: () => void;
 }) {
+  const stages = lines ? stageBar({ name: "making" }) : undefined;
+  if (status === "busy") {
+    return (
+      <FlowFrame
+        progress={null}
+        eyebrow={eyebrow}
+        stages={stages}
+        onClose={onClose}
+        closeLabel="Close, your answers are kept in Drafts"
+      >
+        <div
+          role="status"
+          className="my-auto flex flex-col items-center gap-2.5 rounded-3xl bg-dash-card px-6 py-7 text-center shadow-(--dash-card-shadow) ring-1 ring-dash-edge"
+        >
+          <span className="grid size-14 place-items-center rounded-full bg-dash-well text-dash-ink">
+            <Clock aria-hidden className="size-6" />
+          </span>
+          {/* Read once; the counting number is for the eyes only. */}
+          <span className="sr-only">Ledge is busy. Trying again in {BUSY_SECONDS} seconds.</span>
+          <div
+            aria-hidden
+            className="mt-1.5 font-display text-xl leading-snug font-semibold text-dash-ink"
+          >
+            Ledge is busy. Trying again in <span className="font-mono">{seconds}</span> seconds.
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Time until Ledge tries again"
+            aria-valuemin={0}
+            aria-valuemax={BUSY_SECONDS}
+            aria-valuenow={BUSY_SECONDS - seconds}
+            className="h-1 w-full overflow-hidden rounded-full bg-dash-track"
+          >
+            <div
+              className="h-full bg-dash-accent transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
+              style={{ width: `${((BUSY_SECONDS - seconds) / BUSY_SECONDS) * 100}%` }}
+            />
+          </div>
+          <div className="text-[13px] text-dash-ink-soft">
+            Your answers are kept. You can leave; it waits in Drafts.
+          </div>
+          <button
+            type="button"
+            onClick={onTryNow ?? onRetry}
+            className={cn(flowButton("secondary"), "mt-1.5 h-11 w-full text-sm md:h-11")}
+          >
+            Try now
+          </button>
+        </div>
+      </FlowFrame>
+    );
+  }
   if (status === "error") {
     return (
       <FlowFrame
         progress={null}
         eyebrow={eyebrow}
+        stages={stages}
         onClose={onClose}
         closeLabel="Close, your answers are kept"
       >
@@ -167,6 +289,7 @@ export function MakingStep({
     <FlowFrame
       progress={stepProgress({ name: "making" })}
       eyebrow={eyebrow}
+      stages={stages}
       onClose={onClose}
       closeLabel="Close, the plan keeps making in Drafts"
       busy
@@ -178,8 +301,31 @@ export function MakingStep({
       >
         {heading}
       </p>
-      <p className="text-sm leading-normal text-dash-ink-soft">{note}</p>
-      <ReviewSkeleton />
+      {lines ? (
+        <>
+          <ul className="flex flex-col gap-0.5 text-[15px] font-medium text-dash-ink">
+            {lines.map((line) => (
+              <li key={line} className="flex min-h-9 items-center gap-2.5">
+                <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />
+                {line}
+              </li>
+            ))}
+            <li className="flex min-h-9 items-center gap-2.5 text-dash-ink-soft">
+              <Loader2
+                aria-hidden
+                className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+              />
+              Writing phases and tasks
+            </li>
+          </ul>
+          <SkimSkeleton />
+        </>
+      ) : (
+        <>
+          <p className="text-sm leading-normal text-dash-ink-soft">{note}</p>
+          <ReviewSkeleton />
+        </>
+      )}
     </FlowFrame>
   );
 }
