@@ -1,7 +1,11 @@
-import { Circle, Landmark, Repeat, TriangleAlert } from "lucide-react";
+import { Circle, Landmark, Plus, Repeat, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { daysBetween, formatRowDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { BetaTag } from "@/components/shell/nav-row";
+import { MiniRing } from "@/modules/planner/components/plans/home-mini-ring";
+import { StatusPill } from "@/modules/planner/components/shared/status-pill";
+import { minutesWords, type PlanHealth } from "@/modules/planner/plan-status";
 import type { List } from "@/server/db/schema";
 import type { ListProgress } from "@/server/data/views";
 import { ListGlyph } from "../list-icons";
@@ -288,5 +292,102 @@ export function WeekGrid({
         </span>
       </p>
     </div>
+  );
+}
+
+export type OverviewPlan = {
+  id: string;
+  title: string;
+  done: number;
+  total: number;
+  health: PlanHealth;
+  next: { title: string; minutes: number | null } | null;
+};
+
+/**
+ * The Plans section of the Tasks overview (docs/plans-redesign-spec.md §1, screen 10q): one row per
+ * active plan with its ring, its status in words and its next task, then a quiet "Plan a goal".
+ * Plans lives inside Tasks, so the section sits after the tiles.
+ */
+export function OverviewPlans({
+  plans,
+  canPlan,
+}: {
+  plans: OverviewPlan[];
+  /** The planner is on: "Plan a goal" shows. */
+  canPlan: boolean;
+}) {
+  if (plans.length === 0 && !canPlan) return null;
+  return (
+    <section
+      aria-labelledby="overview-plans-heading"
+      className="rounded-2xl border border-dash-edge bg-dash-card p-4 shadow-(--dash-card-shadow) md:p-5"
+    >
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2
+          id="overview-plans-heading"
+          className="flex items-center gap-2 text-[15px] font-semibold text-dash-ink"
+        >
+          Plans
+          <BetaTag />
+        </h2>
+        <Link
+          href="/plans"
+          className="-my-2 -mr-2 inline-flex h-11 items-center rounded-full px-2.5 text-[13px] font-semibold text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9"
+        >
+          See all plans
+        </Link>
+      </div>
+      {plans.length > 0 ? (
+        <ul className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6">
+          {plans.map((p, i) => (
+            <li key={p.id} className={cn("border-dash-edge", i > 0 && "border-t md:border-t-0")}>
+              <Link
+                href={`/plans/${p.id}`}
+                className="-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-3 outline-none transition-colors duration-150 hover:bg-dash-well/70 focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <MiniRing
+                  done={p.done}
+                  total={p.total}
+                  hole="bg-dash-card"
+                  className="size-9 p-[5px]"
+                />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-[15px] font-medium break-words md:text-sm">
+                      {p.title}
+                    </span>
+                    <StatusPill status="active" health={p.health} size="sm" />
+                  </span>
+                  {p.next ? (
+                    <span className="truncate text-xs text-dash-ink-soft">
+                      Next: <span className="text-dash-ink">{p.next.title}</span>
+                      {p.next.minutes !== null ? (
+                        <span className="font-mono"> · {minutesWords(p.next.minutes)}</span>
+                      ) : null}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-dash-ink-soft">Nothing dated left</span>
+                  )}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="py-2 text-[13px] text-dash-ink-soft">
+          Turn a goal into weekly steps. Your plans show up here.
+        </p>
+      )}
+      {canPlan ? (
+        <Link
+          href="/plans/new"
+          className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-full text-[13px] font-medium text-dash-ink-soft outline-none transition-colors duration-150 hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <Plus aria-hidden className="size-4" />
+          Plan a goal
+        </Link>
+      ) : null}
+    </section>
   );
 }

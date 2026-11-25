@@ -1,17 +1,43 @@
 "use client";
 
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, Target } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { NavRow } from "@/components/shell/nav-row";
 import { cn } from "@/lib/utils";
+import { MiniRing } from "@/modules/planner/components/plans/home-mini-ring";
+import { useActivePlans } from "@/modules/planner/components/plans/plans-nav";
 import { ListFormDialog } from "./list-form-dialog";
 import { listIcon } from "../list-icons";
 import { useTodos } from "./todos-provider";
 
-/** The sidebar block under Tasks: your lists, General first, and a button for a new one. */
+/**
+ * The sidebar block under Tasks: Plans first (it lives inside Tasks, screen 10s) with its Beta tag
+ * and the count of active plans, then your lists and a button for a new one.
+ */
 export function TodoSidebarSection() {
-  return <ListsNav />;
+  const pathname = usePathname();
+  const active = useActivePlans().length;
+  return (
+    <>
+      <NavRow
+        href="/plans"
+        label="Plans"
+        icon={Target}
+        badge="Beta"
+        current={pathname === "/plans" || pathname.startsWith("/plans/")}
+        trailing={
+          active > 0 ? (
+            <span className="font-mono text-xs font-medium text-muted-foreground">
+              {active}
+              <span className="sr-only"> active</span>
+            </span>
+          ) : null
+        }
+      />
+      <ListsNav />
+    </>
+  );
 }
 
 /**
@@ -21,7 +47,14 @@ export function TodoSidebarSection() {
  */
 export function ListsNav({ onNavigate }: { onNavigate?: () => void }) {
   const { lists } = useTodos();
+  const plans = useActivePlans();
   const pathname = usePathname();
+  // A plan's own list comes first, with the Target icon and a small ring (screen 10s).
+  const planOfList = new Map(plans.filter((p) => p.listId).map((p) => [p.listId, p]));
+  const ordered = [
+    ...lists.filter((l) => planOfList.has(l.id)),
+    ...lists.filter((l) => !planOfList.has(l.id)),
+  ];
   const [creating, setCreating] = useState(false);
   const onList = pathname.startsWith("/lists/");
   const [open, setOpen] = useState(true);
@@ -64,16 +97,18 @@ export function ListsNav({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       {open ? (
         <div id="nav-lists" className="flex flex-col gap-1">
-          {lists.map((list) => {
+          {ordered.map((list) => {
             const href = `/lists/${list.id}`;
+            const plan = planOfList.get(list.id);
             return (
               <NavRow
                 key={list.id}
                 href={href}
                 label={list.name}
-                icon={listIcon(list.icon)}
+                icon={plan ? Target : listIcon(list.icon)}
                 current={pathname === href}
                 onNavigate={onNavigate}
+                trailing={plan ? <MiniRing done={plan.done} total={plan.total} /> : null}
               />
             );
           })}

@@ -143,7 +143,9 @@ async function getPlanAnywhere(userId: string, planId: string): Promise<PlanReco
 export type PlanListItem = PlanRecord & {
   progress: { total: number; done: number };
   /** The earliest open dated task, for "next: ..." */
-  nextTask: { id: string; title: string; dueDate: string } | null;
+  nextTask: { id: string; title: string; dueDate: string; minutes: number | null } | null;
+  /** Open top-level tasks dated before today ("Behind by n"; a repeat counts once). */
+  overdue: number;
   /** Days from today to the end date: 0 on the last day, negative once it has passed. Null with no end. */
   daysLeft: number | null;
   /** Done and total top-level tasks per phase, in phase order (the desktop card's lines). */
@@ -183,6 +185,7 @@ export async function listPlans(
       id: tasks.id,
       planId: tasks.planId,
       title: tasks.title,
+      notes: tasks.notes,
       planPhase: tasks.planPhase,
       status: tasks.status,
       dueDate: tasks.dueDate,
@@ -213,7 +216,16 @@ export async function listPlans(
     return {
       ...record,
       progress: { total: mine.length, done: mine.filter((t) => t.status === "done").length },
-      nextTask: next?.dueDate ? { id: next.id, title: next.title, dueDate: next.dueDate } : null,
+      nextTask: next?.dueDate
+        ? {
+            id: next.id,
+            title: next.title,
+            dueDate: next.dueDate,
+            minutes: parseEstimateLine(next.notes).minutes,
+          }
+        : null,
+      overdue: mine.filter((t) => t.status === "open" && t.dueDate !== null && t.dueDate < today)
+        .length,
       daysLeft: record.endDate ? daysBetween(today, record.endDate) : null,
       phaseProgress: labelPhases(record.phases, record.startDate, record.endDate).map((phase) => {
         const inPhase = mine.filter((t) => t.planPhase === phase.id);
@@ -695,15 +707,60 @@ export async function removePlanWork(
 // ---------------------------------------------------------------------------------------------
 // Small reads for the shell, the palette and the task detail
 
-/** Active plans, most recently changed first: the sidebar count and the command palette. */
-export async function listActivePlanLinks(
-  userId: string,
-): Promise<{ id: string; title: string }[]> {
-  return db
-    .select({ id: plans.id, title: plans.title })
+/** An active plan for the shell: the sidebar, the Lists menu and the command palette. */
+export type ActivePlanLink = {
+  id: string;
+  title: string;
+  /** The plan's own list, when the plan made one (`list_created`); else null. */
+  listId: string | null;
+  done: number;
+  total: number;
+};
+
+/**
+ * Active plans, most recently changed first, with progress (top-level tasks; a repeat counts once):
+ * the sidebar count and plan lists, the Lists menu and the command palette.
+ */
+export async function listActivePlanLinks(userId: string): Promise<ActivePlanLink[]> {
+  const rows = await db
+    .select({
+      id: plans.id,
+      title: plans.title,
+      listId: plans.listId,
+      listCreated: plans.listCreated,
+    })
     .from(plans)
     .where(and(eq(plans.userId, userId), eq(plans.status, "active"), isNull(plans.deletedAt)))
     .orderBy(desc(plans.updatedAt));
+  if (rows.length === 0) return [];
+  const counts = await db
+    .select({
+      planId: tasks.planId,
+      total: sql<number>`count(*)::int`,
+      done: sql<number>`count(*) filter (where ${tasks.status} = 'done')::int`,
+    })
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.userId, userId),
+        inArray(
+          tasks.planId,
+          rows.map((r) => r.id),
+        ),
+        isNull(tasks.deletedAt),
+        isNull(tasks.parentId),
+        isNull(tasks.recurrenceOriginId),
+      ),
+    )
+    .groupBy(tasks.planId);
+  const byPlan = new Map(counts.map((c) => [c.planId, c]));
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    listId: r.listCreated ? r.listId : null,
+    done: byPlan.get(r.id)?.done ?? 0,
+    total: byPlan.get(r.id)?.total ?? 0,
+  }));
 }
 
 /**

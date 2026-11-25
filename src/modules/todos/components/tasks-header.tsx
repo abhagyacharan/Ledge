@@ -1,12 +1,13 @@
 "use client";
 
-import { Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles, Target } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { SearchButton } from "@/components/shell/search-button";
 import { isCurrent, modules } from "@/config/modules";
 import { cn } from "@/lib/utils";
+import { ListsMenu } from "./lists-menu";
 import { QUICK_ADD_EVENT } from "./quick-add-button";
 
 /**
@@ -43,13 +44,24 @@ export function TasksHeader({ todayCount, eyebrow }: { todayCount: number; eyebr
           </h1>
         </div>
         <span className="flex items-center gap-2 md:contents">
+          {/* Phones: Lists and Plans side by side (screen 10q). */}
+          <span className="md:hidden">
+            <ListsMenu />
+          </span>
+          <Link
+            href="/plans"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-dash-track px-4 text-sm font-medium text-dash-ink shadow-[inset_0_0_0_1px_var(--dash-track-edge)] outline-none transition-colors duration-150 hover:bg-dash-raised focus-visible:ring-3 focus-visible:ring-ring/50 md:hidden"
+          >
+            <Target aria-hidden className="size-4" />
+            Plans
+          </Link>
           <Link
             href="/plans/new"
             aria-label="New plan"
-            className="inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-dash-edge bg-dash-card text-[13px] font-medium text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 md:order-last md:h-11 md:w-auto md:px-4"
+            className="hidden h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-dash-edge bg-dash-card px-4 text-[13px] font-medium text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 md:order-last md:inline-flex"
           >
             <Sparkles aria-hidden className="size-4" />
-            <span className="hidden md:inline">New plan</span>
+            New plan
           </Link>
           <span className="md:hidden">
             <SearchButton />
