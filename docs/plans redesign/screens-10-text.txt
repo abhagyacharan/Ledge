@@ -1,0 +1,638 @@
+id="10a" class="fr">
+ 10a Plans home, phone NEW 
+ Tasks Thu, 3 Dec 
+Plans New plan 
+ Today across your plans 4 · about 2 h 45 
+ Start freelancing Behind by 3 
+ 6 of 18 · 17 days left 
+ Next: Write a case study · about 40 min 
+ System design On track 
+ 2 of 19 · 79 days left 
+ Next: Sketch a URL shortener · about 60 min 
+ Photography On track 
+ 8 of 12 · 5 days left 
+ Next: Shoot one roll at golden hour 
+ 1 draft · Run a 5k · question 3 of 5 Continue 
+ Show 
+ Active 
+Done 
+Archived 
+Today's tasks from every plan come first, so you can work from here. Plan cards say how they're going in words, so being behind never relies on red. Drafts fold into one quiet row; with several, it expands to a list with Continue and Discard on each. The filter chips have a 36px look but a 44px hit area. 
+ 10b Plans home, desktop NEW 
+Plans New plan N 
+ Today across your plans 4 tasks · about 2 h 45 
+ Start freelancing Behind by 3 
+ 6 of 18 · 17 days left Week 2 of 4 
+ Next: Write a case study about 40 min 
+ System design On track 
+ 2 of 19 · 79 days left Week 2 of 13 
+ Next: Sketch a URL shortener about 60 min 
+ Photography On track 
+ 8 of 12 · 5 days left Week 3 of 3 
+ Next: Shoot one roll at golden hour about 45 min 
+ Plan another goal 
+ 1 draft · Run a 5k · question 3 of 5 · 2 days ago Continue Discard 
+ Active 
+Done 
+Archived 
+The AI-this-month line is gone from here; it lives in Settings › Voice & AI and in each plan's "About this plan". Drafts are named by Ledge's short title, not the first words of the goal, so drafts of the same idea read differently. 
+ 10c Plans home, empty and with no AI key 
+ Tasks 
+Plans 
+Turn a goal into tasks you'll actually do. 
+ 1 Say your goal In your own words, typed or spoken. 
+ 2 Answer a few questions 2 basics and about 5 more. About 2 minutes. 
+ 3 Keep the plan Skim it, cut what you don't want, add it. 
+ New plan 
+Or start from an example 
+ Run a 5k in 8 weeks Cook 10 new dinners Learn basic Spanish 
+ Tasks 
+Plans 
+ New plan 
+ New plans are off for now. This Ledge server has no AI key, so it can't write questions or plans. Your plans and their tasks still work. 
+ Start freelancing Behind by 3 
+ 6 of 18 · 17 days left 
+"Add more tasks" and "Ask Ledge to change this" are off too. Reschedule, Mark done and editing tasks by hand all still work. 
+The empty state explains the three steps once. The example chips open the goal step with that goal already typed. With no key, the button stays visible but off, and the reason sits right under it. 
+ 10d Goal, phone and desktop 
+ Goal Basics Questions Plan 
+ What do you want to do? 
+ Speak your goal 92 / 1,000 
+Or start from an example 
+Run a 5k in 8 weeks 
+Cook 10 new dinners 
+Learn basic Spanish 
+ Next: 2 basics and about 5 questions. Takes 2 minutes. 
+ Next 
+ Goal Basics Questions, about 5 Your plan 
+ What do you want to do? 
+ Speak your goal 92 / 1,000 
+ Examples 
+Run a 5k in 8 weeks 
+Cook 10 new dinners 
+Learn basic Spanish 
+ Next: 2 basics and about 5 questions. Takes 2 minutes. Next Enter 
+Your plan so far 
+What Ledge understands shows up here as you answer. Tap any line to change it. 
+No floating + and no voice hint inside the flow: "Speak your goal" is a real button. The line above Next says how long the rest takes, and the bar names every stage, so it never switches from "Step 1 of 4" to "Question 2 of 5". 
+ 10e Basics, desktop, with "Your plan so far" NEW 
+ Goal ✓ Basics Questions, about 5 Your plan 
+Two quick basics 
+Plan length 
+1 week 
+2 weeks 
+ 1 month 
+3 months 
+ Pick a date 
+Time you can give it 
+15 min a day 
+ 30 min 
+1 hour 
+2+ hours 
+Weekends only 
+ Weekdays only 
+Start 
+ Today 
+Next Monday 30 Nov 
+ Pick a date 
+ Mon 23 Nov – Sun 20 Dec · about 2 h 30 a week 
+ Back Next 
+Your plan so far 
+ Goal I want to start freelancing. I'm a beginner and people say it's more about sales than skills. Edit 
+ Basics, picking now 1 month · 30 min a day, weekdays · from today 
+ NEW The Start row (Today, Next Monday, Pick a date) and "Weekdays only" need building. "Weekdays only" is a separate tick that combines with any amount of time, so "30 min, weekdays" is one answer; that's how the making screen reads it back. When today is a Monday, the middle chip says "Next Monday". 
+ 10f Questions, one per screen: one choice, several, scale, short answer; and desktop with answers NEW 
+ Basics ✓ Questions 1 of 5 then your plan 
+What kind of websites? 
+ SaaS 
+ E-commerce 
+ Landing pages 
+ Portfolios 
+ Back 
+Skip 
+Next 
+ Basics ✓ Questions 2 of 5 then your plan 
+What can you do already? 
+Pick any. 2 picked 
+ Build a page with HTML and CSS 
+ Use a builder like Webflow 
+ Write JavaScript 
+ Write the words for a site 
+ Back 
+Skip 
+Next 
+ Basics ✓ Questions 3 of 5 then your plan 
+How good are you at web design? 
+1 
+2 
+3 
+4 
+5 
+ Never tried For a living 
+ Back 
+Skip 
+Next 
+ Basics ✓ Questions 4 of 5 then your plan 
+ Anything you've tried or want to avoid? 
+Optional. A sentence or two. 
+ 75 / 300 
+ Back 
+Skip Next 
+ Basics ✓ Questions 3 of 5 then your plan 
+How good are you at web design? 
+1 
+2 
+3 
+4 
+5 
+ Never tried For a living 
+ Back 
+Skip 
+Next 
+ Your plan so far Tap a line to change it 
+ Goal I want to start freelancing. I'm a beginner and people say it's more about sales than skills. 
+ Basics 1 month from today · 30 min a day, weekdays 
+ Websites Landing pages 
+ Already can HTML and CSS, Webflow Change 
+ Level Answering now 
+Progress names three stages: Basics, Questions (counted), then your plan. "Type my own" is an inline field with its own mic, so nothing opens on top. NEW On desktop each answer becomes a short line in "Your plan so far"; tapping one jumps straight back to that question, and Next then returns you to where you were. On a phone, tapping the stage bar opens the same list as a bottom sheet. 
+ 10g Follow-ups 
+ Basics ✓ Last questions, 1 of 2 then your plan 
+ Because you said sales feels hard 
+What makes selling feel hard? 
+Pick any. 2 picked 
+ I don't know who to ask 
+ Writing the message 
+ Hearing a no 
+ Talking about price 
+ Last questions. Then Ledge makes your plan. 
+ Back 
+Skip Next 
+Follow-ups count as the end of Questions, not a new stage, so the bar never grows. The reason quotes the earlier answer in plain words. 
+ 10h Making your plan, the error, and the busy limit NEW 
+Making your plan 
+ 1 month from Mon 23 Nov 
+ 30 min a day, weekdays 
+ Beginner, sales first 
+ Ends with: land a first paid client 
+ Writing phases and tasks 
+Ledge couldn't make a plan right now. Your answers are kept. 
+ Try again 
+Save as draft 
+Ledge is busy. Trying again in 20 seconds. 
+Your answers are kept. You can leave; it waits in Drafts. 
+Try now 
+ NEW The checked lines are Ledge reading back what it's using, built from the answers, so the 2 to 5 second wait has something to read. The skeleton below is the phone review's skim layout. The busy limit counts down by itself and tries once more; "Try now" skips the wait. 
+ 10i Review, desktop: outline beside the task, one header (and dark, with a change from Ledge) NEW 
+ Add plan Ctrl Enter 
+Four weeks: your offer first, then a portfolio, then outreach every weekday. 
+ 18 tasks · 4 weeks · 2 milestones · about 2 h 30 a week Into a new list: Start freelancing 
+Change 
+ Weekly load budget 2 h 30 
+ Week 1 2 h 10 
+ Week 2 3 h 10 
+ Over by 40 min 
+ Week 3 2 h 20 
+ Week 4 2 h 30 
+ Week 1 · Your offer 23 – 29 Nov · 4 tasks · 1 repeating 
+ Week 2 · Portfolio 30 Nov – 6 Dec · 5 tasks · 1 cut 
+ Pick a site idea for a café and a gym Mon 30 Nov · 20 min 
+ Set up your Figma file Mon 30 Nov · 20 min 
+ Build two sample sites Tue 1 Dec · 90 min 
+ Put both sites on one simple portfolio page with a short note about you Wed 2 Dec · 40 min 
+ Write a case study for site one Thu 3 Dec · 40 min 
+ Learn a JavaScript framework Cut 
+ Undo 
+ Portfolio live Milestone Sun 6 Dec 
+ Add a task 
+ Weeks 3–4 · Outreach 7 – 20 Dec · 8 tasks · 1 milestone 
+ Keep all 
+ Cut phase 
+ Move later by a week NEW 
+ Week 2 · Portfolio 8 of 18 
+ Date
+ Tue 1 Dec 
+ Priority
+ Medium 
+ Repeat
+ Doesn't repeat 
+ Estimate
+ about 90 min 
+ How to do it 
+Subtasks
+ Design a café landing page Design a gym landing page Export both as images 
+ Ask Ledge to change this NEW 
+ Easier 
+ Harder 
+ Split in two 
+ Shorter 
+ ↑ ↓ move X cut E edit Enter open Ctrl Enter add plan Everything is kept unless you cut it. 
+ Add plan Ctrl Enter 
+Four weeks: your offer first, then a portfolio, then outreach every weekday. 
+ 19 tasks · 4 weeks · 2 milestones · about 2 h 30 a week Into a new list: Start freelancing 
+Change 
+ Create a new list? On 
+ List name 
+Off: pick one of your lists instead. 
+ Weekly load budget 2 h 30 
+ Week 1 2 h 10 
+ Week 2 3 h 10 
+ Over by 40 min 
+ Week 3 2 h 20 
+ Week 4 2 h 30 
+ Week 1 · Your offer 23 – 29 Nov · 4 tasks · 1 repeating 
+ Week 2 · Portfolio 30 Nov – 6 Dec · 6 tasks 
+ Pick a site idea for a café and a gym Mon 30 Nov · 20 min 
+ Set up your Figma file Mon 30 Nov · 20 min 
+ Build two sample sites Change ready Tue 1 Dec · 90 min 
+ Put both sites on one simple portfolio page with a short note about you Wed 2 Dec · 40 min 
+ Write a case study for site one Thu 3 Dec · 40 min 
+ Portfolio live Milestone Sun 6 Dec 
+ Add a task 
+ Weeks 3–4 · Outreach 7 – 20 Dec · 8 tasks · 1 milestone 
+ Week 2 · Portfolio 8 of 19 
+Build two sample sites 
+Tue 1 Dec · Medium · about 90 min · 3 subtasks 
+ Split in two: Ledge suggests 
+Build the café sample site 
+Tue 1 Dec · about 45 min · 2 subtasks 
+Build the gym sample site 
+Wed 2 Dec · about 45 min · 2 subtasks 
+Only this task was sent. Still about 90 minutes in all, now over two days. 
+ Use these 
+Keep mine 
+ Ask Ledge to change this 
+ Easier 
+ Harder 
+ Split in two 
+ Shorter 
+ ↑ ↓ move X cut E edit Enter open Ctrl Enter add plan Everything is kept unless you cut it. 
+One header for the whole review, with Add plan from the first second. Titles wrap instead of truncating. The load strip sits above the outline, and a week over budget says so in words, with a 1px ring on its bar. Cut rows stay in place with Undo. The dark frame shows the other two states: the "Where the tasks go" popover, and a "Split in two" reply waiting to be used or dismissed. Only that task was sent, and the counts update once you accept it (19 tasks). 
+ 10k Review states: added with Undo, a task with a problem, Add more tasks 
+ Plans 
+Start freelancing 
+ Starts today 0 of 18 · 27 days left 
+Up next 
+ Added Start freelancing · 18 tasks 
+Undo 
+ 2 tasks need a fix before adding. One has no title, one is dated after the plan ends. 
+Show the first 
+ Add plan 
+ No title yet Needs a title Fri 4 Dec · 30 min 
+ Write a case study for site one Thu 3 Dec · 40 min 
+ Follow up on every pitch from week 3 After the plan ends Tue 22 Dec 
+Problems are written in the row with an icon. Add plan stays visible but off, and the line beside it says what's left. Fixing the last one turns it back on. 
+Start freelancing · Add more tasks 
+5 suggested next steps for Week 3 
+From what you've done so far: both sample sites and one case study. 
+ Add 5 tasks 
+ List 20 cafés and gyms near you Mon 7 Dec · 40 min 
+ Turn your case study into a three-line pitch Tue 8 Dec · 30 min 
+ Send your first 3 pitches by email Wed 9 Dec · 20 min 
+ Post both sites in r/freelance for feedback Thu 10 Dec · 20 min 
+ Note who replied and what they asked Fri 11 Dec · 15 min 
+ Weeks 3–4 · Outreach 
+List 20 cafés and gyms near you 
+Mon 7 Dec · about 40 min 
+Use Google Maps. Note the name, the website if any, and one thing you'd fix on it. 
+ Easier 
+ Harder 
+ Split in two 
+ Shorter 
+After Add plan, the plan page opens and a toast offers Undo for 6 seconds; Undo removes the plan and all its tasks in one go. Add more tasks reuses the review with a smaller header and no load strip, and the button counts what's kept. 
+ 10j Review, phone: skim by default, a task as a sheet, one-by-one as an option (and dark) NEW 
+18 tasks · 4 weeks · 2 milestones · 2 h 30 a week 
+ Into a new list: Start freelancing ·
+Change Week 2 is over your time by 40 min 
+ Week 1 · Your offer 
+Week 2 · Portfolio 
+Weeks 3–4 · Outreach 
+ Week 1 · Your offer 23 – 29 Nov · 4 
+ Pick one offer you can sell Tue 24 Nov · 45 min · 2 subtasks 
+ Look at 5 freelancers who sell it Wed 25 Nov · 30 min 
+ Set your starter prices Thu 26 Nov · 30 min 
+ Send 3 pitches Every weekday to 20 Dec · 20 min 
+ Week 2 · Portfolio 30 Nov – 6 Dec · 5 
+ Pick a site idea for a café and a gym Mon 30 Nov · 20 min 
+ One by one Add plan 
+Start freelancing 
+ Week 1 · Your offer 1 of 18 
+ Tue 24 Nov 
+ No priority 
+ Doesn't repeat 
+ about 45 min 
+ List three things you can already build Pick the one a café would pay for 
+ Ask Ledge to change this 
+ Easier 
+ Harder 
+ Split in two 
+ Shorter 
+ Cut 
+Done 
+ Skim 4 of 18 · 1 cut Add plan 
+ Week 1 · Your offer 
+Week 2 · Portfolio 
+Weeks 3–4 
+ Week 1 · Your offer · practice 
+Send 3 pitches 
+ Every weekday until Sun 20 Dec 20 min 
+Short and specific: who they are, the one thing you'd fix on their site, and a price. Three a day is about 60 pitches by the end. 
+No subtasks 
+ Cut 
+ Edit 
+Keep 
+ Skim Let go to cut Add plan 
+ Week 2 · Portfolio Pick a site idea for a café and a gym 
+ Cut 
+ Week 1 · practice 
+Send 3 pitches 
+Every weekday until Sun 20 Dec · 20 min 
+ Cut 
+ Edit 
+Keep 
+ Skim Let go to keep Add plan 
+ Week 2 · Portfolio Pick a site idea for a café and a gym 
+ Keep 
+ Week 1 · practice 
+Send 3 pitches 
+Every weekday until Sun 20 Dec · 20 min 
+ Cut 
+ Edit 
+Keep 
+18 tasks · 4 weeks · 2 milestones · 2 h 30 a week 
+ Into a new list: Start freelancing ·
+Change Week 2 is over your time by 40 min 
+Week 1 · Your offer 
+ Week 2 · Portfolio 
+Weeks 3–4 · Outreach 
+ Week 2 · Portfolio 30 Nov – 6 Dec · 5 
+ Pick a site idea for a café and a gym Mon 30 Nov · 20 min 
+ Set up your Figma file Mon 30 Nov · 20 min 
+ Build two sample sites Tue 1 Dec · 90 min · 3 subtasks 
+ Put both sites on one simple portfolio page with a short note about you Wed 2 Dec · 40 min 
+ Learn a JavaScript framework 
+Undo 
+ One by one Add plan 
+Skim is the default: phases as stacked cards, each task one or two lines with its date and estimate. Tapping a task opens it as a sheet with every field and the "Ask Ledge" chips. "One by one" is an option for people who want it, and Add plan stays in its header. The "Cut" stamp uses ink, not red, because cutting is a normal choice. Phase chips scroll in one row and fade at the edge. The swipe buttons are always there beside the gesture. 
+ 10l A plan's page, phone (and dark) NEW 
+ Plans 
+Start freelancing 
+ Behind by 3 6 of 18 · 17 days left 
+Freelancing as a beginner, sales first. See what you told Ledge 
+ Up next today 
+ 60 of 30 min today · over by 30 min 
+ 3 tasks are overdue. Move open tasks by 4 days? 
+Portfolio live moves to Thu 10 Dec , and the plan ends Thu 24 Dec . 
+Move 12 tasks 
+Not now 
+Other ways 
+ Week 1 · Your offer done 4 of 4 
+ Week 2 · Portfolio Now 2 of 5 
+ Show 2 done 
+ Portfolio live Sun 6 Dec · in 3 days 
+ Weeks 3–4 · Outreach 7 – 20 Dec · 8 tasks · ends with a first paid client 
+ Add more tasks · next steps from what you've done 
+Resources 
+Freelance to Freedom 
+ Book · pricing your first offer 
+r/freelance 
+ Community · real first-client stories 
+Figma 
+ Tool · design the sample sites 
+ Plans 
+Start freelancing 
+ Behind by 3 6 of 18 · 17 days left 
+Freelancing as a beginner, sales first. See what you told Ledge 
+ Up next today 
+ 60 of 30 min today · over by 30 min 
+ 3 tasks are overdue. Move open tasks by 4 days? 
+Move 12 tasks 
+Not now 
+Top to bottom: what it's for, where you are in time, what to do now, and the one fix if you're behind. The Up next card is the screen's orange, as a 4px edge. Being behind is calm: a well-coloured banner with a plain question and a preview in words, using the existing reschedule. "Not now" hides the banner until the next overdue task. Finished and later phases fold to one line. Resources are always visible, with a "used" tick, and AI cost moves to ⋯ › About this plan. The dark frame is cropped to the first screen. 
+ 10m A plan's page, desktop: with the summary column, and with a task open NEW 
+Tasks › Plans 
+Start freelancing 
+ Behind by 3 Mon 23 Nov – Sun 20 Dec · 30 min a day, weekdays 
+ Up next today · 60 of 30 min 
+ 3 tasks are overdue. Move open tasks by 4 days? 
+Portfolio live moves to Thu 10 Dec ; the plan ends Thu 24 Dec . 
+Move 12 tasks 
+Not now 
+ Week 1 · Your offer done 4 of 4 
+ Week 2 · Portfolio Now 2 of 5 · 30 Nov – 6 Dec 
+ Portfolio live Sun 6 Dec · in 3 days 
+ Weeks 3–4 · Outreach 7 – 20 Dec · 8 tasks 
+ Add more tasks · next steps from what you've done 
+ 6/18 6 of 18 17 days left · week 2 of 4 
+ Milestones 
+ Portfolio live Sun 6 Dec 
+ Land a first paid client Sun 20 Dec 
+ This week 3 h 10 of 2 h 30 
+ Over by 40 min 
+ Resources 
+ Freelance to Freedom 
+ r/freelance 
+ Figma 
+ Why "I want to start freelancing. I'm a beginner and people say it's more about sales than skills." See what you told Ledge 
+Tasks › Plans 
+Start freelancing 
+ Behind by 3 6 of 18 · 17 days left 
+ Week 2 · Portfolio Now 2 of 5 
+ Saved 4:10 pm 
+Build two sample sites 
+ Start freelancing · Week 2 
+ Due Tue 1 Dec Overdue: 2 days 
+ Time about 90 min 
+ Priority None 
+ Repeat Doesn't repeat 
+Keep each one to a single page. Use real-looking words and photos, not lorem ipsum, so a café owner can picture their own site. 
+ Design a café landing page Design a gym landing page Export both as images 
+ Ask Ledge to change this 
+ Easier 
+ Split in two 
+ Shorter 
+Left: time, what's next, the fix, then phases. Right, sticky: progress, milestones, this week's load against your time, resources and the why. Opening a task swaps the right column for the 2h detail pane until you close it. "Ask Ledge to change this" also works on saved tasks ( NEW ). 
+ 10n Plan menu, Reschedule and Delete, phone 
+Start freelancing 
+ Start freelancing 6 of 18 done 
+ Rename 
+ Reschedule 12 open tasks 
+ About this plan Made Mon 23 Nov · 4 AI requests · 9,800 tokens · about $0.004 (₹0.34) 
+ Mark done 
+ Archive Tasks stay in your lists 
+ Delete 
+Start freelancing 
+Reschedule 
+ Move open tasks by 
+ days 
+ Spread them to a new end date 
+Keeps the order, stretched to fit. 
+ 12 open tasks move · ends Thu 24 Dec Portfolio live moves to Thu 10 Dec . The 3 overdue tasks land on Fri 4 Dec or later. Done tasks don't move. 
+Cancel 
+Move 12 tasks 
+Start freelancing 
+Delete "Start freelancing"? 
+The plan goes to Trash and can be restored for 30 days. 
+ Also move its 12 tasks to Trash These are the open ones. The 6 done tasks stay in Completed. Unticked, open tasks stay in your lists. 
+ Delete plan and 12 tasks 
+Cancel 
+AI cost lives in "About this plan" as one quiet line. Reschedule previews what moves in words before anything changes, and Mark done replaces "Make active again" when the plan is done. 
+ 10o A finished plan NEW 
+ Plans 
+Learn Spanish basics 
+ Done 6 weeks · 15 min a day 
+Finished 2 Nov 
+14 of 16 done, 2 cut 
+ Practised on 15 of 20 weekdays 
+ Plan what's next 
+Archive 
+Plan what's next starts a new plan with this goal and these results already filled in. 
+ Weeks 1–2 · Sounds and greetings 6 of 6 
+ Weeks 3–4 · Everyday phrases 5 of 6 · 1 cut 
+ Weeks 5–6 · Conversation 3 of 4 · 1 cut 
+ See what you told Ledge 
+The finish card replaces Up next. The streak strip is the repeating practice task, one square a weekday, with the count written out. Phases stay collapsed as a record. NEW "Plan what's next" pre-fills a new plan from this one. 
+ 10p Plans in Today and on Home NEW 
+Thu, 3 Dec 
+Today 
+ Thu, 3 Dec AR 
+Good afternoon, Aditi 
+Tasks 
+5 due today 
+Expense Tracker 
+ ₹2,140 spent in December 
+Journal 
+Not written today 
+ Plans Freelancing · behind by 3 · next: Write a case study 
+Thu, 3 Dec 
+Today 
+A plan's task carries a plan tag in its meta line, in place of the list name. The tag is its own 44px-tall tap target (padded) that opens the plan; tapping the rest of the row still opens the task. NEW The tag is a new part on LedgeTask (props plan and est ). 
+ 10q Tasks Overview with Plans, and the Lists menu, phone NEW 
+Tasks Lists Plans 
+ Overview Today 5 Upcoming All tasks 
+Due today 
+5 
+ Overdue 
+3 
+Done this week 
+6 
+ Plans Beta See all plans 
+ Start freelancing Behind by 3 Next: Write a case study · 40 min 
+ System design On track Next: Sketch a URL shortener · 60 min 
+ Plan a goal 
+ Today and overdue See all 
+ Lists New list 
+ General 3 open 
+ Home 5 open 
+Tasks 
+ Lists 
+ New list 
+Plans Beta 
+ Start freelancing 6/18 
+ System design 2/19 
+ Photography 8/12 
+ See all plans 
+Your lists 
+ General 3 
+ Freelance 2 
+ Home 5 
+ Open source 1 
+ Health 2 
+The tab bar doesn't change. Plans show up in the Tasks Overview after the tiles, with each plan's ring, status in words and next task, and a quiet "Plan a goal". The header puts Lists and Plans side by side; Plans opens the Plans home (10a). In the Lists menu, plan lists group under "Plans" above your other lists, each with the Target icon, a count and a ring. 
+ 10r A plan's list is the plan page: phone, desktop, and a list that isn't a plan NEW 
+ Tasks 
+Start freelancing 
+ Behind by 3 6 of 18 · 17 days left 
+Freelancing as a beginner, sales first. See what you told Ledge 
+ Up next 60 of 30 min 
+ 3 overdue. Move open tasks by 4 days? 
+Move 
+ Tasks 
+ View by phase 
+ Week 2 · Portfolio · now 2 of 5 
+ Add a task to Week 2 
+ Weeks 3–4 · Outreach 8 tasks 
+ Tasks Plans Start freelancing 
+Start freelancing 
+ Behind by 3 6 of 18 · 17 days left · 30 min a day, weekdays 
+ Up next today · 60 of 30 min 
+ 3 tasks are overdue. Move open tasks by 4 days? 
+Portfolio live moves to Thu 10 Dec . 
+Move 12 tasks 
+Not now 
+ Tasks 
+ View by phase 
+Group 
+ By phase 
+ By due date 
+ Manual order 
+Filter 
+ Show done tasks 
+ Only this week 
+ Week 2 · Portfolio · now 2 of 5 
+ Tasks 
+Home 
+ View 
+ NEW A plan and its list are one page. Opening the list from the Lists menu, the sidebar or a task's plan tag shows the plan header (timeline, Up next, the behind banner) on top of the normal list. The list's own sort and filter fold into View; for a plan it groups by phase by default. On a phone the back link says "‹ Tasks"; desktop has the breadcrumb "Tasks › Plans › Start freelancing". A list that isn't a plan has no header and looks as it does today. The plan pages in 10l and 10m are this same page. 
+ 10s Desktop sidebar: Plans inside Tasks, and with Plans active NEW 
+ On Today 
+ On the Plans home 
+ On a plan's list 
+Plans is no longer a top-level link after Journal. It sits in the Tasks section, directly above the Lists label, with its Beta tag and a count of active plans. Plan lists come first under Lists, each with the Target icon and a small ring, so a plan list is told apart from a plain list by its icon as well as its ring. 
+ 10t Capture sheet with Plan, and the quick-add hint, phone NEW 
+ Task 
+ Transaction 
+ Plan 
+ What do you want to do? 
+ Speak your goal 38 / 1,000 
+ Next: 2 basics and about 5 questions. Takes 2 minutes. 
+ Next 
+system keyboard 
+ Task 
+ Transaction 
+ Plan 
+learn Spanish in 3 months 
+ Make this a plan? Ledge can break it into weekly steps. Plan it 
+Understood as 
+Learn Spanish 
+ Wed 3 Mar 2027
+ Add task saves it as one plain task. 
+Add task 
+system keyboard 
+The capture sheet's type row becomes Task, Transaction and NEW Plan. Transaction keeps its own second row (Expense, Income, EMI or loan, Investment) as in 1c. Plan shows the goal box from 10d inside the sheet, and Next continues full screen at Basics. NEW In quick add, goal-shaped text ("learn …", "in 3 months", "by February") shows one quiet hint; "Plan it" starts the flow with the words filled in, and Add task still saves a plain task. The hint goes away for that text once dismissed or ignored. 
+ 10u Later: choose your tab bar, phone NEW 
+ Settings 
+Appearance & time 
+Tab bar 
+ Home Always first 
+ Tasks 
+ Expenses 
+ Journal 
+ Plans 
+ 3 of 3 chosen Saved 
+Untick one to pick another. Journal stays on Home and in search. 
+Optional and for later. Home is fixed; any three of the other modules fill the bar, and the order follows the list. The bar at the bottom is the result: Plans in place of Journal. 
+ 10v Edge cases: a long goal in the "why" sheet, a 6-phase outline, a long title, no estimates, nearly done, archived 
+ What you told Ledge 982 / 1,000 
+ I want to start freelancing as a web designer. I'm a complete beginner: I've built two pages for friends with HTML and CSS, and I played with Webflow for a weekend. People keep telling me freelancing is more about sales than skills, and that scares me, because I hate cold calls and I'm not sure who would even pay me. I work full time, so I can give this about thirty minutes on weekdays, maybe more on Sundays. I tried Fiverr last year for a week and got no replies, which made me think I'm not good enough. What I'd really like by the end of December is one paying client, even a small one, so I know it's possible. I'd like to focus on landing pages for local cafés, gyms and small shops, because I understand those businesses. I don't want to learn a big JavaScript framework right now. I'd rather get good at pitching, pricing and showing my work clearly. If it goes well, I'd like to keep going in the new year. Mostly, I want a plan I'll actually follow when work gets busy. 
+ Plan length 1 month from Mon 23 Nov Time 30 min a day, weekdays Websites Landing pages Level 2 of 5 
+Close 
+6 phases, 30 tasks: phases start collapsed except the current one 
+ Weeks 1–2 · Foundations 5 tasks 
+ Weeks 3–4 · Caching and queues 6 tasks · now 
+ Weeks 5–6 · Databases at scale 5 tasks 
+ Weeks 7–8 · Designing real systems, from a URL shortener to a chat app 5 tasks 
+ Weeks 9–11 · Mock interviews 5 tasks 
+ Weeks 12–13 · Review 4 tasks 
+About 60 characters: wraps to two lines, never cut 
+Land three paying web design clients before the new year ends 
+Up next 
+These tasks have no estimates, so Ledge can't check today against your time. Add estimates 
+ Week 2 is almost done. Get next steps? 
+Shows when the current phase has 1 task left and the next phase is short. 
+ Suggest tasks 
+Not now 
+ Photography Archived 
+8 of 12 done · archived Mon 30 Nov · its tasks are still in your lists 
+ Make active again 
+"A plan with no time-of-day tasks" is read here as tasks with no estimates: Ledge says it can't check today against the budget instead of showing a false "fits". Long phase names and titles always wrap. 
