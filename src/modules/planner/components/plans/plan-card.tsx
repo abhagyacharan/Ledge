@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { PlanListItem } from "@/server/data/plans";
 import { progressLine, progressPercent } from "../../plan-view";
 import { ProgressRing } from "./progress-ring";
-import { StatusPill } from "./status-pill";
+import { StatusPill } from "../shared/status-pill";
 
 const focusRing =
   "outline-none focus-visible:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--dash-ink)]";

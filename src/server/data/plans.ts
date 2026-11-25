@@ -9,7 +9,11 @@ import {
   planQuestionSchema,
   PLAN_WINDOW_DAYS,
   planResourceSchema,
+  MAX_NOTES,
+  MAX_SUBTASKS,
+  MAX_TASK_TITLE,
   type DraftPlan,
+  type DraftTask,
   type PlanAnswer,
   type PlanBasics,
   type PlanPhase,
@@ -36,7 +40,11 @@ import { z } from "zod";
 import { getList } from "./lists";
 import { labelPhases } from "@/modules/planner/phase-label";
 import { getUserSettings } from "./settings";
-import { restoreTaskVisibly, trashTask } from "./tasks";
+import { getTask, restoreTaskVisibly, trashTask } from "./tasks";
+import { getPlansDueByTasks, type ViewTask } from "./views";
+import { positionAtEnd, positionBetween } from "@/lib/ordering";
+import { composeNotes, parseEstimateLine } from "@/modules/planner/estimate";
+import { changeSummary, type ChangeKind, type SavedChangeReceipt } from "@/modules/planner/change";
 import { deleteTrashedListForever, deleteTrashedTaskForever } from "./trash";
 
 /**
@@ -711,4 +719,322 @@ export async function getTaskPlanChip(
   if (!plan || plan.status === "draft") return null;
   const phase = plan.phases.find((p) => p.id === task.planPhase)?.name ?? null;
   return { planId: plan.id, title: plan.title, phase };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Today across your plans (docs/plans-redesign-spec.md §3)
+
+export type PlanTodayTask = ViewTask & { planId: string; planTitle: string };
+
+export type TodayAcrossPlans = {
+  /** Open top-level tasks of active plans due today or overdue: overdue first, then by time and priority. */
+  tasks: PlanTodayTask[];
+  /** The minutes of the tasks that have an estimate (the first line of their notes). */
+  totalMinutes: number;
+  /** How many of the tasks have no estimate. */
+  withoutEstimate: number;
+};
+
+/** Today's and overdue tasks from every active plan of the user, with each plan's title. */
+export async function getTodayAcrossPlans(userId: string): Promise<TodayAcrossPlans> {
+  const active = await db
+    .select({ id: plans.id, title: plans.title })
+    .from(plans)
+    .where(and(eq(plans.userId, userId), eq(plans.status, "active"), isNull(plans.deletedAt)));
+  if (active.length === 0) return { tasks: [], totalMinutes: 0, withoutEstimate: 0 };
+  const settings = await getUserSettings(userId);
+  const today = todayIn(settings.timezone);
+  const titles = new Map(active.map((p) => [p.id, p.title]));
+  const rows = await getPlansDueByTasks(
+    userId,
+    active.map((p) => p.id),
+    today,
+  );
+  const out: PlanTodayTask[] = [];
+  let totalMinutes = 0;
+  let withoutEstimate = 0;
+  for (const row of rows) {
+    const title = row.planId ? titles.get(row.planId) : undefined;
+    if (!row.planId || title === undefined) continue;
+    const minutes = parseEstimateLine(row.notes).minutes;
+    if (minutes === null) withoutEstimate += 1;
+    else totalMinutes += minutes;
+    out.push({ ...row, planId: row.planId, planTitle: title });
+  }
+  return { tasks: out, totalMinutes, withoutEstimate };
+}
+
+// ---------------------------------------------------------------------------------------------
+// "Ask Ledge to change this" on a saved task (docs/plans-redesign-spec.md §5)
+
+/** A saved plan task that may be changed: open, top level, not a finished copy, of this plan. */
+export async function getChangeableTask(
+  userId: string,
+  planId: string,
+  taskId: string,
+): Promise<{ task: Task; subtasks: Task[] } | null> {
+  const task = await getTask(userId, taskId);
+  if (
+    !task ||
+    task.planId !== planId ||
+    task.parentId !== null ||
+    task.recurrenceOriginId !== null ||
+    task.status !== "open"
+  ) {
+    return null;
+  }
+  const subtasks = await db
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.userId, userId), eq(tasks.parentId, taskId), isNull(tasks.deletedAt)))
+    .orderBy(asc(tasks.position));
+  return { task, subtasks };
+}
+
+/**
+ * The review card a saved task reads as, for the change request: the estimate from the notes'
+ * first line, the open subtasks' titles. A saved repeat keeps its own rule; `repeat` only marks it
+ * as repeating so the change keeps its date and drops subtasks.
+ */
+export function savedTaskAsDraft(task: Task, subtasks: Task[]): DraftTask {
+  const { minutes, rest } = parseEstimateLine(task.notes);
+  const repeats = task.recurrenceRule !== null;
+  return {
+    key: "t1",
+    title: task.title.slice(0, MAX_TASK_TITLE),
+    notes: rest.slice(0, MAX_NOTES),
+    phaseId: task.planPhase ?? "p1",
+    dueDate: task.dueDate,
+    priority: task.priority,
+    repeat: repeats ? "daily" : "none",
+    repeatUntil: repeats ? task.recurrenceUntil : null,
+    estimateMinutes: minutes,
+    milestone: false,
+    subtasks: repeats
+      ? []
+      : subtasks
+          .filter((s) => s.status === "open")
+          .map((s) => s.title.slice(0, MAX_TASK_TITLE))
+          .slice(0, MAX_SUBTASKS),
+    check: null,
+  };
+}
+
+/** Between two neighbours; hand-made positions the library cannot place between go to the end. */
+function safeBetween(before: string, after: string | null): string {
+  try {
+    return positionBetween(before, after);
+  } catch {
+    return positionAtEnd(after && after > before ? after : before);
+  }
+}
+
+/**
+ * Applies a change to a saved plan task in place, in one transaction: the task takes the first
+ * part's title, notes (with the estimate line) and date; its open subtasks are replaced when the
+ * reply changes them (done ones stay); a split's second part is a new task right after it in the
+ * same list and phase, carrying the plan. A repeating task keeps its date and rule. The plan's
+ * milestones are not changed. Returns what Undo needs; null when the task is not this user's open
+ * task of this plan.
+ */
+export async function applySavedTaskChange(
+  userId: string,
+  input: { planId: string; taskId: string; kind: ChangeKind; replacement: DraftTask[] },
+): Promise<SavedChangeReceipt | null> {
+  const found = await getChangeableTask(userId, input.planId, input.taskId);
+  const [first, second] = input.replacement;
+  if (!found || !first) return null;
+  const { task, subtasks } = found;
+  const repeats = task.recurrenceRule !== null;
+  const open = subtasks.filter((s) => s.status === "open");
+  const sameSteps =
+    open.length === first.subtasks.length && open.every((s, i) => s.title === first.subtasks[i]);
+  const replaceSteps = !repeats && !sameSteps;
+
+  return db.transaction(async (tx) => {
+    await tx
+      .update(tasks)
+      .set({
+        title: first.title,
+        notes: composeNotes(first.estimateMinutes, first.notes),
+        ...(repeats
+          ? {}
+          : { dueDate: first.dueDate, dueTime: first.dueDate ? task.dueTime : null }),
+      })
+      .where(and(eq(tasks.userId, userId), eq(tasks.id, task.id)));
+
+    const removed = replaceSteps ? open : [];
+    const newSubtaskIds: string[] = [];
+    if (replaceSteps) {
+      if (removed.length > 0) {
+        await tx.delete(tasks).where(
+          and(
+            eq(tasks.userId, userId),
+            eq(tasks.parentId, task.id),
+            inArray(
+              tasks.id,
+              removed.map((s) => s.id),
+            ),
+          ),
+        );
+      }
+      let last = subtasks.reduce<string | null>(
+        (max, s) => (max === null || s.position > max ? s.position : max),
+        null,
+      );
+      for (const title of first.subtasks) {
+        const position = positionAtEnd(last);
+        last = position;
+        const [row] = await tx
+          .insert(tasks)
+          .values({ userId, listId: task.listId, parentId: task.id, title, position })
+          .returning({ id: tasks.id });
+        newSubtaskIds.push(row.id);
+      }
+    }
+
+    const addedTaskIds: string[] = [];
+    if (second) {
+      const [next] = await tx
+        .select({ position: tasks.position })
+        .from(tasks)
+        .where(
+          and(
+            eq(tasks.userId, userId),
+            eq(tasks.listId, task.listId),
+            isNull(tasks.parentId),
+            sql`${tasks.position} > ${task.position}`,
+          ),
+        )
+        .orderBy(asc(tasks.position))
+        .limit(1);
+      const [row] = await tx
+        .insert(tasks)
+        .values({
+          userId,
+          listId: task.listId,
+          title: second.title,
+          notes: composeNotes(second.estimateMinutes, second.notes),
+          priority: task.priority,
+          dueDate: second.dueDate,
+          planId: input.planId,
+          planPhase: task.planPhase,
+          position: safeBetween(task.position, next?.position ?? null),
+        })
+        .returning({ id: tasks.id });
+      addedTaskIds.push(row.id);
+      let last: string | null = null;
+      for (const title of second.subtasks) {
+        const position = positionAtEnd(last);
+        last = position;
+        await tx
+          .insert(tasks)
+          .values({ userId, listId: task.listId, parentId: row.id, title, position });
+      }
+    }
+
+    return {
+      planId: input.planId,
+      taskId: task.id,
+      kind: input.kind,
+      before: { title: task.title, notes: task.notes, dueDate: task.dueDate },
+      oldSubtasks: removed.map((s) => ({
+        id: s.id,
+        title: s.title,
+        notes: s.notes,
+        status: s.status,
+        priority: s.priority,
+        position: s.position,
+        completedAt: s.completedAt ? s.completedAt.toISOString() : null,
+        createdAt: s.createdAt.toISOString(),
+      })),
+      newSubtaskIds,
+      addedTaskIds,
+      summary: changeSummary(input.kind, task.title),
+    };
+  });
+}
+
+/**
+ * Undo of a saved change: the task's title, notes and date as they were, the replaced subtasks
+ * back with their ids and order, and the new subtasks and the split's second part removed. Only
+ * touches this user's task of this plan. False when the task is gone.
+ */
+export async function undoSavedTaskChange(
+  userId: string,
+  receipt: SavedChangeReceipt,
+): Promise<boolean> {
+  const task = await getTask(userId, receipt.taskId);
+  if (!task || task.planId !== receipt.planId || task.parentId !== null) return false;
+  const repeats = task.recurrenceRule !== null;
+  await db.transaction(async (tx) => {
+    await tx
+      .update(tasks)
+      .set({
+        title: receipt.before.title,
+        notes: receipt.before.notes,
+        ...(repeats
+          ? {}
+          : {
+              dueDate: receipt.before.dueDate,
+              dueTime: receipt.before.dueDate ? task.dueTime : null,
+            }),
+      })
+      .where(and(eq(tasks.userId, userId), eq(tasks.id, task.id)));
+    if (receipt.newSubtaskIds.length > 0) {
+      await tx
+        .delete(tasks)
+        .where(
+          and(
+            eq(tasks.userId, userId),
+            eq(tasks.parentId, task.id),
+            inArray(tasks.id, receipt.newSubtaskIds),
+          ),
+        );
+    }
+    if (receipt.addedTaskIds.length > 0) {
+      // The added part's subtasks go with it (the parent foreign key cascades).
+      await tx
+        .delete(tasks)
+        .where(
+          and(
+            eq(tasks.userId, userId),
+            eq(tasks.planId, receipt.planId),
+            isNull(tasks.parentId),
+            inArray(tasks.id, receipt.addedTaskIds),
+          ),
+        );
+    }
+    for (const s of receipt.oldSubtasks) {
+      await tx
+        .insert(tasks)
+        .values({
+          id: s.id,
+          userId,
+          listId: task.listId,
+          parentId: task.id,
+          title: s.title,
+          notes: s.notes,
+          status: s.status,
+          priority: s.priority,
+          position: s.position,
+          completedAt: s.completedAt ? new Date(s.completedAt) : null,
+          createdAt: new Date(s.createdAt),
+        })
+        .onConflictDoNothing();
+    }
+  });
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Plan what's next (docs/plans-redesign-spec.md §6)
+
+/** Done and total top-level tasks of a plan (finished copies of repeats not counted). */
+export async function getPlanCounts(
+  userId: string,
+  planId: string,
+): Promise<{ done: number; total: number }> {
+  const rows = (await getPlanTasks(userId, planId)).filter((t) => t.parentId === null);
+  return { done: rows.filter((t) => t.status === "done").length, total: rows.length };
 }

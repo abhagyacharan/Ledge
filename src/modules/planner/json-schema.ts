@@ -1,4 +1,5 @@
 import {
+  DRAFT_TITLE_MAX,
   MAX_FOLLOWUPS,
   MAX_MORE_TASKS,
   MAX_OPTIONS,
@@ -23,49 +24,58 @@ import {
 const str = { type: "string" } as const;
 const strOrNull = { type: ["string", "null"] } as const;
 
-function questionsSchema(max: number, note: string) {
-  return {
-    type: "object",
-    properties: {
-      questions: {
-        type: "array",
-        description: `${note} At most ${max}.`,
-        items: {
-          type: "object",
-          properties: {
-            id: str,
-            kind: { type: "string", enum: [...QUESTION_KINDS] },
-            text: str,
-            options: {
-              type: "array",
-              description: `For single and multi: 2 to ${MAX_OPTIONS} short answers. Otherwise empty.`,
-              items: str,
-            },
-            scaleLow: { ...strOrNull, description: "For scale: what 1 means. Otherwise null." },
-            scaleHigh: { ...strOrNull, description: "For scale: what 5 means. Otherwise null." },
-            because: {
-              ...strOrNull,
-              description: "For a follow-up: a few words on why it is asked. Otherwise null.",
-            },
-          },
-          required: ["id", "kind", "text", "options", "scaleLow", "scaleHigh", "because"],
-          additionalProperties: false,
-        },
-      },
+const questionItem = {
+  type: "object",
+  properties: {
+    id: str,
+    kind: { type: "string", enum: [...QUESTION_KINDS] },
+    text: str,
+    options: {
+      type: "array",
+      description: `For single and multi: 2 to ${MAX_OPTIONS} short answers. Otherwise empty.`,
+      items: str,
     },
-    required: ["questions"],
-    additionalProperties: false,
-  } as const;
-}
+    scaleLow: { ...strOrNull, description: "For scale: what 1 means. Otherwise null." },
+    scaleHigh: { ...strOrNull, description: "For scale: what 5 means. Otherwise null." },
+    because: {
+      ...strOrNull,
+      description: "For a follow-up: a few words on why it is asked. Otherwise null.",
+    },
+  },
+  required: ["id", "kind", "text", "options", "scaleLow", "scaleHigh", "because"],
+  additionalProperties: false,
+} as const;
 
-export const QUESTIONS_JSON_SCHEMA = questionsSchema(
-  MAX_QUESTIONS,
-  "Questions tailored to the goal.",
-);
-export const FOLLOWUPS_JSON_SCHEMA = questionsSchema(
-  MAX_FOLLOWUPS,
-  "Follow-up questions; an empty list when nothing needs asking.",
-);
+/** The first round also names the draft (spec §3: "drafts get a short title"). */
+export const QUESTIONS_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    questions: {
+      type: "array",
+      description: `Questions tailored to the goal. At most ${MAX_QUESTIONS}.`,
+      items: questionItem,
+    },
+    title: {
+      type: "string",
+      description: `A short name for the plan: 3 to 6 words, under ${DRAFT_TITLE_MAX} characters, no emoji.`,
+    },
+  },
+  required: ["questions", "title"],
+  additionalProperties: false,
+} as const;
+
+export const FOLLOWUPS_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    questions: {
+      type: "array",
+      description: `Follow-up questions; an empty list when nothing needs asking. At most ${MAX_FOLLOWUPS}.`,
+      items: questionItem,
+    },
+  },
+  required: ["questions"],
+  additionalProperties: false,
+} as const;
 
 const taskSchema = {
   type: "object",

@@ -1,6 +1,20 @@
 import "server-only";
 import { todayIn } from "@/lib/dates";
-import { fakeFollowups, fakeMore, fakePlan, fakeQuestions } from "@/modules/planner/fake";
+import {
+  buildChangeMessage,
+  CHANGE_JSON_SCHEMA,
+  CHANGE_SYSTEM_PROMPT,
+  modelChange,
+  resolveChange,
+  type ChangeKind,
+} from "@/modules/planner/change";
+import {
+  fakeChange,
+  fakeFollowups,
+  fakeMore,
+  fakePlan,
+  fakeQuestions,
+} from "@/modules/planner/fake";
 import {
   FOLLOWUPS_JSON_SCHEMA,
   MORE_JSON_SCHEMA,
@@ -18,12 +32,21 @@ import {
   QUESTIONS_SYSTEM_PROMPT,
   type PlannerContext,
 } from "@/modules/planner/prompt";
-import { resolveMoreTasks, resolvePlan, resolveQuestions } from "@/modules/planner/resolve";
+import {
+  resolveDraftTitle,
+  resolveMoreTasks,
+  resolvePlan,
+  resolveQuestions,
+} from "@/modules/planner/resolve";
 import {
   modelMore,
   modelPlan,
   modelQuestions,
+  modelQuestionsWithTitle,
+  isWeekdaysOnly,
   planEndDate,
+  planStartDate,
+  type PlanBasics,
   type DraftPlan,
   type DraftTask,
   type PlanAnswer,
@@ -145,10 +168,14 @@ async function generate(userId: string, call: Call): Promise<PlannerOutcome<unkn
 /** What the engine needs from a draft: loaded by the action, so the user already owns it. */
 type DraftInput = Pick<PlanRecord, "id" | "goal" | "basics">;
 
+/**
+ * The first round of questions, and the draft's short title (spec §3; null when the reply had
+ * none, so the caller keeps the title made from the goal).
+ */
 export async function askQuestionsForUser(
   userId: string,
   plan: DraftInput,
-): Promise<PlannerOutcome<PlanQuestion[]>> {
+): Promise<PlannerOutcome<{ questions: PlanQuestion[]; title: string | null }>> {
   if (!plan.basics) return { ok: false, failure: "unavailable" };
   const { context, today } = await loadContext(userId);
   const basics = plan.basics;
@@ -159,14 +186,14 @@ export async function askQuestionsForUser(
     user: buildQuestionsMessage(context, plan.goal, basics, planEndDate(basics, today)),
     schemaName: "ledge_plan_questions",
     schema: QUESTIONS_JSON_SCHEMA,
-    fake: fakeQuestions,
+    fake: () => fakeQuestions(plan.goal),
   });
   if (!reply.ok) return reply;
-  const parsed = modelQuestions.safeParse(reply.data);
+  const parsed = modelQuestionsWithTitle.safeParse(reply.data);
   if (!parsed.success) return { ok: false, failure: "unavailable" };
   const questions = resolveQuestions(parsed.data, "questions");
   return questions.length > 0
-    ? { ok: true, data: questions }
+    ? { ok: true, data: { questions, title: resolveDraftTitle(parsed.data) } }
     : { ok: false, failure: "unavailable" };
 }
 
@@ -216,7 +243,12 @@ export async function makePlanForUser(
   if (!reply.ok) return reply;
   const parsed = modelPlan.safeParse(reply.data);
   if (!parsed.success) return { ok: false, failure: "unavailable" };
-  const draft = resolvePlan(parsed.data, { today, end });
+  const draft = resolvePlan(parsed.data, {
+    today,
+    end,
+    start: planStartDate(basics, today),
+    weekdaysOnly: isWeekdaysOnly(basics),
+  });
   if (draft.tasks.length === 0) return { ok: false, failure: "unavailable" };
   return { ok: true, data: draft };
 }
@@ -255,4 +287,49 @@ export async function moreTasksForUser(
     phases: plan.phases,
   });
   return tasks.length > 0 ? { ok: true, data: tasks } : { ok: false, failure: "unavailable" };
+}
+
+/**
+ * "Ask Ledge to change this" (docs/plans-redesign-spec.md §5, §7): one task rewritten as Easier,
+ * Harder, Shorter or split in two. Only that task, the plan's basics and its goal are sent. Same
+ * key, rate limit and retry as the rest of the planner; usage is recorded as `plan_change`.
+ * Nothing is saved here.
+ */
+export async function changeTaskForUser(
+  userId: string,
+  request: {
+    planId: string;
+    goal: string;
+    basics: PlanBasics | null;
+    /** The plan's first and last day (the replacement's dates are held inside them). */
+    start: string;
+    end: string;
+    phaseName: string | null;
+    kind: ChangeKind;
+    task: DraftTask;
+    takenKeys?: string[];
+  },
+): Promise<PlannerOutcome<DraftTask[]>> {
+  const { context } = await loadContext(userId);
+  const reply = await generate(userId, {
+    feature: "plan_change",
+    planId: request.planId,
+    system: CHANGE_SYSTEM_PROMPT,
+    user: buildChangeMessage(context, request),
+    schemaName: "ledge_plan_change",
+    schema: CHANGE_JSON_SCHEMA,
+    fake: () => fakeChange(request.kind, request.task),
+  });
+  if (!reply.ok) return reply;
+  const parsed = modelChange.safeParse(reply.data);
+  if (!parsed.success) return { ok: false, failure: "unavailable" };
+  const tasks = resolveChange(parsed.data, {
+    kind: request.kind,
+    original: request.task,
+    start: request.start,
+    end: request.end,
+    weekdaysOnly: request.basics ? isWeekdaysOnly(request.basics) : false,
+    takenKeys: request.takenKeys,
+  });
+  return tasks ? { ok: true, data: tasks } : { ok: false, failure: "unavailable" };
 }

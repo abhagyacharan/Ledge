@@ -9,7 +9,7 @@ import { PlanMenu } from "@/modules/planner/components/plans/plan-menu";
 import { PlanResources } from "@/modules/planner/components/plans/plan-resources";
 import { PlanTasks } from "@/modules/planner/components/plans/plan-tasks";
 import { PlanTold } from "@/modules/planner/components/plans/plan-told";
-import { StatusPill } from "@/modules/planner/components/plans/status-pill";
+import { StatusPill } from "@/modules/planner/components/shared/status-pill";
 import {
   lengthWords,
   planAiLine,

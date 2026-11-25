@@ -8,6 +8,11 @@ import { getInbox } from "@/server/data/lists";
 import {
   activatePlan,
   addPlanMilestones,
+  applySavedTaskChange,
+  getChangeableTask,
+  getPlanCounts,
+  savedTaskAsDraft,
+  undoSavedTaskChange,
   deleteDraft,
   getPlan,
   removePlanWork,
@@ -27,13 +32,22 @@ import { createTask } from "@/server/data/tasks";
 import {
   askFollowupsForUser,
   askQuestionsForUser,
+  changeTaskForUser,
   makePlanForUser,
   moreTasksForUser,
   PLANNER_MESSAGES,
 } from "@/server/planner";
 import type { PlanStep } from "@/server/db/schema";
+import {
+  changeSavedTaskInput,
+  NO_SPLIT_REPEAT,
+  savedChangeReceiptSchema,
+  suggestTaskChangeInput,
+  type SavedChangeReceipt,
+} from "./change";
 import { composeNotes } from "./estimate";
-import { ruleForRepeat, titleFromGoal } from "./resolve";
+import { nextPlanTitle, whatsNextGoal } from "./plan-edit";
+import { maxPlanEnd, ruleForRepeat, titleFromGoal } from "./resolve";
 import {
   addMoreTasksInput,
   addPlanInput,
@@ -42,6 +56,9 @@ import {
   moreReceiptSchema,
   PLAN_WINDOW_DAYS,
   planEndDate,
+  planStartDate,
+  START_WINDOW_DAYS,
+  startDateAllowed,
   planIdInput,
   planReceiptSchema,
   renamePlanInput,
@@ -73,8 +90,8 @@ import {
  *  `plan.step`, read with `getPlan` from `@/server/data/plans`)
  *   startPlanAction({ goal })                      -> { planId }              creates the draft, step "basics"
  *   saveGoalAction({ planId, goal })               -> { planId }              editing the goal (clears later steps if it changed)
- *   saveBasicsAction({ planId, basics })           -> { planId }              basics: { length, minutesPerDay }
- *   askQuestionsAction({ planId })                 -> { questions }           3-6 questions; stored, so a reload never asks again
+ *   saveBasicsAction({ planId, basics })           -> { planId }              basics: { length, minutesPerDay, startDate?, weekdaysOnly? }; startDate today..today+60
+ *   askQuestionsAction({ planId })                 -> { questions, title }    3-6 questions and the draft's short title; stored, so a reload never asks again
  *   saveAnswersAction({ planId, answers, done? })  -> { planId }              autosave; done: true moves the step on
  *   askFollowupsAction({ planId })                 -> { followups }           0-3 questions, ONE round only (a second call returns the stored round, no AI call)
  *   saveFollowupAnswersAction({ planId, answers, done? }) -> { planId }
@@ -95,6 +112,12 @@ import {
  *   deletePlanAction({ planId, withTasks })        -> { planId, title, withTasks }   to Trash; Undo = restorePlanAction
  *   restorePlanAction({ planId })                  -> { planId }              from Trash, with what went in with it
  *   updateResourcesAction({ planId, resources })   -> { planId }              tick as used, remove, add with an optional pasted http(s) link
+ *   planWhatsNextAction({ planId })                -> { planId }              a done plan: a new draft at the goal step, its goal prefilled
+ *
+ *  "Ask Ledge to change this" (docs/plans-redesign-spec.md §5)
+ *   suggestTaskChangeAction({ planId, kind, task, takenKeys? }) -> { tasks }  a review card (draft or Add more): 1 or 2 replacement DraftTasks, not saved
+ *   changeSavedTaskAction({ planId, taskId, kind }) -> SavedChangeReceipt     a saved open task changed in place (split adds part two after it)
+ *   undoChangeSavedTaskAction(receipt)             -> { taskId }              puts it back exactly
  *
  *  Also: `deletePlanForeverAction({ planId })` in `@/modules/todos/actions/trash` for the Trash page.
  *
@@ -103,6 +126,7 @@ import {
  */
 
 const PLAN_GONE = "That plan no longer exists.";
+const BAD_START = `Pick a start date from today up to ${START_WINDOW_DAYS} days ahead.`;
 const STEP_ORDER: PlanStep[] = ["goal", "basics", "questions", "followups", "making", "review"];
 
 /** The later of two steps: going Back to an earlier screen never makes a draft forget its progress. */
@@ -156,7 +180,11 @@ export async function saveBasicsAction(input: unknown) {
     const plan = await loadDraft(userId, planId);
     if (!plan) return fail(PLAN_GONE);
     const settings = await getUserSettings(userId);
-    if (!planEndDate(basics, todayIn(settings.timezone))) {
+    const today = todayIn(settings.timezone);
+    if (basics.startDate !== undefined && !startDateAllowed(basics.startDate, today)) {
+      return fail(BAD_START, { basics: BAD_START });
+    }
+    if (!planEndDate(basics, today)) {
       return fail(PLANNER_MESSAGES.bad_dates, { basics: PLANNER_MESSAGES.bad_dates });
     }
     await updateDraft(userId, planId, { basics, step: advance(plan.step, "questions") });
@@ -171,16 +199,25 @@ export async function askQuestionsAction(input: unknown) {
     if (!plan) return fail(PLAN_GONE);
     // Already asked: a reload or Back never costs a second AI call.
     if (plan.questions && plan.questions.length > 0) {
-      return ok<{ questions: PlanQuestion[] }>({ questions: plan.questions });
+      return ok<{ questions: PlanQuestion[]; title: string }>({
+        questions: plan.questions,
+        title: plan.title,
+      });
     }
     if (!plan.basics) return fail("Choose the plan length and your time first.");
     const outcome = await askQuestionsForUser(userId, plan);
     if (!outcome.ok) return fail(PLANNER_MESSAGES[outcome.failure]);
+    const { questions, title } = outcome.data;
+    // The short title tells drafts of the same idea apart; without one, the goal's words stay.
     await updateDraft(userId, planId, {
-      questions: outcome.data,
+      questions,
+      ...(title ? { title } : {}),
       step: advance(plan.step, "questions"),
     });
-    return ok<{ questions: PlanQuestion[] }>({ questions: outcome.data });
+    return ok<{ questions: PlanQuestion[]; title: string }>({
+      questions,
+      title: title ?? plan.title,
+    });
   });
 }
 
@@ -568,5 +605,134 @@ export async function updateResourcesAction(input: unknown) {
     if (!(await updatePlanResources(userId, planId, saved))) return fail(PLAN_GONE);
     refresh();
     return ok({ planId });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Plan what's next (docs/plans-redesign-spec.md §6)
+
+export async function planWhatsNextAction(input: unknown) {
+  return guarded(planIdInput, input, async ({ planId }, userId) => {
+    const plan = await getPlan(userId, planId);
+    if (!plan) return fail(PLAN_GONE);
+    if (plan.status !== "done") return fail("Finish this plan first, then plan what's next.");
+    const counts = await getPlanCounts(userId, planId);
+    const next = await createDraft(userId, {
+      goal: whatsNextGoal(plan.goal, counts),
+      title: nextPlanTitle(plan.title),
+    });
+    if (!next) return fail("You have a lot of unfinished plans. Finish or delete one first.");
+    // It opens at the goal step, so the prefilled words can be edited before anything is asked.
+    await updateDraft(userId, next.id, { step: "goal" });
+    refresh();
+    return ok({ planId: next.id });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// "Ask Ledge to change this" (docs/plans-redesign-spec.md §5, §7)
+
+/**
+ * A review card's change (a draft at review, or Add more tasks on an active plan). Only that task,
+ * the basics and the goal are sent. Returns one replacement (two for a split); nothing is saved.
+ */
+export async function suggestTaskChangeAction(input: unknown) {
+  return guarded(
+    suggestTaskChangeInput,
+    input,
+    async ({ planId, kind, task, takenKeys }, userId) => {
+      const plan = await getPlan(userId, planId);
+      if (!plan || (plan.status !== "draft" && plan.status !== "active")) return fail(PLAN_GONE);
+      if (kind === "split" && task.repeat !== "none") return fail(NO_SPLIT_REPEAT);
+      const settings = await getUserSettings(userId);
+      const today = todayIn(settings.timezone);
+
+      let start: string;
+      let end: string;
+      let phases = plan.phases;
+      if (plan.status === "draft") {
+        if (plan.draft) {
+          start = plan.draft.startDate;
+          end = plan.draft.endDate;
+          phases = plan.draft.phases;
+        } else {
+          const basicsEnd = plan.basics ? planEndDate(plan.basics, today) : null;
+          if (!plan.basics || !basicsEnd) return fail("Make the plan first.");
+          start = planStartDate(plan.basics, today);
+          end = basicsEnd;
+        }
+      } else {
+        // Add more tasks: from today to the plan's end (or a week ahead once it has run out).
+        start = plan.startDate && plan.startDate > today ? plan.startDate : today;
+        const minEnd = addDaysIso(start, 6);
+        const wanted = plan.endDate && plan.endDate > minEnd ? plan.endDate : minEnd;
+        end = wanted > maxPlanEnd(today) ? maxPlanEnd(today) : wanted;
+      }
+      const outcome = await changeTaskForUser(userId, {
+        planId,
+        goal: plan.goal,
+        basics: plan.basics,
+        start,
+        end,
+        phaseName: phases.find((p) => p.id === task.phaseId)?.name ?? null,
+        kind,
+        task,
+        takenKeys,
+      });
+      if (!outcome.ok) return fail(PLANNER_MESSAGES[outcome.failure]);
+      return ok<{ tasks: DraftTask[] }>({ tasks: outcome.data });
+    },
+  );
+}
+
+/**
+ * A saved plan task's change, applied in place (10m): asks, then updates the task (a split puts
+ * part two right after it in the same list and phase). Returns the receipt for Undo.
+ */
+export async function changeSavedTaskAction(input: unknown) {
+  return guarded(changeSavedTaskInput, input, async ({ planId, taskId, kind }, userId) => {
+    const plan = await getPlan(userId, planId);
+    if (!plan || plan.status !== "active") return fail(PLAN_GONE);
+    const found = await getChangeableTask(userId, planId, taskId);
+    if (!found) return fail("That task can't be changed here.");
+    if (kind === "split" && found.task.recurrenceRule) return fail(NO_SPLIT_REPEAT);
+    const settings = await getUserSettings(userId);
+    const today = todayIn(settings.timezone);
+    const start = plan.startDate && plan.startDate > today ? plan.startDate : today;
+    const minEnd = addDaysIso(start, 6);
+    const wanted = plan.endDate && plan.endDate > minEnd ? plan.endDate : minEnd;
+    const end = wanted > maxPlanEnd(today) ? maxPlanEnd(today) : wanted;
+
+    const draftTask = savedTaskAsDraft(found.task, found.subtasks);
+    const outcome = await changeTaskForUser(userId, {
+      planId,
+      goal: plan.goal,
+      basics: plan.basics,
+      start,
+      end,
+      phaseName: plan.phases.find((p) => p.id === found.task.planPhase)?.name ?? null,
+      kind,
+      task: draftTask,
+    });
+    if (!outcome.ok) return fail(PLANNER_MESSAGES[outcome.failure]);
+    const receipt = await applySavedTaskChange(userId, {
+      planId,
+      taskId,
+      kind,
+      replacement: outcome.data,
+    });
+    if (!receipt) return fail("That task can't be changed here.");
+    refresh();
+    return ok<SavedChangeReceipt>(receipt);
+  });
+}
+
+export async function undoChangeSavedTaskAction(input: unknown) {
+  return guarded(savedChangeReceiptSchema, input, async (receipt, userId) => {
+    if (!(await undoSavedTaskChange(userId, receipt))) {
+      return fail("This task has changed, so it can't be undone here.");
+    }
+    refresh();
+    return ok({ taskId: receipt.taskId });
   });
 }

@@ -1,0 +1,2 @@
+ALTER TABLE "ai_usage" DROP CONSTRAINT "ai_usage_feature_check";--> statement-breakpoint
+ALTER TABLE "ai_usage" ADD CONSTRAINT "ai_usage_feature_check" CHECK ("ai_usage"."feature" in ('voice_transcribe', 'voice_understand', 'plan_questions', 'plan_followups', 'plan_make', 'plan_more', 'plan_links', 'plan_change'));

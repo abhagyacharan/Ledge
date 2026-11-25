@@ -1,4 +1,4 @@
-import { addDaysIso, daysBetween, isIsoDate } from "@/lib/dates";
+import { addDaysIso, daysBetween, isIsoDate, isoWeekday } from "@/lib/dates";
 import { formatRule, ruleFor, WEEKDAYS } from "@/lib/recurrence";
 import {
   MAX_FOLLOWUPS,
@@ -18,6 +18,7 @@ import {
   MIN_ESTIMATE,
   MIN_OPTIONS,
   MIN_PHASES,
+  DRAFT_TITLE_MAX,
   PLAN_WINDOW_DAYS,
   PRIORITY_WORDS,
   TITLE_MAX,
@@ -27,6 +28,7 @@ import {
   type ModelPlan,
   type ModelPlanTask,
   type ModelQuestions,
+  type ModelQuestionsWithTitle,
   type PlanPhase,
   type PlanQuestion,
   type PlanResource,
@@ -229,7 +231,24 @@ export type TaskWindow = {
   maxPerPhase: number;
   /** Prefix for the card keys ("t" for a plan, "m" for more tasks). */
   keyPrefix: string;
+  /** "Weekdays only" (spec §4): one-off tasks are moved off Saturday and Sunday. */
+  weekdaysOnly?: boolean;
+  /** How the window's first day is said in a check note: "today" (the default) or another. */
+  firstDayWords?: string;
 };
+
+/**
+ * A date moved off the weekend for "Weekdays only": Saturday and Sunday go to the Monday after,
+ * or to the Friday before when that Monday is past `end`. Kept as it is when neither fits.
+ */
+export function moveOffWeekend(date: string, start: string, end: string): string {
+  const day = isoWeekday(date);
+  if (day < 6) return date;
+  const monday = addDaysIso(date, 8 - day);
+  if (monday <= end) return monday;
+  const friday = addDaysIso(date, 5 - day);
+  return friday >= start ? friday : date;
+}
 
 /** The largest end date any plan may have. */
 export const maxPlanEnd = (today: string) => addDaysIso(today, PLAN_WINDOW_DAYS);
@@ -261,9 +280,13 @@ export function resolveTasks(raw: ModelPlanTask[], window: TaskWindow): DraftTas
     let repeat = task.repeat;
     if (repeat !== "none" && !dueDate) {
       dueDate = today;
-      checks.push("A repeat needs a date, so it starts today.");
+      checks.push(`A repeat needs a date, so it starts ${window.firstDayWords ?? "today"}.`);
     }
     if (repeat !== "none" && !dueDate) repeat = "none";
+    // Weekdays only: a one-off task never lands on a weekend. Repeats follow their own rule.
+    if (window.weekdaysOnly && repeat === "none" && dueDate) {
+      dueDate = moveOffWeekend(dueDate, today, end);
+    }
 
     let repeatUntil: string | null = null;
     if (repeat !== "none" && dueDate) {
@@ -381,21 +404,29 @@ export type ResolveContext = {
   today: string;
   /** The plan's last day (from the basics), already inside the 183-day reach. */
   end: string;
+  /** The plan's first day (from the basics' start date); today when missing or already passed. */
+  start?: string;
+  /** "Weekdays only" from the basics: one-off tasks are kept off weekends. */
+  weekdaysOnly?: boolean;
 };
 
 /** One reply to an editable plan: capped, clamped, phased, with milestones and resources. */
 export function resolvePlan(reply: ModelPlan, context: ResolveContext): DraftPlan {
   const { today } = context;
   const end = context.end > maxPlanEnd(today) ? maxPlanEnd(today) : context.end;
-  const { phases, idMap } = resolvePhases(reply.phases, today, end);
+  const wanted = context.start && context.start > today ? context.start : today;
+  const start = wanted > end ? today : wanted;
+  const { phases, idMap } = resolvePhases(reply.phases, start, end);
   const tasks = resolveTasks(reply.tasks, {
-    today,
+    today: start,
     end,
     phases,
     idMap,
     maxTotal: MAX_TASKS,
     maxPerPhase: MAX_TASKS_PER_PHASE,
     keyPrefix: "t",
+    weekdaysOnly: context.weekdaysOnly,
+    firstDayWords: start === today ? "today" : "on the plan's first day",
   });
   settleMilestones(tasks, true);
 
@@ -405,7 +436,7 @@ export function resolvePlan(reply: ModelPlan, context: ResolveContext): DraftPla
     title,
     listName,
     summary: clean(reply.summary, MAX_SUMMARY),
-    startDate: today,
+    startDate: start,
     endDate: end,
     phases,
     tasks,
@@ -436,6 +467,23 @@ export function resolveMoreTasks(
   });
   settleMilestones(tasks, false);
   return tasks;
+}
+
+/**
+ * The short title the questions step gives a draft (spec §3): one line, at most 60 characters,
+ * cut at a word, without a trailing full stop. Null when there is none, so the caller keeps the
+ * title made from the goal.
+ */
+export function resolveDraftTitle(reply: Pick<ModelQuestionsWithTitle, "title">): string | null {
+  const raw = clean(reply.title ?? "", 200)
+    .replace(/[.!?,;:]+$/, "")
+    .trim();
+  if (!raw) return null;
+  if (raw.length <= DRAFT_TITLE_MAX) return raw.charAt(0).toUpperCase() + raw.slice(1);
+  const cut = raw.slice(0, DRAFT_TITLE_MAX + 1);
+  const space = cut.lastIndexOf(" ");
+  const short = (space > 10 ? cut.slice(0, space) : cut.slice(0, DRAFT_TITLE_MAX)).trim();
+  return short.charAt(0).toUpperCase() + short.slice(1);
 }
 
 /** A short plan title from the goal's first words ("I want to start freelancing" becomes a title). */
