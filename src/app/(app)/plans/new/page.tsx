@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GOAL_MAX } from "@/modules/planner/schema";
 import { NewPlanFlow } from "@/modules/planner/components/flow/new-plan-flow";
 import { plannerAvailable } from "@/server/planner";
 import { requireUser } from "@/server/session";
@@ -8,7 +9,7 @@ import { voiceAvailable } from "@/server/voice";
 export const metadata: Metadata = { title: "New plan" };
 
 /** Step 1 of a new plan: the goal. The draft is created when Next is pressed. */
-export default async function NewPlanPage() {
+export default async function NewPlanPage({ searchParams }: PageProps<"/plans/new">) {
   const { userId } = await requireUser();
   if (!plannerAvailable()) {
     return (
@@ -30,5 +31,8 @@ export default async function NewPlanPage() {
     );
   }
   const voice = await voiceAvailable(userId);
-  return <NewPlanFlow voice={voice} />;
+  // ?goal= opens the goal step already typed (example chips, the capture sheet, quick add).
+  const { goal } = await searchParams;
+  const initialGoal = (typeof goal === "string" ? goal : "").trim().slice(0, GOAL_MAX);
+  return <NewPlanFlow voice={voice} initialGoal={initialGoal} />;
 }

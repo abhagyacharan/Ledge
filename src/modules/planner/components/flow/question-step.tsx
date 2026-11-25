@@ -15,7 +15,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { cn } from "@/lib/utils";
 import type { PlanAnswer, PlanQuestion } from "../../schema";
 import { FlowFrame, StepHint, StepTitle, flowButton } from "./flow-frame";
-import { stepEyebrow, stepProgress } from "./progress";
+import type { SoFarLine, SoFarTarget } from "./flow-logic";
+import { stageBar, stepProgress } from "./progress";
 import { useGoalVoice } from "./use-goal-voice";
 
 const AUTO_ADVANCE_MS = 300;
@@ -36,6 +37,15 @@ type Props = {
   onClose: () => void;
   /** Start on this question (Back from the next step lands on the last one). */
   startIndex?: number;
+  /** "Your plan so far": the lines for the question shown, and what a tap does. */
+  soFar: {
+    lines: (here: SoFarTarget) => SoFarLine[];
+    /** `from` is the question on screen, so Next can come back to it. */
+    onJump: (to: SoFarTarget, from: SoFarTarget) => void;
+  };
+  /** Arrived by a jump: Next, Skip and Back save this answer and go back to where you were. */
+  returning?: boolean;
+  onReturn?: () => void;
 };
 
 function emptyAnswer(q: PlanQuestion): PlanAnswer {
@@ -70,6 +80,9 @@ export function QuestionStep({
   onBack,
   onClose,
   startIndex = 0,
+  soFar,
+  returning = false,
+  onReturn,
 }: Props) {
   // A follow-up digs into one answer, where more than one thing is often true: pick several.
   const questions = useMemo(
@@ -172,6 +185,18 @@ export function QuestionStep({
     const map = { ...answers, [q.id]: current };
     setAnswers(map);
     setError(null);
+    if (returning) {
+      // Jumped here from "Your plan so far": save this answer and go back to where you were.
+      setBusy(true);
+      const problem = await queueSave(map, false);
+      if (problem) {
+        setError(problem);
+        setBusy(false);
+        return;
+      }
+      onReturn?.();
+      return;
+    }
     if (!last) {
       void queueSave(map, false).then((problem) => problem && setError(problem));
       setIndex(index + 1);
@@ -190,7 +215,8 @@ export function QuestionStep({
   function back() {
     clearTimer();
     setError(null);
-    if (index === 0) onBack();
+    if (returning) onReturn?.();
+    else if (index === 0) onBack();
     else setIndex(index - 1);
   }
 
@@ -209,7 +235,15 @@ export function QuestionStep({
       timer.current = null;
       setAnswers(map);
       setError(null);
-      if (!last) {
+      if (returning) {
+        setBusy(true);
+        void queueSave(map, false).then((problem) => {
+          if (problem) {
+            setError(problem);
+            setBusy(false);
+          } else onReturn?.();
+        });
+      } else if (!last) {
         void queueSave(map, false).then((problem) => problem && setError(problem));
         setIndex((i) => i + 1);
       } else {
@@ -300,6 +334,7 @@ export function QuestionStep({
     round === "main"
       ? ({ name: "questions", index, total } as const)
       : ({ name: "followups", index, total } as const);
+  const here: SoFarTarget = { kind: "question", round, index };
   const ticked = Array.isArray(answer.value) ? answer.value : [];
   const scaleLow = q.scaleLabels?.low || "Low";
   const scaleHigh = q.scaleLabels?.high || "High";
@@ -315,7 +350,19 @@ export function QuestionStep({
   return (
     <FlowFrame
       progress={stepProgress(screen)}
-      eyebrow={stepEyebrow(screen)}
+      stages={stageBar(screen)}
+      soFar={{
+        lines: soFar.lines(here),
+        onJump: (to) => {
+          // Keep what is typed or picked on this question before leaving it.
+          clearTimer();
+          const mine = tidy(answers[q.id] ?? emptyAnswer(q));
+          if (hasValue(mine)) {
+            void queueSave({ ...answers, [q.id]: mine }, false);
+          }
+          soFar.onJump(to, here);
+        },
+      }}
       onClose={onClose}
       closeLabel="Close, your answers are saved"
       busy={busy}
@@ -550,6 +597,11 @@ export function QuestionStep({
       {error ? (
         <p role="alert" className="text-[13px] font-medium text-dash-bad">
           {error}
+        </p>
+      ) : null}
+      {round === "followup" && !returning ? (
+        <p className="mt-auto text-center text-[13px] text-dash-ink-soft">
+          Last questions. Then Ledge makes your plan.
         </p>
       ) : null}
     </FlowFrame>

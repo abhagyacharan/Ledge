@@ -17,7 +17,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { DashButton } from "@/components/dash/dash-button";
-import { FAB_CLASS, FAB_ICON_CLASS, FabVoiceHint } from "@/components/shell/fab";
+import { FAB_CLASS, FAB_ICON_CLASS, FabVoiceHint, noFabOnRoute } from "@/components/shell/fab";
 import { MicButton } from "@/modules/voice/components/mic-button";
 import { useHoldToTalk, useVoiceAvailable } from "@/modules/voice/components/voice-events";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
@@ -100,6 +100,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function QuickAdd() {
   const { lists, inboxId, planner } = useTodos();
   const pathname = usePathname();
+  const noButton = NO_ADD_BUTTON.some((p) => under(pathname, p)) || noFabOnRoute(pathname);
   const [open, setOpen] = useState(false);
   const [prefill, setPrefill] = useState<QuickAddPrefill>({});
   // A new key starts the form fresh each time it is opened.
@@ -142,7 +143,7 @@ export function QuickAdd() {
     <>
       {/* On Expense Tracker pages the round button logs a transaction instead; Settings has
           none. q still adds a task everywhere. */}
-      {NO_ADD_BUTTON.some((p) => under(pathname, p)) ? null : (
+      {noButton ? null : (
         <button
           type="button"
           aria-label={
@@ -162,9 +163,7 @@ export function QuickAdd() {
           <Plus aria-hidden className={cn(FAB_ICON_CLASS, open && "rotate-45")} />
         </button>
       )}
-      {voice &&
-      !NO_ADD_BUTTON.some((p) => under(pathname, p)) &&
-      !PHONE_ONLY_ADD_BUTTON.some((p) => under(pathname, p)) ? (
+      {voice && !noButton && !PHONE_ONLY_ADD_BUTTON.some((p) => under(pathname, p)) ? (
         <FabVoiceHint />
       ) : null}
       {/* The same sheet as Log a transaction (O, 2026-11-12): from the right with a mouse, from

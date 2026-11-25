@@ -5,7 +5,8 @@ import { useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 import { GOAL_MAX } from "../../schema";
 import { FlowFrame, flowButton } from "./flow-frame";
-import { stepEyebrow, stepProgress } from "./progress";
+import { stageBar, stepProgress } from "./progress";
+import type { SoFarData } from "./so-far";
 import { useGoalVoice } from "./use-goal-voice";
 
 const EXAMPLES = ["Run a 5k in 8 weeks", "Cook 10 new dinners", "Learn basic Spanish"];
@@ -13,13 +14,14 @@ const EXAMPLES = ["Run a 5k in 8 weeks", "Cook 10 new dinners", "Learn basic Spa
 const GOAL_NEXT_MIN = 10;
 
 /**
- * Step 1 of 4 (screen 8c): the goal in the person's own words, with examples and a microphone.
+ * The goal step (screens 8c, 10d): the goal in the person's own words, with examples and a microphone.
  * `onSubmit` returns an error message to show, or null when it moved on.
  */
 export function GoalStep({
   initial,
   warnOnChange,
   voice,
+  soFar,
   onSubmit,
   onClose,
 }: {
@@ -27,6 +29,8 @@ export function GoalStep({
   /** True when changing the goal would throw away later answers or a made plan. */
   warnOnChange: boolean;
   voice: boolean;
+  /** "Your plan so far"; empty before the draft has anything in it. */
+  soFar: SoFarData;
   onSubmit: (goal: string) => Promise<string | null>;
   onClose: () => void;
 }) {
@@ -62,20 +66,32 @@ export function GoalStep({
   return (
     <FlowFrame
       progress={stepProgress(screen)}
-      eyebrow={stepEyebrow(screen)}
+      stages={stageBar(screen)}
+      soFar={soFar}
       onClose={onClose}
       busy={busy}
       footer={
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={next}
-          className={cn(flowButton(), "flex-1")}
-        >
-          {busy ? <Loader2 aria-hidden className="size-[18px] animate-spin" /> : null}
-          Next
-          {busy ? null : <ArrowRight aria-hidden className="size-[18px]" />}
-        </button>
+        <div className="flex w-full flex-col gap-2.5">
+          <p className="text-center text-[13px] text-dash-ink-soft">
+            Next: 2 basics and about 5 questions. Takes 2 minutes.
+          </p>
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={next}
+            className={cn(flowButton(), "w-full")}
+          >
+            {busy ? <Loader2 aria-hidden className="size-[18px] animate-spin" /> : null}
+            Next
+            {busy ? null : <ArrowRight aria-hidden className="size-[18px]" />}
+            <kbd
+              aria-hidden
+              className="ml-1 hidden rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[11px] font-medium md:inline"
+            >
+              Enter
+            </kbd>
+          </button>
+        </div>
       }
     >
       <label htmlFor="plan-goal" className="mt-3 font-mono text-xs font-medium text-dash-ink-soft">
@@ -89,7 +105,8 @@ export function GoalStep({
         placeholder="What do you want to do?"
         onChange={(e) => setGoal(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          // Enter goes on (Shift+Enter makes a new line, and a composing word is left alone).
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             void next();
           }
