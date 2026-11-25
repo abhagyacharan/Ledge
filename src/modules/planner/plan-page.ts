@@ -58,13 +58,37 @@ export function phaseEndsWith(tasks: PhaseTask[], milestoneIds: string[]): strin
 export type PhaseState = "done" | "current" | "later";
 
 export function phaseState(
-  phase: { id: string },
+  phase: { id: string; endDate?: string },
   tasks: Pick<StatusTask, "status" | "parentId">[],
   currentId: string | null,
+  today?: string,
 ): PhaseState {
   const top = tasks.filter((t) => t.parentId === null);
   if (top.length > 0 && top.every((t) => t.status === "done")) return "done";
-  return phase.id === currentId ? "current" : "later";
+  if (phase.id === currentId) return "current";
+  // A phase whose dates are past but still has open tasks is where a behind plan is late: it reads
+  // as "now" (open, with its count), never like a future phase.
+  const late =
+    today !== undefined &&
+    phase.endDate !== undefined &&
+    phase.endDate < today &&
+    top.some((t) => t.status === "open");
+  return late ? "current" : "later";
+}
+
+/** The overdue task ids as one string, for remembering what "Not now" was pressed over. */
+export function overdueSignature(ids: string[]): string {
+  return [...ids].sort().join(",");
+}
+
+/**
+ * Whether "Not now" still hides the behind banner: only while every task that is overdue now was
+ * overdue when it was pressed. A different task becoming overdue brings the banner back.
+ */
+export function bannerStaysHidden(stored: string | null, currentIds: string[]): boolean {
+  if (stored === null) return false;
+  const seen = new Set(stored.split(",").filter(Boolean));
+  return currentIds.every((id) => seen.has(id));
 }
 
 /** A next phase with this many tasks or fewer is "short" (the suggestion's rule). */

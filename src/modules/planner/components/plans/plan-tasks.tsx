@@ -4,6 +4,8 @@ import { ChevronDown, Eye, EyeOff, Milestone } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
+import { InlineAdd } from "@/modules/todos/components/inline-add";
+import { ManualBoard } from "@/modules/todos/components/manual-board";
 import { TaskRow } from "@/modules/todos/components/task-row";
 import type { DateContext } from "@/modules/todos/components/types";
 import type { TaskRow as TaskRowData } from "@/server/data/tasks";
@@ -44,6 +46,8 @@ export function PlanTasks({
   folding,
   mode = "phase",
   showDone = false,
+  listId,
+  listName,
 }: {
   phases: PhaseInfo[];
   /** The plan's tasks with their subtasks, as `getPlanTasks` returns them. */
@@ -55,16 +59,38 @@ export function PlanTasks({
   mode?: ListGroup;
   /** Show every ticked task (the View menu's "Show done tasks"). */
   showDone?: boolean;
+  /**
+   * Set on the plan's own list: an inline add at the bottom (the new task belongs to the list), and
+   * "Manual order" is the list's drag board.
+   */
+  listId?: string;
+  listName?: string;
 }) {
   const milestones = new Set(milestoneIds);
   const subtasksOf = (id: string) => tasks.filter((t) => t.parentId === id);
 
+  const inlineAdd = listId ? (
+    <div className="mt-1 border-t border-dash-edge">
+      <InlineAdd listId={listId} label={`Add to ${listName ?? "this list"}`} />
+    </div>
+  ) : null;
+
   if (mode !== "phase") {
     const top = tasks.filter((t) => t.parentId === null);
+    // The drag board remounts with fresh state whenever the saved order changes.
+    const boardKey = top.map((t) => `${t.id}:${t.position}:${t.status}`).join(",");
     return (
       <section aria-label="Tasks" className={cn(card, "px-4 py-2 md:px-5")}>
         {top.length === 0 ? (
           <p className="py-3 text-[13px] text-dash-ink-soft">Nothing to show with these choices.</p>
+        ) : mode === "manual" && listId ? (
+          <ManualBoard
+            key={boardKey}
+            listId={listId}
+            tasks={top}
+            subtasksOf={subtasksOf}
+            ctx={ctx}
+          />
         ) : (
           <ul>
             <AnimatePresence initial={false}>
@@ -86,6 +112,7 @@ export function PlanTasks({
             </AnimatePresence>
           </ul>
         )}
+        {inlineAdd}
       </section>
     );
   }
@@ -106,6 +133,11 @@ export function PlanTasks({
           showDone={showDone}
         />
       ))}
+      {listId ? (
+        <section aria-label="Add a task" className={cn(card, "px-4 py-1 md:px-5")}>
+          <InlineAdd listId={listId} label={`Add to ${listName ?? "this list"}`} />
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -128,7 +160,8 @@ function PhaseCard({
   showDone: boolean;
 }) {
   const state: PhaseState = info?.state ?? "later";
-  const [open, setOpen] = useState(folding && state === "current");
+  // The "Other" group (tasks added by hand, no phase) has no dates to fold behind: it starts open.
+  const [open, setOpen] = useState(folding && (state === "current" || info === null));
   const [showDone, setShowDone] = useState(false);
   const panelId = useId();
   const { shown, hiddenDone } = visibleTasks(group.tasks, {
@@ -144,7 +177,7 @@ function PhaseCard({
   const count = `${group.done} of ${group.total}`;
 
   let aside: string;
-  if (!folding || state === "done") aside = state === "done" ? `done ${count}` : count;
+  if (!folding || state === "done" || !info) aside = state === "done" ? `done ${count}` : count;
   else if (state === "current") aside = `Now ${count}`;
   else {
     aside = [

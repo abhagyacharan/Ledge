@@ -4,14 +4,13 @@ import { useCallback, useSyncExternalStore } from "react";
 
 const EVENT = "ledge:dismissed";
 /** Fallback when storage is blocked: the choice then lasts until the page is reloaded. */
-const memory = new Map<string, number>();
+const memory = new Map<string, string>();
 
-/** Reads a small remembered number from this browser; null when none. */
-function read(key: string): number | null {
+/** Reads a small remembered string from this browser; null when none. */
+function read(key: string): string | null {
   try {
     const raw = window.localStorage.getItem(key);
-    const n = raw === null ? null : Number(raw);
-    if (n !== null && Number.isFinite(n)) return n;
+    if (raw !== null) return raw;
   } catch {
     // Blocked: fall back to memory.
   }
@@ -19,13 +18,12 @@ function read(key: string): number | null {
 }
 
 /**
- * A "Not now" that is remembered per plan in this browser (the behind banner and the Add more
- * suggestion). `dismissedAt` is the number stored with it (for example the overdue count then);
- * the caller shows the thing again once the situation grew past it.
+ * A "Not now" that is remembered per key in this browser, as text (the behind banner stores the
+ * overdue task ids it was pressed over). `dismissed` is null until pressed.
  */
-export function useDismissed(key: string): {
-  dismissedAt: number | null;
-  dismiss: (at: number) => void;
+export function useDismissedText(key: string): {
+  dismissed: string | null;
+  dismiss: (value: string) => void;
 } {
   const subscribe = useCallback((onChange: () => void) => {
     window.addEventListener(EVENT, onChange);
@@ -35,16 +33,16 @@ export function useDismissed(key: string): {
       window.removeEventListener("storage", onChange);
     };
   }, []);
-  const dismissedAt = useSyncExternalStore(
+  const dismissed = useSyncExternalStore(
     subscribe,
     () => read(key),
     () => null,
   );
   const dismiss = useCallback(
-    (at: number) => {
-      memory.set(key, at);
+    (value: string) => {
+      memory.set(key, value);
       try {
-        window.localStorage.setItem(key, String(at));
+        window.localStorage.setItem(key, value);
       } catch {
         // Not remembered across visits.
       }
@@ -52,5 +50,20 @@ export function useDismissed(key: string): {
     },
     [key],
   );
-  return { dismissedAt, dismiss };
+  return { dismissed, dismiss };
+}
+
+/**
+ * The same, for a number (the Add more suggestion). `dismissedAt` is the number stored with it;
+ * the caller shows the thing again once the situation grew past it.
+ */
+export function useDismissed(key: string): {
+  dismissedAt: number | null;
+  dismiss: (at: number) => void;
+} {
+  const { dismissed, dismiss } = useDismissedText(key);
+  const n = dismissed === null ? null : Number(dismissed);
+  const dismissedAt = n !== null && Number.isFinite(n) ? n : null;
+  const dismissNumber = useCallback((at: number) => dismiss(String(at)), [dismiss]);
+  return { dismissedAt, dismiss: dismissNumber };
 }

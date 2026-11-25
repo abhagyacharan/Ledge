@@ -468,7 +468,7 @@ export function TaskRow({
           // Its own tap target (10p): opens the plan, while the rest of the row opens the task.
           <Link
             href={`/plans/${task.planId}`}
-            className="-mt-2.5 -mb-1 inline-flex min-h-11 w-fit max-w-full items-center gap-1 rounded-lg pr-2 text-xs text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="-mb-1 inline-flex min-h-11 w-fit max-w-full items-center gap-1 rounded-lg pr-2 text-xs text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <Target aria-hidden className="size-3.5 shrink-0" />
             <span className="sr-only">Plan: </span>

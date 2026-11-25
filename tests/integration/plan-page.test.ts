@@ -115,6 +115,21 @@ describe("a plan's own list is the plan page", () => {
   });
 });
 
+describe("a plan that is no longer active", () => {
+  it("leaves a normal list when archived or finished, and comes back when active again", async () => {
+    const { planId, draft } = await makeDraft();
+    const receipt = data(
+      await actions.addPlanAction({ planId, draft, list: { kind: "new", name: "Freelancing" } }),
+    );
+    data(await actions.setPlanStatusAction({ planId, status: "archived" }));
+    expect(await getPlanForList(a.id, receipt.listId)).toBeNull();
+    data(await actions.setPlanStatusAction({ planId, status: "active" }));
+    expect(await getPlanForList(a.id, receipt.listId)).not.toBeNull();
+    data(await actions.setPlanStatusAction({ planId, status: "done" }));
+    expect(await getPlanForList(a.id, receipt.listId)).toBeNull();
+  });
+});
+
 describe("a finished plan's reads", () => {
   it("counts the tasks that were deleted since, for the plan's owner only", async () => {
     const { planId, draft } = await makeDraft();

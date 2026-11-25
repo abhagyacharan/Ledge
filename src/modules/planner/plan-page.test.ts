@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   applyListView,
+  bannerStaysHidden,
   bannerWords,
   finishLine,
   inDaysWords,
   listViewParams,
   nextStepsSuggestion,
+  overdueSignature,
   parseListView,
   phaseEndsWith,
   phaseState,
@@ -117,6 +119,24 @@ describe("phases", () => {
     expect(phaseState({ id: "p3" }, [task({})], "p2")).toBe("later");
     // An empty phase is not "done".
     expect(phaseState({ id: "p3" }, [], "p2")).toBe("later");
+  });
+
+  it("reads a past phase that still has open tasks like the current one", () => {
+    const past = { id: "p1", endDate: "2026-12-01" };
+    expect(phaseState(past, [task({})], "p2", "2026-12-05")).toBe("current");
+    // Not past yet, or nothing open: unchanged.
+    expect(phaseState(past, [task({})], "p2", "2026-12-01")).toBe("later");
+    expect(phaseState(past, [task({ status: "done" })], "p2", "2026-12-05")).toBe("done");
+  });
+});
+
+describe("the behind banner's Not now", () => {
+  it("stays hidden for the same overdue tasks and returns for a new one", () => {
+    expect(bannerStaysHidden(null, ["a"])).toBe(false);
+    const stored = overdueSignature(["b", "a"]);
+    expect(bannerStaysHidden(stored, ["a", "b"])).toBe(true);
+    expect(bannerStaysHidden(stored, ["a"])).toBe(true);
+    expect(bannerStaysHidden(stored, ["a", "c"])).toBe(false);
   });
 });
 

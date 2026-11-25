@@ -11,7 +11,7 @@ import { getPlan, type PlanRecord } from "./plans";
 
 /**
  * The plan that made this list: the page of a plan's own list is the plan page (10r). Only a plan
- * that created the list (`list_created`), is not in Trash and is not a draft counts; a plan whose
+ * that created the list (`list_created`), is not in Trash and is still active counts; a plan whose
  * tasks went into an existing list leaves that list a normal one.
  */
 export async function getPlanForList(userId: string, listId: string): Promise<PlanRecord | null> {
@@ -29,7 +29,8 @@ export async function getPlanForList(userId: string, listId: string): Promise<Pl
     .limit(1);
   if (!row) return null;
   const plan = await getPlan(userId, row.id);
-  return plan && plan.status !== "draft" ? plan : null;
+  // A finished or archived plan leaves a normal list behind (its tasks stay in your lists).
+  return plan && plan.status === "active" ? plan : null;
 }
 
 /**

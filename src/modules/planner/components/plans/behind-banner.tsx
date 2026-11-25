@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils";
 import { run } from "@/modules/todos/components/run-action";
 import type { DateContext } from "@/modules/todos/components/types";
 import { reschedulePlanAction } from "../../actions";
-import { bannerWords } from "../../plan-page";
+import { bannerStaysHidden, bannerWords, overdueSignature } from "../../plan-page";
 import type { StatusTask } from "../../plan-status";
 import { RescheduleSheet, type MenuPlan, type OpenTask } from "./plan-menu";
-import { useDismissed } from "./use-dismissed";
+import { useDismissedText } from "./use-dismissed";
 
 /**
  * The behind banner (docs/plans redesign 10l, 10m): only for a plan that is behind. A plain
@@ -23,7 +23,7 @@ import { useDismissed } from "./use-dismissed";
  */
 export function BehindBanner({
   plan,
-  overdue,
+  overdueIds,
   days,
   previewLine,
   moveCount,
@@ -34,7 +34,7 @@ export function BehindBanner({
   className,
 }: {
   plan: MenuPlan;
-  overdue: number;
+  overdueIds: string[];
   days: number;
   previewLine: string;
   moveCount: number;
@@ -45,12 +45,12 @@ export function BehindBanner({
   className?: string;
 }) {
   const router = useRouter();
-  const { dismissedAt, dismiss } = useDismissed(`ledge:plan-banner:${plan.id}`);
+  const { dismissed, dismiss } = useDismissedText(`ledge:plan-banner:${plan.id}`);
   const [other, setOther] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  // Hidden until the overdue count grows past what it was when "Not now" was pressed.
-  if (dismissedAt !== null && overdue <= dismissedAt) return null;
+  // Hidden until a task that was not overdue when "Not now" was pressed becomes overdue.
+  if (bannerStaysHidden(dismissed, overdueIds)) return null;
 
   function move() {
     startTransition(async () => {
@@ -70,7 +70,7 @@ export function BehindBanner({
     >
       <p className="flex items-start gap-2 text-[14px] leading-snug font-semibold">
         <ClockAlert aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={2.25} />
-        {bannerWords(overdue, days)}
+        {bannerWords(overdueIds.length, days)}
       </p>
       <p className="mt-1 pl-6 text-[13px] leading-relaxed text-dash-ink-soft">{previewLine}</p>
       <div className="mt-3 flex flex-wrap gap-2 pl-6">
@@ -84,7 +84,7 @@ export function BehindBanner({
         </button>
         <button
           type="button"
-          onClick={() => dismiss(overdue)}
+          onClick={() => dismiss(overdueSignature(overdueIds))}
           className={cn(dashButton({ variant: "ghost" }), "h-11 px-4 text-[13px] md:h-10")}
         >
           Not now

@@ -92,6 +92,15 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** The words typed, without the #list and p1 to p3 marks (dates stay: "in 3 months" is part of a goal). */
+function withoutQuickAddSyntax(text: string): string {
+  return text
+    .replace(/(^|\s)#\S+/g, " ")
+    .replace(/(^|\s)p[1-3](?=\s|$)/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
  * Quick add (CLAUDE.md §6.2): a button that is always reachable, and the `q` key.
  * Enter adds the task and the field stays open for the next one. The form has every field a task
@@ -233,7 +242,7 @@ function QuickAddForm({
   const [lastAdded, setLastAdded] = useState<{ id: string; message: string } | null>(null);
   // Texts the "Make this a plan?" hint was dismissed or ignored for, in this sheet session.
   const [hintGone, setHintGone] = useState<ReadonlySet<string>>(new Set());
-  const goalText = title.trim();
+  const goalText = withoutQuickAddSyntax(title);
   const showPlanHint = planner && looksLikeGoal(goalText) && !hintGone.has(goalText);
 
   // A #list in the text wins over the menu; removing its chip gives the menu back.

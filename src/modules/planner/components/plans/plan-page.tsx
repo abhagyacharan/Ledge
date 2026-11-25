@@ -3,11 +3,13 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { daysBetween, formatDate, formatRowDay, todayIn } from "@/lib/dates";
 import { loadDateContext } from "@/modules/todos/date-context";
+import { ListMenu } from "@/modules/todos/components/list-header";
 import { TaskDrawerHost } from "@/modules/todos/components/task-drawer-host";
 import { getPlanAiUsage } from "@/server/data/ai-usage";
 import { countCutTasks, getDoneRounds } from "@/server/data/plan-page";
 import { getPlanTasks, type PlanRecord } from "@/server/data/plans";
 import { getUserSettings } from "@/server/data/settings";
+import type { List } from "@/server/db/schema";
 import { getListTasks, type TaskRow } from "@/server/data/tasks";
 import { plannerAvailable } from "@/server/planner";
 import { parseEstimateLine } from "../../estimate";
@@ -25,6 +27,7 @@ import {
 import {
   doneRoundDates,
   healthWords,
+  overdueTasks,
   overWords,
   practiceStreak,
   previewReschedule,
@@ -80,12 +83,15 @@ export async function PlanPageView({
   taskParam,
   variant,
   view,
+  list,
 }: {
   userId: string;
   plan: PlanRecord;
   taskParam: string | undefined;
   variant: "plans" | "list";
   view: ListView;
+  /** The plan's own list (variant "list"): gives the page the list's menu and inline add. */
+  list?: List;
 }) {
   const [{ ctx }, settings, planTasks, usage] = await Promise.all([
     loadDateContext(userId),
@@ -174,7 +180,7 @@ export async function PlanPageView({
         plan.startDate && plan.endDate ? phasePrefix(p, plan.startDate, plan.endDate) : "Phase",
       name: p.name,
       range: shortRange(p.startDate, p.endDate, ctx.locale),
-      state: phaseState(p, mine, currentId),
+      state: phaseState(p, mine, currentId, today),
       endsWith: phaseEndsWith(mine, plan.milestoneTaskIds),
     };
   });
@@ -351,13 +357,21 @@ export async function PlanPageView({
             </div>
             {health ? <span className="sr-only">{healthWords(health)}</span> : null}
           </div>
-          <PlanMenu
-            plan={menuPlan}
-            openTasks={openTasks}
-            tasks={tasks}
-            milestoneTaskIds={plan.milestoneTaskIds}
-            ctx={ctx}
-          />
+          <div className="flex shrink-0 items-center gap-2">
+            {variant === "list" && list ? (
+              <ListMenu
+                list={list}
+                taskCount={shownTasks.filter((t) => t.parentId === null).length}
+              />
+            ) : null}
+            <PlanMenu
+              plan={menuPlan}
+              openTasks={openTasks}
+              tasks={tasks}
+              milestoneTaskIds={plan.milestoneTaskIds}
+              ctx={ctx}
+            />
+          </div>
         </div>
         <PlanWhy
           line={whyLine}
@@ -388,7 +402,7 @@ export async function PlanPageView({
           {behind && preview ? (
             <BehindBanner
               plan={menuPlan}
-              overdue={behind.overdue}
+              overdueIds={overdueTasks(tasks, today).map((t) => t.id)}
               days={shiftDays}
               previewLine={previewWords(preview, fmt)}
               moveCount={preview.moved}
@@ -421,6 +435,8 @@ export async function PlanPageView({
             folding={active}
             mode={variant === "list" ? view.group : "phase"}
             showDone={variant === "list" && view.showDone}
+            listId={variant === "list" ? list?.id : undefined}
+            listName={variant === "list" ? list?.name : undefined}
           />
 
           {active ? <AddMoreRow planId={plan.id} available={available} /> : null}

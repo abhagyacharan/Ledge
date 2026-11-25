@@ -32,6 +32,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
         plan={plan}
         taskParam={first(query.task)}
         variant="list"
+        list={list}
         view={parseListView((key) => first(query[key]))}
       />
     );
