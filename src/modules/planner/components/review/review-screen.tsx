@@ -112,10 +112,11 @@ function ReviewInner({
   draft: base,
   basics,
   dates,
-  aiAvailable = true,
+  aiAvailable: aiProp,
 }: ReviewScreenProps) {
   const router = useRouter();
-  const { lists, inboxId } = useTodos();
+  const { lists, inboxId, planner } = useTodos();
+  const aiAvailable = aiProp ?? planner;
   const [view, setView] = useReviewView();
   const desktop = useIsDesktop();
   const isNew = mode === "new";
