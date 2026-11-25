@@ -858,3 +858,17 @@ O asked for task reminders on his phone (2026-11-23) and accepted every proposal
 - A snooze remembers its round and is dropped if the round changed; it also waits for quiet hours.
 - Saving a subscription moves an existing endpoint to the caller. Endpoints are unguessable and a push without the device's own secret cannot be read, so the worst case is a device dropping off its owner's list; accepted. The device list no longer sends endpoints to the page.
 - Built with the build-feature workflow: four packages (data, scheduler, Settings and worker, task UI), an Opus review that found three must-fixes (a snooze swallowing the next round, Custom saving and ringing before the time was typed, the open endpoint), fixed in two follow-up packages.
+
+## 2026-11-26: Plans redesign (second version)
+
+- **What:** Plans rebuilt from O's Claude Design screens 10a to 10v (`docs/plans-redesign-spec.md`), with the build-feature workflow (five packages; wp1 on Opus, wp2 to wp5 on Sonnet in parallel worktrees; an Opus review).
+- **Plans lives inside Tasks:** on desktop it's the first line of the sidebar's Tasks section; on a phone it's in the Tasks Overview and header. The tab bar is unchanged. Why: a plan is worked by ticking its tasks, as Things and Todoist treat goals as projects. Choosing the tab bar (10u) is left for later (O's choice).
+- **A plan's own list is the plan page:** `/lists/[id]` renders the plan page when the plan made that list (`list_created`) and is live. A plan that used an existing list keeps `/plans/[id]` only.
+- **Kept by default:** review drops "reviewed n of m"; Add plan is available at once.
+- **Status in words:** Behind by n (overdue top-level open tasks, a repeat counted once), Ends today, On track; pure maths in `plan-status.ts`.
+- **Basics:** `startDate` and `weekdaysOnly` live in the `basics` jsonb (no column). One-off tasks move off weekends when Weekdays only is on.
+- **Estimates stay in the notes' first line** (no column), read for Up next and the weekly load.
+- **Ask Ledge to change this** (Easier, Harder, Split in two, Shorter): one AI request per tap; only that task, the goal and the basics are sent; usage feature `plan_change` (migration 0020 widens the `ai_usage` CHECK). It works in review and on saved plan tasks (changed in place, with Undo). A repeating task can't be split. O chose both places.
+- **Branch:** built on `feat/reminders` (not yet merged), because both touch task rows, quick add and migration numbers. O chose this. Merge reminders first.
+- **Delete keeps today's behaviour:** deleting with its tasks also trashes done tasks (restore brings them back). Screen 10n said done tasks stay in Completed; that would need a change to `trashPlan` and the list-trash path, so the wording says what really happens.
+- **Timeline names only the next milestone** under the bar; several long names overlapped. The rest are in the description and the milestones list.
