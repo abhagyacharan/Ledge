@@ -1,7 +1,8 @@
 # Earlier verified test runs
 
-Moved from the CLAUDE.md status snapshot on 2026-11-24. Newest first. CLAUDE.md keeps only the latest run;
-when a new run is recorded, move the previous one to the top of this list.
+- 2026-11-24 (Phase 16 task reminders, branch `feat/reminders`): `typecheck` and `lint` clean, Prettier clean on every changed file, all 892 Vitest tests pass (run with `node`). Tried on localhost in the in-app browser with a throwaway account and local VAPID keys: Settings › Notifications at desktop and phone width in dark (the browser refuses notification permission, so its blocked state showed), the dev service worker registered, quick add and drawer reminders incl. Custom with Set, the bell, Done, Snooze and another user's task (404) through the worker's routes. A real notification, Android buttons and an installed iPhone not tried; e2e not written. Older runs: `docs/reference/test-runs.md`.
+  Moved from the CLAUDE.md status snapshot on 2026-11-24. Newest first. CLAUDE.md keeps only the latest run;
+  when a new run is recorded, move the previous one to the top of this list.
 
 - 2026-11-23 (Settings redesign, Google button under the form): `typecheck`, `lint` and `format:check` clean, all 779 Vitest tests pass (run with `node`); checked in the browser with a throwaway account (deleted afterwards): sign-in and sign-up at desktop and phone size, every Settings section on desktop in light, the phone settings home and sections in dark with no tab bar or + and no sideways scroll, photo upload, crop, remove and Undo, rename, change password (wrong current refused), the Google "already used" message, Saved on a switch, delete account (wrong password refused). Real Google (connect, Google photo, Confirm with Google) not tried (no keys); e2e specs updated, not run.
 
