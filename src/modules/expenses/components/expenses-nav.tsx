@@ -3,8 +3,6 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useOptimistic, useRef, useState } from "react";
 import { toast } from "sonner";
-import { PillTabs } from "@/components/dash/pill-tabs";
-import { modules } from "@/config/modules";
 import type { IsoDate } from "@/lib/dates";
 import type { MoneyView } from "@/server/db/schema";
 import { setMoneyViewAction } from "../cycle-actions";
@@ -13,40 +11,6 @@ import { cycleOfDate, type SalaryRule } from "../salary-cycle";
 import { usePending } from "./pending";
 import { PeriodControl } from "./period-control";
 import { SalaryCycleSheet } from "./salary-cycle-sheet";
-
-/** Keeps only the period in the query string (filters belong to one tab). */
-function periodQuery(search: URLSearchParams): string {
-  const keep = new URLSearchParams();
-  for (const key of ["y", "m"]) {
-    const value = search.get(key);
-    if (value) keep.set(key, value);
-  }
-  const text = keep.toString();
-  return text ? `?${text}` : "";
-}
-
-/**
- * The five sections as one pill bar (docs/design/dashboard-design.md §5c), from the module registry. The chosen
- * period travels with you from tab to tab.
- */
-export function ExpensesTabs() {
-  const pathname = usePathname();
-  const search = useSearchParams();
-  const query = periodQuery(new URLSearchParams(search.toString()));
-  const expenses = modules.find((m) => m.id === "expenses");
-  return (
-    <PillTabs
-      label="Expense sections"
-      id="expenses-tab"
-      tabs={(expenses?.nav ?? []).map((item) => ({
-        label: item.label,
-        icon: item.icon,
-        href: `${item.route}${query}`,
-        current: pathname === item.route,
-      }))}
-    />
-  );
-}
 
 /** What the picker needs to count by month or by salary cycle (from `loadMoneyPeriods`). */
 export type MoneyViewData = {

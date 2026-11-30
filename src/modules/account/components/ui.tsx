@@ -1,6 +1,6 @@
 import { Check, ChevronLeft, CircleAlert } from "lucide-react";
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { initials, shownAvatar } from "../avatar";
 
@@ -16,14 +16,6 @@ export const settingsCard =
 /** A row inside a card: 56px at least, a line between rows. */
 export const rowClass =
   "flex min-h-14 w-full items-center gap-3 border-t border-dash-edge px-4 py-2.5 text-left text-[15px] font-medium first:border-t-0";
-
-export function SettingsCard({ children, className, ...props }: ComponentProps<"div">) {
-  return (
-    <div className={cn(settingsCard, className)} {...props}>
-      {children}
-    </div>
-  );
-}
 
 export function GroupLabel({ children, id }: { children: ReactNode; id?: string }) {
   return (

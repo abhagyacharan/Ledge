@@ -1,6 +1,5 @@
 import { addDaysIso, isoWeekday, daysBetween } from "@/lib/dates";
 import { phasePrefix } from "./phase-label";
-import { parseEstimateLine } from "./estimate";
 import type { ReschedulePreview, StatusTask } from "./plan-status";
 import type { PlanPhase } from "./schema";
 
@@ -217,8 +216,4 @@ export function applyListView<T extends ViewTask>(
 export function finishLine(done: number, total: number, cut: number): string {
   return `${done} of ${total} done${cut > 0 ? `, ${cut} cut` : ""}`;
 }
-
-/** The estimate of a task as minutes, or null (the notes' first line). */
-export function taskMinutes(task: Pick<StatusTask, "notes">): number | null {
-  return parseEstimateLine(task.notes).minutes;
-}
+

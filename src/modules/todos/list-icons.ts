@@ -43,22 +43,6 @@ export const LIST_ICONS: { key: string; label: string; icon: LucideIcon }[] = [
   { key: "music", label: "Music", icon: Music },
 ];
 
-/** The emojis the app used to offer, and the line icon each one became (migration 0008). */
-export const EMOJI_TO_ICON: Record<string, string> = {
-  "🏠": "house",
-  "💼": "briefcase",
-  "🌱": "sprout",
-  "🧾": "receipt",
-  "📚": "book-open",
-  "💪": "dumbbell",
-  "✈️": "plane",
-  "🛒": "shopping-cart",
-  "💡": "lightbulb",
-  "🎯": "target",
-  "🎨": "palette",
-  "❤️": "heart",
-};
-
 export function listIcon(key: string | null | undefined): LucideIcon {
   return LIST_ICONS.find((i) => i.key === key)?.icon ?? List;
 }

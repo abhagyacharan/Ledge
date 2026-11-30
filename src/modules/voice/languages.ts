@@ -23,8 +23,6 @@ export type VoiceLanguageCode = (typeof VOICE_LANGUAGES)[number]["code"];
 
 const CODES = VOICE_LANGUAGES.map((l) => l.code) as [VoiceLanguageCode, ...VoiceLanguageCode[]];
 
-export const DEFAULT_VOICE_LANGUAGES: VoiceLanguageCode[] = ["en", "hi"];
-
 /** One to eleven different language codes. */
 export const voiceLanguagesSchema = z
   .array(z.enum(CODES))

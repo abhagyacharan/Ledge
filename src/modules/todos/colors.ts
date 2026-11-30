@@ -10,7 +10,3 @@ export const COLOR_CHOICES = [
   { name: "Pink", value: "#ec4899" },
   { name: "Grey", value: "#64748b" },
 ] as const;
-
-export function colorName(value: string | null): string {
-  return COLOR_CHOICES.find((c) => c.value.toLowerCase() === value?.toLowerCase())?.name ?? "None";
-}

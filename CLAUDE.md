@@ -150,8 +150,8 @@ src/
     data/                   # data functions (lists, tasks, views, settings, finance, journal, trash, sign-in-methods, avatars, devices, reminders): every one takes userId
   components/
     ui/                     # shadcn primitives
-    shell/                  # app sidebar, page header, empty state, theme toggle, sign out, phone tab bar and its filled icons (tab-icons.tsx)
-    dash/                   # dashboard look (docs/design/dashboard-design.md): DashCard, StatTile, DeltaPill, DashButton, Sheet (Base UI Drawer); tokens under .dash in globals.css
+    shell/                  # app sidebar, empty state, theme toggle, sign out, phone tab bar and its filled icons (tab-icons.tsx)
+    dash/                   # dashboard look (docs/design/dashboard-design.md): StatTile, DeltaPill, DashButton, Sheet (Base UI Drawer); tokens under .dash in globals.css
   config/
     app.ts                  # app name, defaults
     modules.ts              # module registry (nav items, routes, icons)

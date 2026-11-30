@@ -25,20 +25,6 @@ function MarkPaths({ transform }: { transform?: string }) {
   );
 }
 
-/** The mark alone: 15 x 18px, 3px strokes. */
-export function LedgeMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="6 4 20 24"
-      fill="currentColor"
-      aria-hidden
-      className={cn("h-[18px] w-[15px] shrink-0", className)}
-    >
-      <MarkPaths />
-    </svg>
-  );
-}
-
 /**
  * The full lockup (mark and wordmark). The mark's L and the word's L are the same height; the gap
  * between them was widened on 2026-11-22 (O: they sat too close). Sizes keep

@@ -30,7 +30,7 @@
   --accent-soft: #fde3d2;
   --frost: rgba(255, 255, 255, 0.72);
   --lift: 0 30px 60px -28px rgba(17, 18, 20, 0.32), 0 0 0 1px rgba(17, 18, 20, 0.03);
-  /* The logo's orange rule (BrandTile, LedgeMark) reads this. */
+  /* The logo's orange rule (BrandTile) reads this. */
   --dash-accent: var(--accent);
 }
 
