@@ -1,6 +1,7 @@
 import { formatAmount, formatPercent } from "@/lib/money";
 import { A4, INK, PdfDocument, fitText, textWidth, type PdfPage, type Rgb } from "@/lib/pdf";
 import { MONTH_NAMES } from "./periods";
+import { formatCycleDay } from "./salary-cycle";
 import type { BreakdownRow, CategoryRow, PeriodTotals, TrendRow } from "./summary";
 
 /**
@@ -11,6 +12,24 @@ import type { BreakdownRow, CategoryRow, PeriodTotals, TrendRow } from "./summar
  */
 
 type Fmt = { currency: string; locale: string };
+
+/**
+ * A salary cycle's name with its dates and the year(s), so no two cycles read alike:
+ * "27 Nov – 29 Dec 2026", or "30 Dec 2026 – 27 Jan 2027" across a new year; `cycleTitle` puts the
+ * name in front: "December cycle (27 Nov – 29 Dec 2026)".
+ */
+export function cycleDates(range: { from: string; to: string }, locale = "en-IN"): string {
+  const sameYear = range.from.slice(0, 4) === range.to.slice(0, 4);
+  return `${formatCycleDay(range.from, locale, !sameYear)} – ${formatCycleDay(range.to, locale, true)}`;
+}
+
+export function cycleTitle(
+  label: string,
+  range: { from: string; to: string },
+  locale = "en-IN",
+): string {
+  return `${label} (${cycleDates(range, locale)})`;
+}
 
 const MARGIN = 48;
 const RIGHT = A4.width - MARGIN;
@@ -206,17 +225,21 @@ export function cashFlowPdf(input: {
   total: PeriodTotals;
   fmt: Fmt;
   madeOn: string;
+  /** Salary cycle view: one row per cycle, named for its month, with the whole span's dates. */
+  cycle?: { dates: string } | null;
 }): Uint8Array {
-  const { year, months, total, fmt, madeOn } = input;
-  const title = "Annual cash flow trend";
+  const { year, months, total, fmt, madeOn, cycle = null } = input;
+  const title = cycle ? "Cash flow by salary cycle" : "Annual cash flow trend";
   const header: Header = {
     title,
-    subtitle: `January to December ${year} - ${currencyNote(fmt)}`,
+    subtitle: cycle
+      ? `January to December cycles ${year} (${cycle.dates}) - ${currencyNote(fmt)}`
+      : `January to December ${year} - ${currencyNote(fmt)}`,
     madeOn,
     footer: `Ledge - ${title} - ${year}`,
   };
   const columns: Column[] = [
-    { label: "MONTH", x: MARGIN + 8, align: "left" },
+    { label: cycle ? "CYCLE" : "MONTH", x: MARGIN + 8, align: "left" },
     { label: "INFLOWS", x: 200, align: "right" },
     { label: "EMIS & LOANS", x: 285, align: "right" },
     { label: "EXPENSES", x: 370, align: "right" },
@@ -228,7 +251,10 @@ export function cashFlowPdf(input: {
   const cells = months.map((row) => {
     const soft = row.income + row.emi + row.expense + row.investment === 0;
     return [
-      { text: MONTH_NAMES[row.month - 1] ?? String(row.month), soft },
+      {
+        text: `${MONTH_NAMES[row.month - 1] ?? String(row.month)}${cycle ? " cycle" : ""}`,
+        soft,
+      },
       { text: money(row.income), soft },
       { text: money(row.emi), soft },
       { text: money(row.expense), soft },
@@ -264,10 +290,12 @@ export function reportFileName(
   report: "expense-breakdown" | "cash-flow",
   year: number,
   month?: number | "all",
+  /** Salary cycle view: "ledge-expense-breakdown-cycle-2026-12.pdf". */
+  cycle = false,
 ): string {
   const suffix =
     month === undefined || month === "all"
       ? `${year}`
       : `${year}-${String(month).padStart(2, "0")}`;
-  return `ledge-${report}-${suffix}.pdf`;
+  return `ledge-${report}-${cycle ? "cycle-" : ""}${suffix}.pdf`;
 }

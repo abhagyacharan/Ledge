@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXPENSE_CATEGORIES } from "./categories";
-import { breakdownPdf, cashFlowPdf, reportFileName } from "./report-pdf";
+import { breakdownPdf, cashFlowPdf, cycleDates, cycleTitle, reportFileName } from "./report-pdf";
 import { annualTrend, expenseBreakdown } from "./summary";
 
 const fmt = { currency: "INR", locale: "en-IN" };
@@ -51,6 +51,64 @@ describe("cashFlowPdf", () => {
     const { months, total } = annualTrend([]);
     const pdf = text(cashFlowPdf({ year: 2031, months, total, fmt, madeOn: "12 Nov 2026" }));
     expect(pdf).toContain("Savings rate: none \\(no inflows this year\\).");
+  });
+});
+
+describe("salary cycle reports", () => {
+  it("names the cycle with its dates and the year", () => {
+    expect(cycleTitle("December cycle", { from: "2026-11-27", to: "2026-12-29" })).toBe(
+      "December cycle (27 Nov – 29 Dec 2026)",
+    );
+    expect(cycleTitle("January cycle", { from: "2026-12-30", to: "2027-01-27" })).toBe(
+      "January cycle (30 Dec 2026 – 27 Jan 2027)",
+    );
+    expect(cycleDates({ from: "2025-12-30", to: "2026-12-28" })).toBe("30 Dec 2025 – 28 Dec 2026");
+  });
+
+  it("puts the cycle and its dates in the breakdown's subtitle", () => {
+    const { rows, total } = expenseBreakdown([]);
+    const pdf = text(
+      breakdownPdf({
+        periodLabel: cycleTitle("December cycle", { from: "2026-11-27", to: "2026-12-29" }),
+        rows,
+        total,
+        fmt,
+        madeOn: "30 Nov 2026",
+      }),
+    );
+    expect(pdf).toContain("(December cycle \\(27 Nov - 29 Dec 2026\\) - amounts in INR) Tj");
+  });
+
+  it("calls the cash flow report 'by salary cycle' with a row per cycle", () => {
+    const { months, total } = annualTrend([]);
+    const pdf = text(
+      cashFlowPdf({
+        year: 2026,
+        months,
+        total,
+        fmt,
+        madeOn: "30 Nov 2026",
+        cycle: { dates: "30 Dec 2025 – 28 Dec 2026" },
+      }),
+    );
+    expect(pdf).toContain("(Cash flow by salary cycle) Tj");
+    expect(pdf).toContain("(December cycle) Tj");
+    expect(pdf).toContain("(CYCLE) Tj");
+    expect(pdf).toContain("January to December cycles 2026 \\(30 Dec 2025 - 28 Dec 2026\\)");
+    expect(pdf).not.toContain("Annual cash flow trend");
+  });
+
+  it("keeps the month-view titles and names the cycle files apart", () => {
+    const { months, total } = annualTrend([]);
+    const pdf = text(cashFlowPdf({ year: 2026, months, total, fmt, madeOn: "x" }));
+    expect(pdf).toContain("(Annual cash flow trend) Tj");
+    expect(pdf).toContain("(MONTH) Tj");
+    expect(reportFileName("cash-flow", 2026, undefined, true)).toBe(
+      "ledge-cash-flow-cycle-2026.pdf",
+    );
+    expect(reportFileName("expense-breakdown", 2026, 12, true)).toBe(
+      "ledge-expense-breakdown-cycle-2026-12.pdf",
+    );
   });
 });
 

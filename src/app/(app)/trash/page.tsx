@@ -6,7 +6,7 @@ import { addDaysIso, daysBetween, formatRowDay, todayIn } from "@/lib/dates";
 import { KIND_LABELS, KIND_ROUTES } from "@/modules/expenses/categories";
 import { CategoryIcon } from "@/modules/expenses/category-icons";
 import { money } from "@/modules/expenses/components/summary-sum";
-import { loadMoneyContext } from "@/modules/expenses/context";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { EmptyTrashButton, TrashList, type TrashItem } from "@/modules/todos/components/trash-list";
 import {
   daysLeftInTrash,
@@ -27,10 +27,11 @@ export default async function TrashPage() {
   await maybePurgeTrash(userId);
   const [{ lists, tasks: trashedTasks, entries, plans: trashedPlans }, ctx] = await Promise.all([
     listTrash(userId),
-    loadMoneyContext(userId),
+    loadMoneyPeriods(userId),
   ]);
   const fmt = { currency: ctx.currency, locale: ctx.locale };
 
+  const entryPeriod = ctx.periodOf;
   const now = new Date();
   const today = todayIn(ctx.timeZone, now);
   const shortDay = (iso: string) => formatRowDay(iso, today, ctx.locale).replace(/^\S+ /, "");
@@ -112,7 +113,7 @@ export default async function TrashPage() {
       ),
       detail: `${kindName(e.kind)} · ${shortDay(e.entryDate)} · ${deleted(e.deletedAt)}`,
       from: `${kindName(e.kind)}, ${shortDay(e.entryDate)} · ${when(e.deletedAt)}`,
-      href: `${KIND_ROUTES[e.kind]}?y=${e.entryDate.slice(0, 4)}&m=${Number(e.entryDate.slice(5, 7))}`,
+      href: `${KIND_ROUTES[e.kind]}?y=${entryPeriod(e.entryDate).year}&m=${entryPeriod(e.entryDate).month}`,
       ...timing(e.deletedAt),
       at: e.deletedAt?.getTime() ?? 0,
     })),

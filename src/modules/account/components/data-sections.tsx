@@ -15,8 +15,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
-import { PeriodControl } from "@/modules/expenses/components/period-control";
+import { PeriodControl, type CycleControl } from "@/modules/expenses/components/period-control";
 import { periodLabel, type Period } from "@/modules/expenses/periods";
+import { cycleLabel } from "@/modules/expenses/salary-cycle";
 import {
   archiveListAction,
   restoreListAction,
@@ -127,7 +128,14 @@ export function TasksSettings({ lists }: { lists: { id: string; name: string; ta
  * Settings › Reports & export (screen 9m): one month pill drives both PDFs (the cash flow covers
  * its year), then the two exports so you can leave at any time.
  */
-export function ExportSettings({ thisMonth }: { thisMonth: Period }) {
+export function ExportSettings({
+  thisMonth,
+  cycle,
+}: {
+  thisMonth: Period;
+  /** Set in salary cycle view: the picker names cycles, as the PDFs count them. */
+  cycle?: Omit<CycleControl, "onViewChange">;
+}) {
   const [period, setPeriod] = useState<Period>(thisMonth);
   const month = period.month === "all" ? thisMonth.month : period.month;
   const rows = [
@@ -138,7 +146,7 @@ export function ExportSettings({ thisMonth }: { thisMonth: Period }) {
       sub: "Spending by category and payment method",
       href: `/api/export/expense-breakdown?y=${period.year}&m=${month}`,
       kind: "PDF",
-      aria: `Expense breakdown PDF for ${periodLabel({ year: period.year, month })}`,
+      aria: `Expense breakdown PDF for ${(cycle ? cycleLabel : periodLabel)({ year: period.year, month })}`,
     },
     {
       group: "money",
@@ -201,7 +209,8 @@ export function ExportSettings({ thisMonth }: { thisMonth: Period }) {
           fallback={thisMonth}
           onChange={setPeriod}
           compact
-          label="Report month"
+          label={cycle ? "Report cycle" : "Report month"}
+          cycle={cycle}
         />
       </div>
       {list("money")}

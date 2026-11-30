@@ -18,6 +18,7 @@ export function Sheet({
   onOpenChange,
   onClosed,
   initialFocus,
+  finalFocus,
   tall = false,
   children,
 }: {
@@ -30,6 +31,8 @@ export function Sheet({
    * screen nothing inside is focused, so the keyboard stays closed until you tap a field.
    */
   initialFocus?: RefObject<HTMLElement | null> | boolean;
+  /** What gets focus when the sheet closes; by default the element that opened it. */
+  finalFocus?: RefObject<HTMLElement | null>;
   /** Phones: always the full sheet height, so content changing inside never resizes it. */
   tall?: boolean;
   children: ReactNode;
@@ -62,6 +65,7 @@ export function Sheet({
             <Drawer.Popup
               ref={popupRef}
               initialFocus={focusOnOpen}
+              finalFocus={finalFocus ? () => finalFocus.current ?? true : undefined}
               className={cn(
                 "dash flex flex-col bg-dash-card text-dash-ink outline-none will-change-transform data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
                 mobile

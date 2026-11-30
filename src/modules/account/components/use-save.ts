@@ -9,7 +9,7 @@ import type { Result } from "@/lib/result";
  * 2 seconds when the server agrees, and on a failure the control goes back to its old value with
  * "Couldn't save. Try again." beside it. Try again puts the new value back and saves once more.
  */
-export function useSave() {
+export function useSave({ refresh = true }: { refresh?: boolean } = {}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -30,7 +30,8 @@ export function useSave() {
       }
       if (saved) {
         setSavedAt(Date.now());
-        router.refresh();
+        // An action that revalidates the layout already re-renders this page in its response.
+        if (refresh) router.refresh();
         return;
       }
       undo();

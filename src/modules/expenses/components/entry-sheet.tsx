@@ -55,8 +55,11 @@ type Props = {
   context: EntryFormContext;
   onDelete?: (entry: FinanceEntry) => void;
   onMarkPaid?: (entry: FinanceEntry) => void;
-  /** A button for the "Added" toast (such as "View" when the entry lands elsewhere), given its date. */
-  addedAction?: (entryDate: string) => { label: string; onClick: () => void } | undefined;
+  /** A button for the "Added" toast (such as "View" when the entry lands elsewhere), given its date and category. */
+  addedAction?: (
+    entryDate: string,
+    category: string,
+  ) => { label: string; onClick: () => void } | undefined;
   /** Changes whenever the form should start over (a new entry, or another entry to edit). */
   formKey: string;
   /** New entries: the type row at the top switches kind, or hands over to quick add (Task). */
@@ -166,7 +169,10 @@ function EntryForm({
   title: string;
   onDelete?: (entry: FinanceEntry) => void;
   onMarkPaid?: (entry: FinanceEntry) => void;
-  addedAction?: (entryDate: string) => { label: string; onClick: () => void } | undefined;
+  addedAction?: (
+    entryDate: string,
+    category: string,
+  ) => { label: string; onClick: () => void } | undefined;
 }) {
   const editing = Boolean(entry);
   const [entryDate, setEntryDate] = useState(entry?.entryDate ?? defaultDate ?? context.today);
@@ -238,7 +244,7 @@ function EntryForm({
             : created > 1
               ? `Added ${created} ${KIND_LABELS.emi.plural}`
               : `Added "${title.trim()}"`,
-          entry || !addedAction ? undefined : { action: addedAction(entryDate) },
+          entry || !addedAction ? undefined : { action: addedAction(entryDate, category) },
         );
         if (!entry && another.current) {
           // Ready for the next one: a clean form of the same type (O, 2026-11-30). Only the
