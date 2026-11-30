@@ -858,3 +858,19 @@ O asked for task reminders on his phone (2026-11-23) and accepted every proposal
 - A snooze remembers its round and is dropped if the round changed; it also waits for quiet hours.
 - Saving a subscription moves an existing endpoint to the caller. Endpoints are unguessable and a push without the device's own secret cannot be read, so the worst case is a device dropping off its owner's list; accepted. The device list no longer sends endpoints to the page.
 - Built with the build-feature workflow: four packages (data, scheduler, Settings and worker, task UI), an Opus review that found three must-fixes (a snooze swallowing the next round, Custom saving and ringing before the time was typed, the open endpoint), fixed in two follow-up packages.
+
+## 2026-11-25: Voice capture understands repeating tasks
+
+O said "take vitamin D3 every day from today" by voice and the task came back without a repeat. Voice v1 had left recurring tasks out on purpose (docs/voice-spec.md, "Not in v1"), so the model had no field for it and the words were dropped. O asked for it to be fixed, which counts as the go-ahead. The model now returns `repeatEvery` (none, day, week, month, year), `repeatInterval`, `repeatDays` (MO to SU) and `repeatUntil` on every `create_task`; `repeatFrom` in `src/modules/voice/resolve.ts` turns them into the stored rule (src/lib/recurrence.ts), always "follows the schedule". "Every day on Wednesday" counts as weekly on Wednesday. A repeat needs a date: when none was said, the model leaves `dueDate` null and Ledge starts it today, or on the first named weekday from today (the model alone put "every Wednesday" said on a Wednesday on the next week's). An end before the start is dropped. The review card shows the same Repeat editor as quick add, and the save passes rule, mode and end to `createTask`, which checks them again.
+
+## 2026-11-30: Phone fixes for the capture sheets and the tab bar
+
+From O's review on his phone:
+
+- **One "Save" label.** The money sheet said "Save EMI or loan payment" (and "Save expense" and so on), which pushed "Save and add another" off a phone screen; quick add said "Save task". Both now say **Save**, beside **Save and add another**.
+- **Save and add another starts clean.** It used to clear only the amount, name and notes, keeping category, date, status, lender, type, platform and Need or Want. Now everything goes back to a fresh form of the same type; only the payment method stays (usually the same card or UPI). A new sheet still opens on the last category used, as before.
+- **The money sheet keeps one height on phones** (`tall` on `Sheet`), so switching Expense, Income, EMI or loan and Investment no longer jumps the sheet up and down; the body scrolls.
+- **The chosen type stays in view.** Switching type builds a fresh form, so the type row reset to the left and hid Investment; the chosen chip is scrolled into view before paint.
+- **Quick add's More and Fewer options** open and close by height (Motion, 240 ms; a fade with reduced motion), so the sheet grows and shrinks smoothly.
+- **The tab bar and + slide away while the page scrolls**, in either direction, and come back once it has been still for 250 ms (`data-scrolling` on `<html>`, set in `mobile-tab-bar.tsx`; the CSS is in `globals.css`; with reduced motion they fade). A soft blur under them keeps them readable over the page.
+- **The locked Journal keeps the tab bar and +** (screen 7b had hidden them, which felt abrupt); the lock screen's height now fits above them.

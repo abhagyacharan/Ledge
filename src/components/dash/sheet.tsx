@@ -18,6 +18,7 @@ export function Sheet({
   onOpenChange,
   onClosed,
   initialFocus,
+  tall = false,
   children,
 }: {
   open: boolean;
@@ -29,6 +30,8 @@ export function Sheet({
    * screen nothing inside is focused, so the keyboard stays closed until you tap a field.
    */
   initialFocus?: RefObject<HTMLElement | null> | boolean;
+  /** Phones: always the full sheet height, so content changing inside never resizes it. */
+  tall?: boolean;
   children: ReactNode;
 }) {
   const mobile = useIsMobile();
@@ -63,7 +66,10 @@ export function Sheet({
                 "dash flex flex-col bg-dash-card text-dash-ink outline-none will-change-transform data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
                 mobile
                   ? // The extra 3rem below the screen edge hides the gap when the sheet is pulled up.
-                    "-mb-12 max-h-[calc(92dvh+3rem)] w-full rounded-t-3xl pb-12 [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-[400ms] ease-sheet data-ending-style:[transform:translateY(calc(100%-3rem+2px))] data-starting-style:[transform:translateY(calc(100%-3rem+2px))]"
+                    cn(
+                      tall && "h-[calc(92dvh+3rem)]",
+                      "-mb-12 max-h-[calc(92dvh+3rem)] w-full rounded-t-3xl pb-12 [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-[400ms] ease-sheet data-ending-style:[transform:translateY(calc(100%-3rem+2px))] data-starting-style:[transform:translateY(calc(100%-3rem+2px))]",
+                    )
                   : "h-full w-[28rem] max-w-[calc(100vw-2rem)] border-l border-dash-edge [transform:translateX(var(--drawer-swipe-movement-x))] transition-transform duration-300 ease-sheet data-ending-style:[transform:translateX(100%)] data-starting-style:[transform:translateX(100%)]",
               )}
             >

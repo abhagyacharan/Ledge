@@ -169,16 +169,6 @@ type Screen =
   | { name: "locked" }
   | { name: "paused"; until: number };
 
-/** On phones the lock screen takes the whole screen: no tab bar or + (screen 7b). */
-function useFullScreenOnPhone() {
-  useEffect(() => {
-    document.documentElement.dataset.pinScreen = "1";
-    return () => {
-      delete document.documentElement.dataset.pinScreen;
-    };
-  }, []);
-}
-
 function Countdown({
   until,
   onDone,
@@ -338,7 +328,6 @@ export function JournalLockScreen({
   locale: string;
 }) {
   const router = useRouter();
-  useFullScreenOnPhone();
   const [screen, setScreen] = useState<Screen>(() =>
     initial === "choose"
       ? { name: "choose", step: 1, length: 4 }
@@ -450,7 +439,7 @@ export function JournalLockScreen({
 
   if (screen.name === "paused") {
     return (
-      <div className="dash mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-md flex-col px-4 pt-4 pb-8 md:min-h-0 md:pt-[10vh]">
+      <div className="dash mx-auto flex min-h-[calc(100dvh-9.5rem-var(--tabbar-gap)-env(safe-area-inset-top,0px))] w-full max-w-md flex-col px-4 pt-0 pb-2 md:min-h-0 md:pt-[10vh]">
         <div className="md:hidden">{header}</div>
         <section className="mt-10 rounded-3xl border border-dash-edge bg-dash-card p-6 md:mt-0">
           <span className="grid size-10 place-items-center rounded-full bg-dash-well">
@@ -490,7 +479,7 @@ export function JournalLockScreen({
     : "Journal is locked";
 
   return (
-    <div className="dash mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-md flex-col px-4 pt-4 pb-8 md:min-h-0 md:max-w-lg md:pt-[12vh]">
+    <div className="dash mx-auto flex min-h-[calc(100dvh-9.5rem-var(--tabbar-gap)-env(safe-area-inset-top,0px))] w-full max-w-md flex-col px-4 pt-0 pb-2 md:min-h-0 md:max-w-lg md:pt-[12vh]">
       <div className="md:hidden">{header}</div>
       <section className="flex flex-1 flex-col items-center text-center md:rounded-3xl md:border md:border-dash-edge md:bg-dash-card md:p-10">
         <span

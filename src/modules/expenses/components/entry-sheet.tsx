@@ -10,7 +10,15 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 import { DashButton } from "@/components/dash/dash-button";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
@@ -109,7 +117,14 @@ export function EntrySheet({
   const editing = Boolean(entry);
   const label = KIND_LABELS[kind].singular;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} initialFocus={editing ? true : amountRef}>
+    // A new entry keeps one tall sheet on phones, so switching type in the row doesn't jump the
+    // sheet up and down (O, 2026-11-30); the body scrolls instead.
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      initialFocus={editing ? true : amountRef}
+      tall={!editing}
+    >
       <EntryForm
         key={formKey}
         kind={kind}
@@ -178,7 +193,6 @@ function EntryForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const label = KIND_LABELS[kind].singular;
   const symbol = context.currency === "INR" ? "₹" : context.currency;
 
   function payload() {
@@ -227,11 +241,22 @@ function EntryForm({
           entry || !addedAction ? undefined : { action: addedAction(entryDate) },
         );
         if (!entry && another.current) {
-          // Ready for the next one: keep the type, category, method and date.
+          // Ready for the next one: a clean form of the same type (O, 2026-11-30). Only the
+          // payment method stays, since it is usually the same card or UPI.
           another.current = false;
           setAmount("");
           setTitle("");
           setNotes("");
+          setShowNotes(false);
+          setCategory("");
+          setEntryDate(defaultDate ?? context.today);
+          setSpendLabel("");
+          setLender("");
+          setEmiType("");
+          setStatus("scheduled");
+          setPaidOn("");
+          setPlatform("");
+          setRepeat("0");
           setErrors({});
           amountRef.current?.focus();
           return;
@@ -242,6 +267,20 @@ function EntryForm({
       }
     });
   }
+
+  // Switching type builds a fresh form, so the row would start scrolled to the left with the
+  // chosen type (say Investment, the last) out of sight. Bring it into view before paint.
+  const typeRow = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = typeRow.current;
+    const chip = row?.querySelector<HTMLElement>("[data-on]");
+    if (!row || !chip) return;
+    const left =
+      chip.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+    if (left < row.scrollLeft || left + chip.offsetWidth > row.scrollLeft + row.clientWidth) {
+      row.scrollLeft = left - (row.clientWidth - chip.offsetWidth) / 2;
+    }
+  }, []);
 
   const showQuickDates = kind !== "emi";
   const yesterday = addDaysIso(context.today, -1);
@@ -259,6 +298,7 @@ function EntryForm({
         <div className="flex flex-col gap-5">
           {onKindChange ? (
             <div
+              ref={typeRow}
               role="radiogroup"
               aria-label="Type"
               className="no-scrollbar -mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
@@ -271,6 +311,7 @@ function EntryForm({
                     type="button"
                     role="radio"
                     aria-checked={on}
+                    data-on={on || undefined}
                     onClick={() => {
                       if (on) return;
                       if (t.value === "task") {
@@ -560,7 +601,7 @@ function EntryForm({
           onClick={() => (another.current = false)}
           className="h-12! font-semibold max-md:flex-1 md:h-10!"
         >
-          {pending ? "Saving…" : editing ? "Save" : `Save ${label}`}
+          {pending ? "Saving…" : "Save"}
         </DashButton>
         {editing ? null : (
           <DashButton
