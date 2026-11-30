@@ -12,6 +12,7 @@ export const AI_FEATURES = [
   "plan_make",
   "plan_more",
   "plan_links",
+  "plan_change",
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
@@ -41,7 +42,7 @@ export const aiUsage = pgTable(
     index("ai_usage_plan_idx").on(t.planId),
     check(
       "ai_usage_feature_check",
-      sql`${t.feature} in ('voice_transcribe', 'voice_understand', 'plan_questions', 'plan_followups', 'plan_make', 'plan_more', 'plan_links')`,
+      sql`${t.feature} in ('voice_transcribe', 'voice_understand', 'plan_questions', 'plan_followups', 'plan_make', 'plan_more', 'plan_links', 'plan_change')`,
     ),
   ],
 );

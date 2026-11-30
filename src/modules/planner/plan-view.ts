@@ -300,6 +300,7 @@ export function parseRupees(text: string): number | null {
 type BasicsLike = {
   length: "1w" | "2w" | "1m" | "3m" | { date: string };
   minutesPerDay: 15 | 30 | 60 | 120 | "weekends";
+  weekdaysOnly?: boolean;
 };
 
 const LENGTH_WORDS = {
@@ -316,13 +317,12 @@ export function lengthWords(basics: BasicsLike, formatDate: (iso: string) => str
     : `Until ${formatDate(basics.length.date)}`;
 }
 
-/** "30 min a day", "1 hour a day", "2+ hours a day", "Weekends only". */
+/** "30 min a day", "1 hour a day", "2+ hours a day", "Weekends only"; ", weekdays" with Weekdays only. */
 export function timeWords(basics: BasicsLike): string {
   const m = basics.minutesPerDay;
   if (m === "weekends") return "Weekends only";
-  if (m === 60) return "1 hour a day";
-  if (m === 120) return "2+ hours a day";
-  return `${m} min a day`;
+  const base = m === 60 ? "1 hour a day" : m === 120 ? "2+ hours a day" : `${m} min a day`;
+  return basics.weekdaysOnly ? `${base}, weekdays` : base;
 }
 
 type AnswerLike = {

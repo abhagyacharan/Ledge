@@ -36,7 +36,7 @@ The work is done in thirteen steps, called phases, always in the same order. A p
 | 12    | Voice capture                 | Built (2026-11-15), not tried with a real Groq key yet | [phase-12-voice.md](phase-12-voice.md)                                 |
 | 13    | Installable app (PWA)         | Built (2026-11-21), not tried on a phone yet           | [phase-13-installable-app.md](phase-13-installable-app.md)             |
 | 14    | Goal planner, more languages  | Built (2026-11-22), other languages not spoken yet     | [phase-14-planner-and-languages.md](phase-14-planner-and-languages.md) |
-| 15    | Plans                         | Built (2026-11-23), phone polish to come               | [phase-15-plans.md](phase-15-plans.md)                                 |
+| 15    | Plans                         | Built (2026-11-23), redesigned 2026-11-26              | [phase-15-plans.md](phase-15-plans.md)                                 |
 | 16    | Task reminders                | Built (2026-11-24), not tried on a phone yet           | [phase-16-reminders.md](phase-16-reminders.md)                         |
 
 ## Other pages
@@ -62,7 +62,7 @@ The work is done in thirteen steps, called phases, always in the same order. A p
 - **Phase 11: Journal (built; its browser tests have not run yet).** See [phase-11-journal.md](phase-11-journal.md). It was added at your request and built before the rest of Phase 10.
 - **Phase 12: Voice capture (built; waiting for your Groq key to be tried for real).** See [phase-12-voice.md](phase-12-voice.md). Hold + and speak to add tasks and money.
 - **Phase 14: Goal planner and voice in more languages (built).** See [phase-14-planner-and-languages.md](phase-14-planner-and-languages.md). Describe a goal and get a plan of tasks to check and add; speak to voice in eleven languages, or a mix.
-- **Phase 15: Plans (built).** See [phase-15-plans.md](phase-15-plans.md). Plans became a module: your plans stay, with their own page, history, resources and the AI cost; the one-page planner from Phase 14 is gone.
+- **Phase 15: Plans (built).** See [phase-15-plans.md](phase-15-plans.md). Plans became a module: your plans stay, with their own page, history, resources and the AI cost; the one-page planner from Phase 14 is gone. Redesigned on 26 November: Plans lives inside Tasks, says how each plan is going in words, and shows what to do today.
 
 ## The rule for keeping this folder up to date
 

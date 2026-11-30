@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan timeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div role="img" aria-label="{{ desc }}" style="width:100%;font-family:var(--ui);color:var(--ink)">
+<sc-if value="{{ full }}">
+<div style="display:flex;gap:3px;margin-bottom:6px;font:500 11px var(--mono);color:var(--soft)"><sc-for list="{{ segs }}" as="s" hint-placeholder-count="3"><span style="flex:{{ s.w }} 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{ s.lcol }};font-weight:{{ s.lfw }}">{{ s.label }}</span></sc-for></div>
+</sc-if>
+<div style="position:relative;height:{{ h }}px">
+<div style="display:flex;gap:3px;height:100%"><sc-for list="{{ segs }}" as="s" hint-placeholder-count="3"><span style="flex:{{ s.w }} 1 0;height:100%;border-radius:4px;background:var(--track);position:relative;overflow:hidden"><span style="position:absolute;left:0;top:0;bottom:0;width:{{ s.fill }}%;background:var(--ink)"></span></span></sc-for></div>
+<span style="position:absolute;left:{{ here }}%;top:{{ tickTop }}px;width:2px;height:{{ tickH }}px;margin-left:-1px;border-radius:1px;background:var(--ink);box-shadow:0 0 0 2px var(--card)"></span>
+<sc-if value="{{ full }}"><sc-for list="{{ ms }}" as="m" hint-placeholder-count="2"><span style="position:absolute;left:{{ m.at }}%;top:-3px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);box-sizing:border-box;border:2px solid var(--ink);background:{{ m.bg }};border-radius:2px"></span></sc-for></sc-if>
+</div>
+<sc-if value="{{ full }}">
+<div style="position:relative;height:34px;margin-top:6px">
+<span style="position:absolute;left:{{ here }}%;transform:translateX({{ hereShift }});white-space:nowrap;font:600 11px var(--mono)">{{ hereLabel }}</span>
+<sc-for list="{{ ms }}" as="m" hint-placeholder-count="2"><span style="position:absolute;top:16px;left:{{ m.at }}%;transform:translateX({{ m.shift }});white-space:nowrap;font:400 11px var(--ui);color:var(--soft);display:inline-flex;align-items:center;gap:4px"><i class="icon-milestone" style="font-size:11px"></i>{{ m.name }} <span style="font-family:var(--mono)">{{ m.date }}</span></span></sc-for>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":358,"height":80},"thin":{"editor":"boolean","default":false,"tsType":"boolean"},"here":{"editor":"range","min":0,"max":100,"step":0.5,"default":37.5,"tsType":"number"},"segs":{"editor":"text","default":"Week 1:25,Week 2:25,Weeks 3–4:50","tsType":"string"},"cur":{"editor":"int","default":1,"tsType":"number"},"ms":{"editor":"text","default":"50:Portfolio live:Sun 6 Dec,100:Land a first paid client:Sun 20 Dec","tsType":"string"},"hereLabel":{"editor":"text","default":"Today · Thu 3 Dec","tsType":"string"},"desc":{"editor":"text","default":"Week 2 of 4, today Thu 3 Dec. Week 1 done. Next milestone: Portfolio live, Sun 6 Dec. Last: Land a first paid client, Sun 20 Dec.","tsType":"string"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, full = !p.thin, here = p.here ?? 37.5, cur = p.cur ?? 1;
+    let start = 0;
+    const segs = String(p.segs || 'Week 1:25,Week 2:25,Weeks 3–4:50').split(',').map((s, i) => {
+      const bits = s.split(':'), w = parseFloat(bits[1]) || 1, a = start; start += w;
+      const fill = i < cur ? 100 : i > cur ? 0 : Math.max(0, Math.min(100, (here - a) / w * 100));
+      return { label: bits[0], w, fill, lcol: i === cur ? 'var(--ink)' : 'var(--soft)', lfw: i === cur ? 600 : 500 };
+    });
+    const sh = (at) => at > 85 ? '-100%' : at < 15 ? '0' : '-50%';
+    const ms = full ? String(p.ms || '').split(',').filter(Boolean).map((s) => { const b = s.split(':'); const at = parseFloat(b[0]); return { at, name: b[1], date: b[2], shift: sh(at), bg: at <= here ? 'var(--ink)' : 'var(--card)' }; }) : [];
+    return { full, segs, ms, here, h: full ? 8 : 4, tickTop: full ? -5 : -4, tickH: full ? 18 : 12, hereLabel: p.hereLabel || 'Today', hereShift: sh(here), desc: p.desc || '' };
+  }
+}
+</script>
+</body>
+</html>

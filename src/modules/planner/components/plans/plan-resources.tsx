@@ -3,7 +3,6 @@
 import {
   BookOpen,
   Check,
-  ChevronDown,
   CirclePlay,
   ExternalLink,
   GraduationCap,
@@ -18,7 +17,6 @@ import {
 } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { dashButton } from "@/components/dash/dash-button";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { run } from "@/modules/todos/components/run-action";
 import { updateResourcesAction } from "../../actions";
@@ -45,36 +43,21 @@ const MAX_RESOURCES = 20;
 const smallButton =
   "inline-flex h-9 items-center gap-1.5 rounded-full bg-dash-well px-3 text-[13px] font-medium text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-edge focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5";
 
-/** "a book, a course and a channel", for the collapsed summary on a wide screen. */
-function summarise(resources: PlanResource[]): string {
-  const words: Record<ResourceKind, string> = {
-    book: "a book",
-    course: "a course",
-    video: "a channel",
-    community: "a community",
-    tool: "a tool",
-    article: "an article",
-  };
-  const kinds = RESOURCE_KINDS.filter((k) => resources.some((r) => r.kind === k));
-  return kinds.map((k) => words[k]).join(", ");
-}
-
 /**
  * The plan's resources (docs/plans designs 8j, 8k): suggestions with no links on purpose. The
  * model never writes a web address, so Search opens a search for the name (YouTube for a channel).
  * You can tick one as used, remove it, or add your own with an optional pasted http(s) link, which
- * is the only link ever shown. With a mouse the card starts folded; on a phone it starts open.
+ * is the only link ever shown. Always shown as a list (docs/plans redesign 10l), no fold.
  */
 export function PlanResources({
   planId,
   resources: saved,
+  className,
 }: {
   planId: string;
   resources: PlanResource[];
+  className?: string;
 }) {
-  const desktop = useMediaQuery("(min-width: 768px)");
-  const [choice, setChoice] = useState<boolean | null>(null);
-  const open = choice ?? !desktop;
   const [resources, setResources] = useState(saved);
   const [seen, setSeen] = useState(saved);
   if (saved !== seen) {
@@ -94,53 +77,37 @@ export function PlanResources({
     });
   }
 
-  const unused = resources.filter((r) => !r.used).length;
+  const used = resources.filter((r) => r.used).length;
 
   return (
     <section
       aria-labelledby={`${panelId}-title`}
       className={cn(
         "flex min-w-0 flex-col rounded-2xl border border-dash-edge bg-dash-card text-dash-ink shadow-(--dash-card-shadow)",
-        !open && "[&>button]:flex-1",
-        open && "md:col-span-2",
+        className,
       )}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setChoice(!open)}
-        className="flex min-h-[76px] w-full items-center gap-3 rounded-2xl px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
+      <div className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 md:px-5">
         <span
           aria-hidden
           className="grid size-10 shrink-0 place-items-center rounded-full bg-dash-well"
         >
           <Library className="size-[18px]" strokeWidth={1.75} />
         </span>
-        <span className="min-w-0 flex-1">
-          <span id={`${panelId}-title`} className="block text-[15px] font-semibold">
+        <div className="min-w-0 flex-1">
+          <h2 id={`${panelId}-title`} className="text-[15px] font-semibold">
             Resources
-          </span>
-          <span className="mt-0.5 block text-[13px] leading-snug text-dash-ink-soft">
+          </h2>
+          <p className="mt-0.5 text-[13px] leading-snug text-dash-ink-soft">
             {resources.length === 0
               ? "Nothing suggested yet. Add your own."
-              : open
-                ? `${resources.length} ${resources.length === 1 ? "suggestion" : "suggested"}${unused < resources.length ? `, ${resources.length - unused} used` : ""}`
-                : `${resources.length} suggested: ${summarise(resources)}`}
-          </span>
-        </span>
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "size-4 shrink-0 text-dash-ink-soft transition-transform duration-200 ease-snap",
-            open && "rotate-180",
-          )}
-        />
-      </button>
+              : `${resources.length} ${resources.length === 1 ? "suggestion" : "suggested"}${used > 0 ? `, ${used} used` : ""}`}
+          </p>
+        </div>
+      </div>
 
-      {open ? (
-        <div id={panelId} className="px-4 pb-3">
+      {
+        <div id={panelId} className="px-4 pb-3 md:px-5">
           <ul>
             {resources.map((r) => {
               const Icon = KIND_ICONS[r.kind];
@@ -238,7 +205,7 @@ export function PlanResources({
             </button>
           ) : null}
         </div>
-      ) : null}
+      }
     </section>
   );
 }

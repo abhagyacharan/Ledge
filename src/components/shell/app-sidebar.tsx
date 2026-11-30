@@ -22,13 +22,10 @@ import { ThemeToggle } from "./theme-toggle";
 export function AppSidebar({
   user,
   journalLocked = false,
-  activePlans = 0,
 }: {
   user: { name: string; email: string; image: string | null };
   /** The Journal row shows a lock icon while the journal is locked (screen 7h). */
   journalLocked?: boolean;
-  /** How many plans are active: shown beside Plans. */
-  activePlans?: number;
 }) {
   const pathname = usePathname();
 
@@ -44,15 +41,17 @@ export function AppSidebar({
         <p className="px-2.5 pt-3 pb-1 font-mono text-[11px] font-medium text-muted-foreground">
           Modules
         </p>
-        {enabledModules().map((m) => (
-          <ModuleSection
-            key={m.id}
-            module={m}
-            pathname={pathname}
-            locked={m.id === "journal" && journalLocked}
-            count={m.id === "plans" ? activePlans : 0}
-          />
-        ))}
+        {/* Plans is registered but lives inside the Tasks section (sidebarLink: false). */}
+        {enabledModules()
+          .filter((m) => m.sidebarLink !== false)
+          .map((m) => (
+            <ModuleSection
+              key={m.id}
+              module={m}
+              pathname={pathname}
+              locked={m.id === "journal" && journalLocked}
+            />
+          ))}
       </SidebarContent>
       <SidebarFooter className="gap-1 px-2.5 pb-4">
         <NavRow
@@ -94,13 +93,10 @@ function ModuleSection({
   module: m,
   pathname,
   locked = false,
-  count = 0,
 }: {
   module: AppModule;
   pathname: string;
   locked?: boolean;
-  /** A count shown at the end of the row (active plans). */
-  count?: number;
 }) {
   const inside = m.owns(pathname);
   // A module with no views of its own (Journal) is one plain link.
@@ -120,11 +116,6 @@ function ModuleSection({
                 <Lock aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="sr-only">(locked)</span>
               </>
-            ) : count > 0 ? (
-              <span className="font-mono text-xs font-medium text-muted-foreground">
-                {count}
-                <span className="sr-only"> active</span>
-              </span>
             ) : null
           }
         />

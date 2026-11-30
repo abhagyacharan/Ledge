@@ -36,17 +36,11 @@ import { ListGlyph } from "../list-icons";
 import { run, undoToast } from "./run-action";
 import type { DateContext } from "./types";
 
-export function ListHeader({
-  list,
-  taskCount,
-  doneCount,
-  ctx,
-}: {
-  list: List;
-  taskCount: number;
-  doneCount: number;
-  ctx: DateContext;
-}) {
+/**
+ * A list's own menu (edit details, move, archive, delete) with its dialogs. Shared by the list
+ * screen and the page of a plan's own list.
+ */
+export function ListMenu({ list, taskCount }: { list: List; taskCount: number }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -84,6 +78,68 @@ export function ListHeader({
     else void trash();
   }
 
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <DashButton
+            variant="secondary"
+            size="icon"
+            className="shrink-0"
+            aria-label={`Options for ${list.name}`}
+          >
+            <MoreHorizontal />
+          </DashButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem onSelect={() => setEditing(true)}>
+            <Pencil /> Edit details
+          </DropdownMenuItem>
+          {list.isInbox ? null : (
+            <>
+              <DropdownMenuItem onSelect={() => void move("up")}>
+                <ArrowUp /> Move up
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void move("down")}>
+                <ArrowDown /> Move down
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void archive()}>
+                <Archive /> Archive
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={askToDelete}>
+                <Trash2 /> Delete
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ListFormDialog open={editing} onOpenChange={setEditing} list={list} />
+      <ConfirmDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title={`Delete "${list.name}" and its ${taskCount} ${taskCount === 1 ? "task" : "tasks"}?`}
+        description="The list and its tasks go to Trash and can be restored for 30 days."
+        confirmLabel="Delete list and tasks"
+        onConfirm={() => void trash()}
+        alternativeLabel="Move tasks to General, then delete"
+        onAlternative={() => void trashKeepingTasks()}
+      />
+    </>
+  );
+}
+
+export function ListHeader({
+  list,
+  taskCount,
+  doneCount,
+  ctx,
+}: {
+  list: List;
+  taskCount: number;
+  doneCount: number;
+  ctx: DateContext;
+}) {
   const share = taskCount === 0 ? 0 : doneCount / taskCount;
   const left = list.targetDate ? daysBetween(ctx.today, list.targetDate) : null;
 
@@ -112,40 +168,7 @@ export function ListHeader({
               <p className="mt-0.5 text-sm text-pretty text-dash-ink-soft">{list.description}</p>
             ) : null}
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <DashButton
-                variant="secondary"
-                size="icon"
-                className="shrink-0"
-                aria-label={`Options for ${list.name}`}
-              >
-                <MoreHorizontal />
-              </DashButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onSelect={() => setEditing(true)}>
-                <Pencil /> Edit details
-              </DropdownMenuItem>
-              {list.isInbox ? null : (
-                <>
-                  <DropdownMenuItem onSelect={() => void move("up")}>
-                    <ArrowUp /> Move up
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void move("down")}>
-                    <ArrowDown /> Move down
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void archive()}>
-                    <Archive /> Archive
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={askToDelete}>
-                    <Trash2 /> Delete
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ListMenu list={list} taskCount={taskCount} />
         </div>
       </header>
 
@@ -178,18 +201,6 @@ export function ListHeader({
           </div>
         </section>
       ) : null}
-
-      <ListFormDialog open={editing} onOpenChange={setEditing} list={list} />
-      <ConfirmDialog
-        open={confirmingDelete}
-        onOpenChange={setConfirmingDelete}
-        title={`Delete "${list.name}" and its ${taskCount} ${taskCount === 1 ? "task" : "tasks"}?`}
-        description="The list and its tasks go to Trash and can be restored for 30 days."
-        confirmLabel="Delete list and tasks"
-        onConfirm={() => void trash()}
-        alternativeLabel="Move tasks to General, then delete"
-        onAlternative={() => void trashKeepingTasks()}
-      />
     </div>
   );
 }

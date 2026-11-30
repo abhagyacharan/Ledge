@@ -229,6 +229,10 @@ describe("what the shell and the cards read", () => {
     const links = await listActivePlanLinks(a.id);
     expect(links).toHaveLength(1);
     expect(links[0].id).toBe(one.planId);
+    // The plan made its own list, and its progress rides along (sidebar ring, Lists menu).
+    expect(links[0].listId).toEqual(expect.any(String));
+    expect(links[0].total).toBeGreaterThan(0);
+    expect(links[0].done).toBe(0);
 
     expect(await listActivePlanLinks(b.id)).toEqual([]);
 
@@ -246,6 +250,16 @@ describe("what the shell and the cards read", () => {
     const total = item.phaseProgress.reduce((n, p) => n + p.total, 0);
     expect(total).toBe(item.progress.total);
     expect(item.phaseProgress.every((p) => p.done === 0)).toBe(true);
+    expect(item.overdue).toBe(0);
+    expect(item.nextTask?.minutes === null || typeof item.nextTask?.minutes === "number").toBe(
+      true,
+    );
+
+    // An open task dated yesterday makes the plan "behind by 1" (the card's pill).
+    const [first] = (await getPlanTasks(a.id, planId)).filter((t) => t.parentId === null);
+    await db.update(tasks).set({ dueDate: "2000-01-01" }).where(eq(tasks.id, first.id));
+    const [late] = await listPlans(a.id, { status: "active" });
+    expect(late.overdue).toBeGreaterThanOrEqual(1);
 
     // Touching a task later than the plan makes the plan "touched" then.
     const future = new Date(Date.now() + 60_000);

@@ -25,20 +25,44 @@ export function stepProgress(screen: FlowScreen): number {
   }
 }
 
-/** The mono label beside the close button. */
-export function stepEyebrow(screen: FlowScreen): string {
-  switch (screen.name) {
-    case "goal":
-      return "Step 1 of 4";
-    case "basics":
-      return "Step 2 of 4";
-    case "questions":
-      return `Question ${screen.index + 1} of ${screen.total}`;
-    case "followups":
-      return `Follow-up ${screen.index + 1} of ${screen.total}`;
-    case "making":
-      return "Making your plan";
-    case "review":
-      return "Review your plan";
-  }
+export type Stage = { label: string; state: "done" | "current" | "todo" };
+
+/** The stage bar while Ledge is thinking up the questions or the follow-ups. */
+export function askingStages(round: "questions" | "followups"): Stage[] {
+  return [
+    { label: "Goal", state: "done" },
+    { label: "Basics", state: "done" },
+    {
+      label: round === "questions" ? "Questions, about 5" : "Last questions",
+      state: "current",
+    },
+    { label: "Your plan", state: "todo" },
+  ];
+}
+
+/** Questions are not known until Ledge has asked them; the stage says "about 5" until then. */
+export const EXPECTED_QUESTIONS = 5;
+
+/**
+ * The stage bar (docs/plans-redesign-spec.md §4) names every stage: Goal, Basics, Questions and
+ * Your plan. It never switches from "Step 1 of 4" to "Question 2 of 5": the Questions stage says
+ * "about 5" at first, then "2 of 5", and follow-ups count as the end of it ("Last questions, 1 of 2").
+ */
+export function stageBar(screen: FlowScreen): Stage[] {
+  const order = { goal: 0, basics: 1, questions: 2, followups: 2, making: 3, review: 3 }[
+    screen.name
+  ];
+  const state = (i: number): Stage["state"] =>
+    i < order ? "done" : i === order ? "current" : "todo";
+  let questions = `Questions, about ${EXPECTED_QUESTIONS}`;
+  if (screen.name === "questions") questions = `Questions ${screen.index + 1} of ${screen.total}`;
+  else if (screen.name === "followups")
+    questions = `Last questions, ${screen.index + 1} of ${screen.total}`;
+  else if (order > 2) questions = "Questions";
+  return [
+    { label: "Goal", state: state(0) },
+    { label: "Basics", state: state(1) },
+    { label: questions, state: state(2) },
+    { label: "Your plan", state: state(3) },
+  ];
 }

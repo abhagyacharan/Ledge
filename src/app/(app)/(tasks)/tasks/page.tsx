@@ -7,6 +7,7 @@ import { addDaysIso, formatRowDay, todayIn } from "@/lib/dates";
 import { NewListButton } from "@/modules/todos/components/new-list-button";
 import {
   ListsProgress,
+  OverviewPlans,
   OverviewTiles,
   WeekGrid,
   WeekStrip,
@@ -20,8 +21,11 @@ import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { loadDateContext } from "@/modules/todos/date-context";
 import { countCompletedOn, groupUpcoming, splitToday, weekDates } from "@/modules/todos/day-views";
 import { loadUpcomingDays } from "@/modules/todos/upcoming.server";
+import { healthFromCounts } from "@/modules/home/health-hint";
 import { emisDueBetween } from "@/server/data/finance";
 import { listLists } from "@/server/data/lists";
+import { listPlans } from "@/server/data/plans";
+import { plannerAvailable } from "@/server/planner";
 import {
   getCompletedTasks,
   getDueBetweenTasks,
@@ -55,16 +59,18 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
   const { userId } = await requireUser();
   const [{ ctx, timeZone }, { task }] = await Promise.all([loadDateContext(userId), searchParams]);
   const week = weekDates(ctx.today, ctx.weekStartsOn);
-  const [due, soon, completed, lists, progress, gridDays, emis, money] = await Promise.all([
-    getDueByTasks(userId, ctx.today),
-    getDueBetweenTasks(userId, addDaysIso(ctx.today, 1), addDaysIso(ctx.today, STRIP_DAYS)),
-    getCompletedTasks(userId, 500),
-    listLists(userId),
-    getListProgress(userId),
-    loadUpcomingDays(userId, ctx, GRID_DAYS),
-    emisDueBetween(userId, addDaysIso(ctx.today, 1), addDaysIso(ctx.today, GRID_DAYS)),
-    loadMoneyPeriods(userId),
-  ]);
+  const [due, soon, completed, lists, progress, gridDays, emis, money, activePlans] =
+    await Promise.all([
+      getDueByTasks(userId, ctx.today),
+      getDueBetweenTasks(userId, addDaysIso(ctx.today, 1), addDaysIso(ctx.today, STRIP_DAYS)),
+      getCompletedTasks(userId, 500),
+      listLists(userId),
+      getListProgress(userId),
+      loadUpcomingDays(userId, ctx, GRID_DAYS),
+      emisDueBetween(userId, addDaysIso(ctx.today, 1), addDaysIso(ctx.today, GRID_DAYS)),
+      loadMoneyPeriods(userId),
+      listPlans(userId, { status: "active" }),
+    ]);
 
   const { overdue, today } = splitToday(due, ctx);
   const upcoming = groupUpcoming(soon, ctx.today, STRIP_DAYS);
@@ -139,6 +145,18 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
           overdueSince={overdueSince}
           nextSeven={nextSeven}
           doneThisWeek={doneThisWeek}
+        />
+
+        <OverviewPlans
+          canPlan={plannerAvailable()}
+          plans={activePlans.map((p) => ({
+            id: p.id,
+            title: p.title,
+            done: p.progress.done,
+            total: p.progress.total,
+            health: healthFromCounts({ overdue: p.overdue, endDate: p.endDate, today: ctx.today }),
+            next: p.nextTask ? { title: p.nextTask.title, minutes: p.nextTask.minutes } : null,
+          }))}
         />
 
         <div className="grid gap-3 md:gap-4 lg:grid-cols-12 lg:items-start">

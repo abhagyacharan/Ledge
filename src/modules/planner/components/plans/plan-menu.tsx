@@ -5,6 +5,7 @@ import {
   CalendarClock,
   Check,
   Ellipsis,
+  Info,
   Minus,
   Pencil,
   Plus,
@@ -45,6 +46,8 @@ import {
   restorePlanAction,
   setPlanStatusAction,
 } from "../../actions";
+import { rescheduleSentences } from "../../plan-page";
+import { previewReschedule, type StatusTask } from "../../plan-status";
 import { makeDateMapper, rescheduleTasks, type Schedule } from "../../reschedule";
 import { PLAN_WINDOW_DAYS, TITLE_MAX } from "../../schema";
 
@@ -56,6 +59,8 @@ export type MenuPlan = {
   /** Top-level tasks, for "Also move its 18 tasks to Trash". */
   taskCount: number;
   doneCount: number;
+  /** "Made Mon 23 Nov · 4 AI requests · 9,800 tokens · about $0.004 (₹0.34)" for About this plan. */
+  aboutLine: string;
 };
 
 export type OpenTask = {
@@ -65,7 +70,7 @@ export type OpenTask = {
   recurrenceUntil: string | null;
 };
 
-type View = null | "menu" | "rename" | "reschedule";
+type View = null | "menu" | "rename" | "reschedule" | "about";
 type Item = {
   key: string;
   label: string;
@@ -86,10 +91,15 @@ const actionRing =
 export function PlanMenu({
   plan,
   openTasks,
+  tasks,
+  milestoneTaskIds,
   ctx,
 }: {
   plan: MenuPlan;
   openTasks: OpenTask[];
+  /** All the plan's tasks, for the reschedule preview in words. */
+  tasks: StatusTask[];
+  milestoneTaskIds: string[];
   ctx: DateContext;
 }) {
   const router = useRouter();
@@ -128,6 +138,12 @@ export function PlanMenu({
           },
         ]
       : []),
+    {
+      key: "about",
+      label: "About this plan",
+      icon: Info,
+      onSelect: () => setView("about"),
+    },
     ...(plan.status === "active"
       ? [
           {
@@ -217,9 +233,13 @@ export function PlanMenu({
           <RescheduleSheet
             plan={plan}
             openTasks={openTasks}
+            tasks={tasks}
+            milestoneTaskIds={milestoneTaskIds}
             ctx={ctx}
             onDone={() => setView(null)}
           />
+        ) : view === "about" ? (
+          <AboutSheet plan={plan} />
         ) : null}
       </Sheet>
 
@@ -338,14 +358,35 @@ function RenameSheet({ plan, onDone }: { plan: MenuPlan; onDone: () => void }) {
   );
 }
 
-function RescheduleSheet({
+function AboutSheet({ plan }: { plan: MenuPlan }) {
+  return (
+    <>
+      <SheetHeader title="About this plan" description={plan.title} />
+      <SheetBody>
+        <p className="rounded-2xl bg-dash-well px-4 py-3.5 font-mono text-[13px] leading-relaxed break-words text-dash-ink">
+          {plan.aboutLine}
+        </p>
+        <p className="mt-3 text-xs leading-relaxed text-dash-ink-soft">
+          Only the questions, the plan and the changes you ask for use the AI. Ticking tasks and
+          moving dates never do.
+        </p>
+      </SheetBody>
+    </>
+  );
+}
+
+export function RescheduleSheet({
   plan,
   openTasks,
+  tasks,
+  milestoneTaskIds,
   ctx,
   onDone,
 }: {
   plan: MenuPlan;
   openTasks: OpenTask[];
+  tasks: StatusTask[];
+  milestoneTaskIds: string[];
   ctx: DateContext;
   onDone: () => void;
 }) {
@@ -359,14 +400,6 @@ function RescheduleSheet({
   const [pending, startTransition] = useTransition();
   const lastDay = addDaysIso(ctx.today, PLAN_WINDOW_DAYS);
 
-  const dated = useMemo(
-    () =>
-      openTasks
-        .filter((t): t is OpenTask & { dueDate: string } => t.dueDate !== null)
-        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    [openTasks],
-  );
-
   const schedule: Schedule = mode === "shift" ? { mode, days } : { mode, endDate };
   const problem =
     mode === "shift"
@@ -377,22 +410,31 @@ function RescheduleSheet({
         ? `Pick a day from tomorrow to ${formatRowDay(lastDay, ctx.today, ctx.locale)}.`
         : null;
 
-  const { first, last, moved } = useMemo(() => {
+  const { sentences, moved } = useMemo(() => {
     const sched: Schedule = mode === "shift" ? { mode, days } : { mode, endDate };
     const map = makeDateMapper(sched, ctx.today, plan.endDate);
     const patches = rescheduleTasks(openTasks, map);
-    const byId = new Map(patches.map((p) => [p.id, p.dueDate]));
-    const a = dated[0];
-    const b = dated[dated.length - 1];
+    const preview = previewReschedule(sched, {
+      today: ctx.today,
+      endDate: plan.endDate,
+      tasks,
+      milestoneTaskIds,
+    });
     return {
       moved: patches.length,
-      first: a ? { title: a.title, from: a.dueDate, to: byId.get(a.id) ?? a.dueDate } : null,
-      last:
-        b && b.id !== a?.id
-          ? { title: b.title, from: b.dueDate, to: byId.get(b.id) ?? b.dueDate }
-          : null,
+      sentences: rescheduleSentences(preview, (iso) => formatRowDay(iso, ctx.today, ctx.locale)),
     };
-  }, [mode, days, endDate, openTasks, dated, ctx.today, plan.endDate]);
+  }, [
+    mode,
+    days,
+    endDate,
+    openTasks,
+    tasks,
+    milestoneTaskIds,
+    ctx.today,
+    ctx.locale,
+    plan.endDate,
+  ]);
 
   const day = (iso: string) => formatRowDay(iso, ctx.today, ctx.locale);
 
@@ -408,18 +450,9 @@ function RescheduleSheet({
   }
 
   const preview = (
-    <ul className="space-y-0.5 text-xs leading-relaxed text-dash-ink-soft" aria-live="polite">
-      {[first, last].map((p) =>
-        p ? (
-          <li key={p.title + p.from}>
-            {p.title}{" "}
-            <span className="font-mono text-dash-ink">
-              {day(p.from)} → {day(p.to)}
-            </span>
-          </li>
-        ) : null,
-      )}
-    </ul>
+    <p className="text-xs leading-relaxed text-dash-ink-soft" aria-live="polite">
+      {sentences.join(" ")}
+    </p>
   );
 
   return (
@@ -640,7 +673,13 @@ function DeletePlanDialog({
               onChange={(e) => setWithTasks(e.target.checked)}
               className="size-5 shrink-0 rounded-md"
             />
-            Also move its {tasksWord} to Trash
+            <span>
+              Also move its {tasksWord} to Trash
+              <span className="mt-0.5 block text-xs font-normal text-dash-ink-soft">
+                Done tasks go too and come back if you restore the plan. Unticked, every task stays
+                in your lists.
+              </span>
+            </span>
           </label>
         ) : null}
         <div className="mt-1 flex flex-col gap-2">

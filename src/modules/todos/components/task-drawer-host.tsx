@@ -1,5 +1,7 @@
 import { listLists } from "@/server/data/lists";
-import { getTaskPlanChip } from "@/server/data/plans";
+import { phasePrefix } from "@/modules/planner/phase-label";
+import { getPlan } from "@/server/data/plans";
+import { plannerAvailable } from "@/server/planner";
 import { getReminderSettings, getTaskReminder } from "@/server/data/reminders";
 import { pushConfigured } from "@/server/push";
 import { defaultChoiceFor, rowToChoice } from "../reminders";
@@ -32,7 +34,26 @@ export async function TaskDrawerHost({
     const { task, subtasks } = raw;
     const parent = task.parentId ? await getTask(userId, task.parentId) : null;
     // A task from a plan names it (and its phase) in a chip that links back to the plan.
-    const plan = await getTaskPlanChip(userId, task);
+    const planRow = task.planId ? await getPlan(userId, task.planId) : null;
+    const phase = planRow?.phases.find((p) => p.id === task.planPhase) ?? null;
+    const plan: TaskDetailData["plan"] =
+      planRow && planRow.status !== "draft"
+        ? {
+            planId: planRow.id,
+            title: planRow.title,
+            phase:
+              phase && planRow.startDate && planRow.endDate
+                ? phasePrefix(phase, planRow.startDate, planRow.endDate)
+                : (phase?.name ?? null),
+            // Only an open top-level task of an active plan can be changed in place.
+            askLedge:
+              planRow.status !== "active" || task.status !== "open" || task.parentId !== null
+                ? "none"
+                : plannerAvailable()
+                  ? "on"
+                  : "off",
+          }
+        : null;
     // The reminder row and the Settings default, when push is set up (else the field is hidden).
     // The default is passed whether or not the task has a time yet; the drawer applies it the
     // moment one is set.

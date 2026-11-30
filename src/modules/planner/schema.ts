@@ -12,6 +12,8 @@ import { addDaysIso, isIsoDate } from "@/lib/dates";
 export const GOAL_MIN = 5;
 export const GOAL_MAX = 1000;
 export const TITLE_MAX = 80;
+/** The short title the questions step gives a draft (spec §3). */
+export const DRAFT_TITLE_MAX = 60;
 export const MIN_QUESTIONS = 3;
 export const MAX_QUESTIONS = 6;
 export const MAX_FOLLOWUPS = 3;
@@ -83,24 +85,80 @@ export const basicsSchema = z.object({
     z.literal(120),
     z.literal("weekends"),
   ]),
+  /**
+   * The plan's first day (docs/plans-redesign-spec.md §4): today up to 60 days ahead, checked by
+   * `startDateAllowed` when saved. Missing on rows saved before it existed: the plan starts today.
+   */
+  startDate: isoDate.optional(),
+  /** "Weekdays only": one-off tasks fall on Monday to Friday. Ignored with "weekends". */
+  weekdaysOnly: z.boolean().optional(),
 });
 export type PlanBasics = z.infer<typeof basicsSchema>;
 
+/** How far ahead a plan may start, in days from today. */
+export const START_WINDOW_DAYS = 60;
+
+/** Minutes a weekend day counts for when the choice is "Weekends only". */
+export const WEEKEND_DAY_MINUTES = 60;
+
+/** Whether a chosen start date is allowed: today up to 60 days ahead. */
+export function startDateAllowed(startDate: string, today: string): boolean {
+  return startDate >= today && startDate <= addDaysIso(today, START_WINDOW_DAYS);
+}
+
+/**
+ * The plan's first day: the chosen start, or today when none was chosen or it has already passed
+ * (a draft left for a few days starts when it is made, never in the past).
+ */
+export function planStartDate(basics: PlanBasics, today: string): string {
+  const start = basics.startDate;
+  return start && start > today ? start : today;
+}
+
+/** Whether "Weekdays only" applies (never together with "Weekends only"). */
+export function isWeekdaysOnly(
+  basics: Pick<PlanBasics, "minutesPerDay" | "weekdaysOnly">,
+): boolean {
+  return basics.weekdaysOnly === true && basics.minutesPerDay !== "weekends";
+}
+
+/** The minutes a plan day holds: the chosen minutes, or an hour for a weekend day. */
+export function minutesPerPlanDay(basics: Pick<PlanBasics, "minutesPerDay">): number {
+  return basics.minutesPerDay === "weekends" ? WEEKEND_DAY_MINUTES : basics.minutesPerDay;
+}
+
+/** How many days of a week the plan uses: 7, 5 (weekdays only) or 2 (weekends only). */
+export function planDaysPerWeek(
+  basics: Pick<PlanBasics, "minutesPerDay" | "weekdaysOnly">,
+): number {
+  if (basics.minutesPerDay === "weekends") return 2;
+  return isWeekdaysOnly(basics) ? 5 : 7;
+}
+
+/** The weekly budget in minutes: minutes a day times the plan's days in a week. */
+export function weeklyBudgetMinutes(
+  basics: Pick<PlanBasics, "minutesPerDay" | "weekdaysOnly">,
+): number {
+  return minutesPerPlanDay(basics) * planDaysPerWeek(basics);
+}
+
 /**
  * The plan's last day for these basics, or null when a custom date is outside the allowed reach
- * (tomorrow up to 183 days from today). A preset of N days runs today through today + N - 1.
+ * (after the first day, up to 183 days from today). A preset of N days runs from the first day
+ * (today, or the chosen start) through N - 1 days later, never past the reach.
  */
 export function planEndDate(basics: PlanBasics, today: string): string | null {
   const max = addDaysIso(today, PLAN_WINDOW_DAYS);
+  const start = planStartDate(basics, today);
   if (typeof basics.length === "string") {
-    const end = addDaysIso(today, LENGTH_DAYS[basics.length] - 1);
+    const end = addDaysIso(start, LENGTH_DAYS[basics.length] - 1);
     return end > max ? max : end;
   }
   const date = basics.length.date;
-  return date > today && date <= max ? date : null;
+  return date > start && date <= max ? date : null;
 }
 
-/** "1 month" etc., for prompts and headings. */
+/** "1 month" etc., for prompts and headings; the time gets ", weekdays" with Weekdays only. */
 export function describeBasics(basics: PlanBasics): { length: string; time: string } {
   const length =
     typeof basics.length === "string"
@@ -112,7 +170,7 @@ export function describeBasics(basics: PlanBasics): { length: string; time: stri
       : basics.minutesPerDay >= 60
         ? `${basics.minutesPerDay / 60} hour${basics.minutesPerDay === 60 ? "" : "s"} a day`
         : `${basics.minutesPerDay} minutes a day`;
-  return { length, time };
+  return { length, time: isWeekdaysOnly(basics) ? `${time}, weekdays` : time };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -130,6 +188,16 @@ export const modelQuestion = z.object({
 
 /** The questions step and the follow-ups step share one reply shape. */
 export const modelQuestions = z.object({ questions: z.array(modelQuestion) });
+
+/**
+ * The questions step also names the draft: a short title of 3 to 6 words (spec §3). Optional and
+ * nullable here so a reply without it still gives the questions; the draft then keeps the title
+ * made from the goal's first words.
+ */
+export const modelQuestionsWithTitle = modelQuestions.extend({
+  title: z.string().nullable().optional(),
+});
+export type ModelQuestionsWithTitle = z.infer<typeof modelQuestionsWithTitle>;
 
 export const modelPlanTask = z.object({
   title: z.string(),

@@ -1,5 +1,8 @@
 import {
   describeBasics,
+  DRAFT_TITLE_MAX,
+  isWeekdaysOnly,
+  planStartDate,
   MAX_FOLLOWUPS,
   MAX_MILESTONES,
   MAX_MORE_TASKS,
@@ -45,13 +48,14 @@ For single and multi, options holds the answers; for scale and text, options is 
 
 export const QUESTIONS_SYSTEM_PROMPT = `You help a person plan a goal in Ledge, their personal task list. Before the plan is made you ask a few quick questions about the goal.
 
-The app has already asked the plan length and the time they can give each day (they are in the message). Never ask about either.
+The app has already asked the plan length, when it starts, the time they can give each day and whether they work on weekdays only (they are in the message). Never ask about any of these.
 
 Ask ${MIN_QUESTIONS} to ${MAX_QUESTIONS} questions that would change the plan and that the goal does not already answer: which kind or area they mean, their current level, what they have already done, what has been hard, what to avoid. Use the kinds well: a scale for skill level, multi for "which of these have you done", single for the kind or area, text for "anything to avoid". Never ask what the goal already tells you.
 
 ${QUESTION_KINDS_HELP}
 
 - ids are q1, q2, q3 and so on. because is null.
+- title: a short name for the plan, 3 to 6 words, under ${DRAFT_TITLE_MAX} characters, sentence case, no emoji ("Start freelancing", "Run a first 5k"). Name the goal itself, not "My plan".
 - Plain words, sentence case, no emoji.`;
 
 export const FOLLOWUPS_SYSTEM_PROMPT = `You help a person plan a goal in Ledge, their personal task list. They have answered a first round of questions. Now decide whether one more round is needed.
@@ -69,7 +73,7 @@ const TASK_RULES = `Each task:
 - You are the planner, so never hand the planning back: no tasks like "Make a checklist", "Create a study plan", "Plan your next roadmap", "Set goals", "Make a schedule", "Research resources" or "Find a course". The plan itself is the roadmap, including its last week. If a checklist or list of topics would help, write it yourself, as that task's subtasks or in its notes.
 - notes: how to do it, then why it matters for the goal, in at most ${MAX_NOTES} characters; or null.
 - phaseId: the id of the phase it belongs to.
-- dueDate: YYYY-MM-DD from today to the plan's last day, spread across the time they have; null only when a task has no natural date.
+- dueDate: YYYY-MM-DD from the plan's first day to its last day, spread across the time they have; null only when a task has no natural date. When they work on weekdays only, one-off tasks fall on Monday to Friday, never on Saturday or Sunday.
 - priority: none, low, medium or high. High only for the few that matter most: never more than one task in four, milestones included. Most tasks are medium or low.
 - estimateMinutes: whole minutes from 5 to 240, fitted to the time they can give each day (a task for a 30-minutes-a-day person should not take 3 hours); or null.
 - milestone: true for a real checkpoint, such as "Send 10 pitches". Milestones are high priority.
@@ -85,7 +89,7 @@ Cover the whole goal, not just its first step. When a goal has a starting point 
 - title: a short name for the plan, under 60 characters, no emoji.
 - listName: a short name for the plan's own list ("Start freelancing"), under 40 characters.
 - summary: one short sentence on how the plan is shaped ("Four weeks: offer and portfolio first, then outreach every weekday").
-- phases: 2 to ${MAX_PHASES}, in order, each with an id (p1, p2, ...), a short name ("Your offer") and startDate and endDate (YYYY-MM-DD). They run one after another with no gaps, the first starting today and the last ending on the plan's last day.
+- phases: 2 to ${MAX_PHASES}, in order, each with an id (p1, p2, ...), a short name ("Your offer") and startDate and endDate (YYYY-MM-DD). They run one after another with no gaps, the first starting on the plan's first day (today unless the message gives another first day) and the last ending on the plan's last day.
 - tasks: at most ${MAX_TASKS} in all and at most ${MAX_TASKS_PER_PHASE} per phase, in the order to do them, with 1 to ${MAX_MILESTONES} milestones in all. Fill the time they have: about 6 to 10 tasks for a week or two, 15 to 20 for a month, 25 to 30 for three months or more. Leave no week without a task.
 - resources: ${MIN_RESOURCES} to ${MAX_RESOURCES} books, courses, video channels, communities, tools or articles that would help. Give the name, the kind (book, course, video, community, tool or article) and one line on why. NEVER give a web address or link: names only.
 
@@ -110,9 +114,20 @@ function contextJson(c: PlannerContext): string {
   });
 }
 
-function basicsLines(basics: PlanBasics, end: string | null): string {
+function basicsLines(basics: PlanBasics, today: string, end: string | null): string {
   const d = describeBasics(basics);
-  return `Plan length: ${d.length}${end ? ` (last day ${end})` : ""}\nTime they can give: ${d.time}`;
+  const start = planStartDate(basics, today);
+  const days = [start > today ? `first day ${start}` : null, end ? `last day ${end}` : null]
+    .filter(Boolean)
+    .join(", ");
+  const lines = [
+    `Plan length: ${d.length}${days ? ` (${days})` : ""}`,
+    `Time they can give: ${d.time}`,
+  ];
+  if (isWeekdaysOnly(basics)) {
+    lines.push("Days they can work: Monday to Friday only, so no one-off task on a weekend");
+  }
+  return lines.join("\n");
 }
 
 /** One answer as a line for the prompt: ticked options, scale value, typed text, or skipped. */
@@ -138,7 +153,7 @@ export function buildQuestionsMessage(
   basics: PlanBasics,
   end: string | null,
 ): string {
-  return `Context:\n${contextJson(c)}\n\nTheir goal:\n"""${goal}"""\n\nAlready asked by the app:\n${basicsLines(basics, end)}`;
+  return `Context:\n${contextJson(c)}\n\nTheir goal:\n"""${goal}"""\n\nAlready asked by the app:\n${basicsLines(basics, c.today, end)}`;
 }
 
 export function buildFollowupsMessage(
@@ -159,7 +174,7 @@ export function buildPlanMessage(
   end: string,
   answers: PlanAnswer[],
 ): string {
-  return `Context:\n${contextJson(c)}\n\nTheir goal:\n"""${goal}"""\n\nPlan:\n${basicsLines(basics, end)}\nThe plan may not reach further than ${PLAN_WINDOW_DAYS} days from today.\n\nTheir answers:\n${answersBlock(answers)}`;
+  return `Context:\n${contextJson(c)}\n\nTheir goal:\n"""${goal}"""\n\nPlan:\n${basicsLines(basics, c.today, end)}\nThe plan may not reach further than ${PLAN_WINDOW_DAYS} days from today.\n\nTheir answers:\n${answersBlock(answers)}`;
 }
 
 export type MorePlan = {

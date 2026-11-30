@@ -19,6 +19,7 @@ import { JournalAutoLock } from "@/modules/journal/components/journal-lock";
 import { journalLock } from "@/server/journal-lock";
 import { PlansNavProvider } from "@/modules/planner/components/plans/plans-nav";
 import { listActivePlanLinks } from "@/server/data/plans";
+import { plannerAvailable } from "@/server/planner";
 
 /**
  * The signed-in shell (docs/new_design.md §3): the sidebar from tablet width up, the bottom tab bar
@@ -51,6 +52,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         timeZone: settings.timezone,
         locale: settings.locale,
         weekStartsOn: settings.weekStartsOn,
+        planner: plannerAvailable(),
         reminders: {
           available: pushConfigured(),
           morningTime: settings.reminderMorningTime.slice(0, 5),
@@ -65,7 +67,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <AppSidebar
               user={account}
               journalLocked={journal.state === "locked" || journal.state === "paused"}
-              activePlans={activePlans.length}
             />
             <SidebarInset className="min-w-0 bg-background">
               {/* One transaction sheet for every page (Home's button, quick add's type row). The

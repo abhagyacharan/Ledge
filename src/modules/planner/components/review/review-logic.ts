@@ -1,4 +1,6 @@
 import { addDaysIso, daysBetween, formatRowDay } from "@/lib/dates";
+import { CHANGE_LABELS, type ChangeKind } from "../../change";
+import { minutesWords, type WeekLoad } from "../../plan-status";
 import {
   draftTaskSchema,
   MAX_TASK_TITLE,
@@ -23,6 +25,16 @@ export const realCheck = (task: DraftTask): string | null => task.check;
 
 export function setCut(task: DraftTask, cut: boolean): DraftTask {
   return { ...task, cut };
+}
+
+/** Everything is kept unless cut: with `phaseId`, only that phase's tasks are brought back. */
+export function keepAll(tasks: DraftTask[], phaseId?: string): DraftTask[] {
+  return tasks.map((t) => (isCut(t) && (!phaseId || t.phaseId === phaseId) ? setCut(t, false) : t));
+}
+
+/** Cuts every task of a phase (the phase menu's Cut phase). */
+export function cutPhase(tasks: DraftTask[], phaseId: string): DraftTask[] {
+  return tasks.map((t) => (t.phaseId === phaseId && !isCut(t) ? setCut(t, true) : t));
 }
 
 export const keptTasks = (tasks: DraftTask[]): DraftTask[] => tasks.filter((t) => !isCut(t));
@@ -206,15 +218,22 @@ export function swipeCommit(offsetX: number, width: number): "cut" | "keep" | nu
 // Checks before Add plan
 
 /**
- * Problems per task key: schema problems (empty title...) and dates that have passed or lie
- * beyond the allowed reach, so the message sits on the card it belongs to.
+ * Problems per task key, in words, so the message sits in the row it belongs to: no title, a date
+ * that has passed or lies beyond the allowed reach, and (with `range`, for a new plan) a date
+ * outside the plan. Callers pass the kept tasks.
  */
-export function taskProblems(tasks: DraftTask[], today: string): Record<string, string> {
+export function taskProblems(
+  tasks: DraftTask[],
+  today: string,
+  range?: { start: string; end: string },
+): Record<string, string> {
   const out: Record<string, string> = {};
   const max = addDaysIso(today, PLAN_WINDOW_DAYS);
   for (const task of tasks) {
     const parsed = draftTaskSchema.safeParse(task);
-    if (!parsed.success) {
+    if (!task.title.trim()) {
+      out[task.key] = "Needs a title";
+    } else if (!parsed.success) {
       out[task.key] = parsed.error.issues[0]?.message ?? "Check this task";
     } else if (task.repeat !== "none" && !task.dueDate) {
       out[task.key] = "A repeat needs a date";
@@ -224,11 +243,28 @@ export function taskProblems(tasks: DraftTask[], today: string): Record<string, 
       out[task.key] = "This date has passed. Pick a new one.";
     } else if (task.dueDate && task.dueDate > max) {
       out[task.key] = "This date is more than six months away. Pick an earlier one.";
+    } else if (range && task.dueDate && task.dueDate > range.end) {
+      out[task.key] = "After the plan ends";
+    } else if (range && task.dueDate && task.dueDate < range.start) {
+      out[task.key] = "Before the plan starts";
     } else if (task.repeatUntil && (task.repeatUntil < today || task.repeatUntil > max)) {
       out[task.key] = "Pick an end date within the next six months.";
     }
   }
   return out;
+}
+
+/** The first kept task (in the order given) that has a problem, or null. */
+export function firstProblemKey(
+  tasks: DraftTask[],
+  problems: Record<string, string>,
+): string | null {
+  return tasks.find((t) => !isCut(t) && problems[t.key])?.key ?? null;
+}
+
+/** "2 tasks need a fix before adding." */
+export function problemsLine(count: number): string {
+  return `${count} ${count === 1 ? "task needs" : "tasks need"} a fix before adding.`;
 }
 
 /** Truncates a title for a toast: "Pick one offer you can…" */
@@ -246,3 +282,111 @@ export function estimateWording(minutes: number): string {
 }
 
 export const ESTIMATE_CHOICES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240] as const;
+
+// ---------------------------------------------------------------------------------------------
+// The header and the outline (docs/plans-redesign-spec.md §5)
+
+/** "18 tasks · 4 weeks · 2 milestones · about 2 h 30 a week" (the weekly part needs the basics). */
+export function countsLine(input: {
+  kept: number;
+  milestones: number;
+  startDate: string;
+  endDate: string;
+  weeklyBudget: number | null;
+}): string {
+  const parts = [noun(input.kept, "task", "tasks"), spanWording(input.startDate, input.endDate)];
+  if (input.milestones > 0) parts.push(noun(input.milestones, "milestone", "milestones"));
+  if (input.weeklyBudget) parts.push(`about ${minutesWords(input.weeklyBudget)} a week`);
+  return parts.join(" · ");
+}
+
+/** "4 tasks · 1 repeating · 1 cut": what a phase holds, for its header. */
+export function phaseStats(inPhase: DraftTask[]): string {
+  const kept = keptTasks(inPhase);
+  const parts = [noun(kept.length, "task", "tasks")];
+  const repeating = kept.filter((t) => t.repeat !== "none").length;
+  const milestones = kept.filter((t) => t.milestone).length;
+  const cut = inPhase.length - kept.length;
+  if (repeating > 0) parts.push(`${repeating} repeating`);
+  if (milestones > 0) parts.push(noun(milestones, "milestone", "milestones"));
+  if (cut > 0) parts.push(`${cut} cut`);
+  return parts.join(" · ");
+}
+
+/** The phone's one line when a week is over its time: "Week 2 is over your time by 40 min". */
+export function overBudgetNote(weeks: WeekLoad[]): string | null {
+  const over = weeks.filter((w) => w.over > 0);
+  if (over.length === 0) return null;
+  const first = `Week ${over[0].week} is over your time by ${minutesWords(over[0].over)}`;
+  return over.length === 1 ? first : `${first}, and ${over.length - 1} more`;
+}
+
+/** "date · estimate" for a row, as the design shows it: "Tue 1 Dec · 90 min". */
+export function rowMeta(task: DraftTask, today: string, locale: string): string {
+  const parts: string[] = [];
+  if (task.dueDate) parts.push(formatRowDay(task.dueDate, today, locale));
+  else if (!task.milestone) parts.push("No date");
+  if (task.estimateMinutes !== null) parts.push(minutesWords(task.estimateMinutes));
+  return parts.join(" · ");
+}
+
+/** "5 suggested next steps for Week 3" (Add more tasks). */
+export function moreTitle(count: number, phaseLabelText: string | null): string {
+  const base = `${count} suggested next ${count === 1 ? "step" : "steps"}`;
+  return phaseLabelText ? `${base} for ${phaseLabelText}` : base;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ask Ledge to change this: using a reply
+
+/**
+ * Puts the replacement task(s) where `key` was, in its phase, with keys that are free. Nothing
+ * changes when the key is unknown or the reply is empty. A replacement is a fresh, kept task.
+ */
+export function applySuggestion(
+  tasks: DraftTask[],
+  key: string,
+  replacements: DraftTask[],
+  phases: PlanPhase[],
+): DraftTask[] {
+  const at = tasks.findIndex((t) => t.key === key);
+  if (at < 0 || replacements.length === 0) return tasks;
+  const original = tasks[at];
+  const others = tasks.filter((t) => t.key !== key);
+  const taken = new Set(others.map((t) => t.key));
+  const fresh = replacements.map((r) => {
+    let next = r.key;
+    if (!next || taken.has(next)) next = newTaskKey(others);
+    while (taken.has(next)) next = `${next}x`;
+    taken.add(next);
+    return { ...r, key: next, phaseId: original.phaseId, cut: false };
+  });
+  const replaced = [...tasks.slice(0, at), ...fresh, ...tasks.slice(at + 1)];
+  return orderedTasks(replaced, phases);
+}
+
+/** What the suggestion box says under the replacements. */
+export function suggestionNote(
+  kind: ChangeKind,
+  original: DraftTask,
+  replacements: DraftTask[],
+): string {
+  const sent = "Only this task was sent.";
+  if (kind !== "split" || replacements.length < 2) return sent;
+  const total = replacements.reduce<number | null>(
+    (sum, r) => (sum === null || r.estimateMinutes === null ? null : sum + r.estimateMinutes),
+    0,
+  );
+  const over = new Set(replacements.map((r) => r.dueDate)).size > 1 ? ", now over two days" : "";
+  if (total === null) return `${sent} It makes two tasks${over}.`;
+  const same = original.estimateMinutes === total;
+  const was =
+    !same && original.estimateMinutes !== null
+      ? `, was ${minutesWords(original.estimateMinutes)}`
+      : "";
+  return `${sent} ${same ? "Still " : ""}about ${minutesWords(total)} in all${was}${over}.`;
+}
+
+/** "Split in two: Ledge suggests" */
+export const suggestionHeading = (kind: ChangeKind): string =>
+  `${CHANGE_LABELS[kind]}: Ledge suggests`;

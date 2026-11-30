@@ -9,7 +9,7 @@ import {
   useReducedMotion,
   useTransform,
 } from "motion/react";
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "@/lib/utils";
 import type { DraftTask, PlanPhase } from "../../schema";
 import type { FlowDates } from "../flow/types";
@@ -46,8 +46,8 @@ export function CardsView({
   onEditDone,
   onEditCancel,
   onOpenTray,
-  onSkipToSummary,
   onAddTask,
+  askSlot,
 }: {
   ref?: Ref<CardsHandle>;
   tasks: DraftTask[];
@@ -66,8 +66,9 @@ export function CardsView({
   onEditDone: (next: DraftTask) => void;
   onEditCancel: () => void;
   onOpenTray: () => void;
-  onSkipToSummary: () => void;
   onAddTask: () => void;
+  /** Under the card's facts (Ask Ledge to change this), when not editing. */
+  askSlot?: ReactNode;
 }) {
   const reduce = useReducedMotion();
   const task = tasks[index];
@@ -122,7 +123,7 @@ export function CardsView({
     ? armed
       ? `Let go to ${lean}`
       : `Drag further to ${lean}`
-    : `Card ${index + 1} of ${total} · ${cutCount} cut`;
+    : `${index + 1} of ${total} · ${cutCount} cut`;
 
   return (
     <>
@@ -195,6 +196,7 @@ export function CardsView({
               counter={`${index + 1} / ${total}`}
             />
           )}
+          {editing ? null : askSlot}
         </motion.article>
       </div>
 
@@ -276,19 +278,12 @@ export function CardsView({
             </button>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={onSkipToSummary}
-          className="h-11 rounded-full px-3 text-sm font-semibold text-dash-ink outline-none hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          Skip to summary
-        </button>
       </div>
     </>
   );
 }
 
-/** The word that shows while dragging: Cut on the right, Keep on the left, as in the design. */
+/** The stamp that shows while dragging, in ink (cutting is a normal choice, not an error). */
 function SwipeWord({ direction, show }: { direction: "cut" | "keep"; show: boolean }) {
   const isCutWord = direction === "cut";
   return (
@@ -297,8 +292,8 @@ function SwipeWord({ direction, show }: { direction: "cut" | "keep"; show: boole
       className={cn(
         "pointer-events-none absolute top-[18px] z-10 inline-flex h-[38px] items-center gap-1.5 rounded-full px-3.5 text-base font-bold transition-opacity duration-100",
         isCutWord
-          ? "right-[18px] rotate-[7deg] bg-dash-bad-bg text-dash-bad shadow-[inset_0_0_0_2px_var(--dash-bad)]"
-          : "left-[18px] -rotate-[7deg] bg-dash-good-bg text-dash-good shadow-[inset_0_0_0_2px_var(--dash-good)]",
+          ? "right-[18px] rotate-[7deg] bg-dash-card text-dash-ink shadow-[inset_0_0_0_2px_var(--dash-ink)]"
+          : "left-[18px] -rotate-[7deg] bg-dash-card text-dash-ink shadow-[inset_0_0_0_2px_var(--dash-ink)]",
         show ? "opacity-100" : "opacity-0",
       )}
     >

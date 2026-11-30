@@ -36,6 +36,7 @@ import { MicButton } from "@/modules/voice/components/mic-button";
 import { CategoryIcon } from "../category-icons";
 import { MAX_EXTRA_MONTHS } from "../emi-series";
 import { QUICK_ADD_EVENT } from "@/modules/todos/components/quick-add-button";
+import { CaptureTypeRow, PLAN_CAPTURE_EVENT } from "@/modules/todos/components/capture-type-row";
 
 export type EntryFormContext = { currency: string; today: string };
 
@@ -61,9 +62,8 @@ type Props = {
   defaultDate?: string;
 };
 
-/** The type row (docs/new_design.md screen 1c): Task first, then the money kinds. */
+/** The second row inside Transaction (docs/new_design.md screen 1c): the money kinds. */
 const TYPES: EntryTypeOption[] = [
-  { value: "task", label: "Task" },
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
   { value: "emi", label: "EMI or loan" },
@@ -288,18 +288,32 @@ function EntryForm({
       <SheetBody>
         <div className="flex flex-col gap-5">
           {onKindChange ? (
-            <EntryTypeRow
-              kind={kind}
-              types={TYPES}
-              handoff={typeHandoff}
-              onHandoff={onTypeHandoff}
-              onChoose={(value) => {
-                if (value === "task") {
-                  close();
-                  window.dispatchEvent(new Event(QUICK_ADD_EVENT));
-                } else onKindChange(value);
-              }}
-            />
+            <>
+              {/* The type row (screen 10t): Task, Transaction and Plan. */}
+              <CaptureTypeRow
+                current="transaction"
+                onPick={(type) => {
+                  if (type === "task") {
+                    close();
+                    window.dispatchEvent(new Event(QUICK_ADD_EVENT));
+                  } else if (type === "plan") {
+                    close();
+                    window.dispatchEvent(new Event(PLAN_CAPTURE_EVENT));
+                  }
+                }}
+              />
+              {/* Transaction's own second row: the money kinds, with the pill that zooms in place. */}
+              <EntryTypeRow
+                kind={kind}
+                types={TYPES}
+                label="Kind of transaction"
+                handoff={typeHandoff}
+                onHandoff={onTypeHandoff}
+                onChoose={(value) => {
+                  if (value !== "task") onKindChange(value);
+                }}
+              />
+            </>
           ) : null}
 
           {/* The amount: the one big field, no box (screen 1c). */}

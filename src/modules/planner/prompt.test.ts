@@ -16,7 +16,14 @@ import {
   PLAN_SYSTEM_PROMPT,
   QUESTIONS_SYSTEM_PROMPT,
 } from "./prompt";
-import { modelMore, modelPlan, modelQuestions, type PlanAnswer, type PlanBasics } from "./schema";
+import {
+  modelMore,
+  modelPlan,
+  modelQuestions,
+  modelQuestionsWithTitle,
+  type PlanAnswer,
+  type PlanBasics,
+} from "./schema";
 
 const context = {
   today: "2026-11-22",
@@ -89,7 +96,8 @@ describe("prompt builders", () => {
 
   it("keeps the system prompts fixed and states the limits", () => {
     expect(QUESTIONS_SYSTEM_PROMPT).toContain("3 to 6 questions");
-    expect(QUESTIONS_SYSTEM_PROMPT).toContain("Never ask about either");
+    expect(QUESTIONS_SYSTEM_PROMPT).toContain("Never ask about any of these");
+    expect(QUESTIONS_SYSTEM_PROMPT).toContain("title: a short name");
     expect(FOLLOWUPS_SYSTEM_PROMPT).toContain("0 to 3 follow-up");
     expect(PLAN_SYSTEM_PROMPT).toContain("at most 30");
     expect(PLAN_SYSTEM_PROMPT).toContain("at most 8 per phase");
@@ -133,6 +141,9 @@ describe("strict JSON schemas", () => {
 
   it("list the same fields as the Zod schemas", () => {
     expect(Object.keys(QUESTIONS_JSON_SCHEMA.properties)).toEqual(
+      Object.keys(modelQuestionsWithTitle.shape),
+    );
+    expect(Object.keys(FOLLOWUPS_JSON_SCHEMA.properties)).toEqual(
       Object.keys(modelQuestions.shape),
     );
     expect(Object.keys(QUESTIONS_JSON_SCHEMA.properties.questions.items.properties)).toEqual(

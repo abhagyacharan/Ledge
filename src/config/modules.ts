@@ -41,6 +41,11 @@ export type AppModule = {
   /** Still being shaped: a Beta tag shows beside its name. */
   beta?: boolean;
   /**
+   * False: registered (palette, `n` key, route) but not drawn as its own sidebar link. Plans lives
+   * inside the Tasks section instead (docs/plans-redesign-spec.md §1).
+   */
+  sidebarLink?: boolean;
+  /**
    * The module's views, shown under it in the sidebar and as the tabs on its pages. Empty for a
    * single-page module, which the sidebar shows as one plain link.
    */
@@ -53,7 +58,16 @@ export type AppModule = {
   Global?: ComponentType;
 };
 
-export const TASK_ROUTES = ["/tasks", "/today", "/upcoming", "/all", "/completed", "/lists"];
+export const TASK_ROUTES = [
+  "/tasks",
+  "/today",
+  "/upcoming",
+  "/all",
+  "/completed",
+  "/lists",
+  // Plans lives inside Tasks (docs/plans-redesign-spec.md §1).
+  "/plans",
+];
 
 export const modules: AppModule[] = [
   {
@@ -109,6 +123,7 @@ export const modules: AppModule[] = [
     route: "/plans",
     enabled: true,
     beta: true,
+    sidebarLink: false,
     nav: [],
     owns: (path) => path === "/plans" || path.startsWith("/plans/"),
   },
