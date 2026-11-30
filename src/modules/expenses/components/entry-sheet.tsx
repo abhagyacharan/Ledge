@@ -10,15 +10,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useTransition,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { DashButton } from "@/components/dash/dash-button";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
@@ -27,6 +19,7 @@ import { minorToInput } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { EntryKind, FinanceEntry, SpendLabel } from "@/server/db/schema";
 import { createEntryAction, updateEntryAction } from "../actions";
+import { EntryTypeRow, type EntryTypeOption, type TypeHandoff } from "./entry-type-row";
 import {
   CATEGORIES_BY_KIND,
   CATEGORY_LABELS,
@@ -69,7 +62,7 @@ type Props = {
 };
 
 /** The type row (docs/new_design.md screen 1c): Task first, then the money kinds. */
-const TYPES: { value: EntryKind | "task"; label: string }[] = [
+const TYPES: EntryTypeOption[] = [
   { value: "task", label: "Task" },
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
@@ -117,6 +110,7 @@ export function EntrySheet({
   defaultDate,
 }: Props) {
   const amountRef = useRef<HTMLInputElement>(null);
+  const typeHandoffRef = useRef<TypeHandoff | null>(null);
   const editing = Boolean(entry);
   const label = KIND_LABELS[kind].singular;
   return (
@@ -140,6 +134,7 @@ export function EntrySheet({
         onMarkPaid={onMarkPaid}
         addedAction={addedAction}
         onKindChange={editing ? undefined : onKindChange}
+        typeHandoffRef={typeHandoffRef}
         defaultDate={defaultDate}
       />
     </Sheet>
@@ -157,9 +152,11 @@ function EntryForm({
   onMarkPaid,
   addedAction,
   onKindChange,
+  typeHandoffRef,
   defaultDate,
 }: {
   onKindChange?: (kind: EntryKind) => void;
+  typeHandoffRef: React.RefObject<TypeHandoff | null>;
   defaultDate?: string;
   kind: EntryKind;
   entry?: FinanceEntry;
@@ -274,20 +271,6 @@ function EntryForm({
     });
   }
 
-  // Switching type builds a fresh form, so the row would start scrolled to the left with the
-  // chosen type (say Investment, the last) out of sight. Bring it into view before paint.
-  const typeRow = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const row = typeRow.current;
-    const chip = row?.querySelector<HTMLElement>("[data-on]");
-    if (!row || !chip) return;
-    const left =
-      chip.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
-    if (left < row.scrollLeft || left + chip.offsetWidth > row.scrollLeft + row.clientWidth) {
-      row.scrollLeft = left - (row.clientWidth - chip.offsetWidth) / 2;
-    }
-  }, []);
-
   const showQuickDates = kind !== "emi";
   const yesterday = addDaysIso(context.today, -1);
   const canMarkPaid = kind === "emi" && entry && entry.status !== "paid" && onMarkPaid;
@@ -296,48 +279,23 @@ function EntryForm({
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
       <SheetHeader
         title={sheetTitle}
-        description={kind === "emi" ? "Its due date decides which month it belongs to." : undefined}
         action={editing ? undefined : <MicButton onBeforeStart={close} />}
       />
 
       <SheetBody>
         <div className="flex flex-col gap-5">
           {onKindChange ? (
-            <div
-              ref={typeRow}
-              role="radiogroup"
-              aria-label="Type"
-              className="no-scrollbar -mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
-            >
-              {TYPES.map((t) => {
-                const on = t.value === kind;
-                return (
-                  <button
-                    key={t.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    data-on={on || undefined}
-                    onClick={() => {
-                      if (on) return;
-                      if (t.value === "task") {
-                        close();
-                        window.dispatchEvent(new Event(QUICK_ADD_EVENT));
-                      } else onKindChange(t.value);
-                    }}
-                    className={cn(
-                      "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-[13px]",
-                      on
-                        ? "bg-dash-ink font-semibold text-dash-card"
-                        : "bg-dash-well text-dash-ink hover:bg-dash-edge",
-                    )}
-                  >
-                    {on ? <Check aria-hidden className="size-3.5" strokeWidth={2.5} /> : null}
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
+            <EntryTypeRow
+              kind={kind}
+              types={TYPES}
+              handoffRef={typeHandoffRef}
+              onChoose={(value) => {
+                if (value === "task") {
+                  close();
+                  window.dispatchEvent(new Event(QUICK_ADD_EVENT));
+                } else onKindChange(value);
+              }}
+            />
           ) : null}
 
           {/* The amount: the one big field, no box (screen 1c). */}
