@@ -48,7 +48,7 @@ Inside the app, use the components in `src/components/shell/brand.tsx` (`Brand`,
 | Orange, dark | `#f58445` | The second rule only, on dark                    |
 | Cover        | `#121514` | App icon background                              |
 
-**The orange second rule is the default everywhere** (O, 2026-11-12): web, phone, sign-in, favicon and app icons. The one-colour files are only for places that cannot show orange, such as one-colour printing. The logo's orange does not count against the app's one-orange-tile-per-screen rule (`docs/design.md`); it is part of the logo, not a highlight.
+**The orange second rule is the default everywhere** (O, 2026-11-12): web, phone, sign-in, favicon and app icons. The one-colour files are only for places that cannot show orange, such as one-colour printing. The logo's orange does not count against the app's one-orange-tile-per-screen rule (`docs/design/dashboard-design.md`); it is part of the logo, not a highlight.
 
 ## Do
 

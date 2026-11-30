@@ -31,7 +31,7 @@ const card =
   "min-w-0 rounded-2xl border border-dash-edge bg-dash-card text-dash-ink shadow-(--dash-card-shadow)";
 
 /**
- * A plan's phases as cards of the app's real task rows (docs/plans redesign 10l, 10m, 10v): the
+ * A plan's phases as cards of the app's real task rows (docs/design/screens/plans-redesign 10l, 10m, 10v): the
  * same rows as Today and Upcoming, so ticking, Undo and the detail drawer work exactly as there.
  * Only the current phase starts open ("Now 2 of 5", with "Show 2 done" for the ticked ones); a
  * finished phase folds to "done 4 of 4" and a later one to its dates, its count and what it ends

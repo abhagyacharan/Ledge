@@ -11,7 +11,7 @@ import {
 } from "./salary-cycle";
 
 /**
- * Words and previews for the salary cycle screens (docs/salary-cycle-spec.md §7): pure, so the
+ * Words and previews for the salary cycle screens (docs/specs/salary-cycle.md §7): pure, so the
  * period picker, the setup sheet and Settings › Money say the same thing and it can be tested.
  */
 

@@ -15,7 +15,7 @@ import { ListFormDialog } from "./list-form-dialog";
 import { useTodos } from "./todos-provider";
 
 /**
- * Phones only (docs/design.md §5f): a "Lists" button at the top right of every Tasks page. It opens
+ * Phones only (docs/design/dashboard-design.md §5f): a "Lists" button at the top right of every Tasks page. It opens
  * a menu of your lists (General first) and "New list", over a blurred page. Wider screens have the
  * lists in the sidebar, so the button is hidden there.
  */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { looksLikeGoal } from "./goal-hint";
 
-/** The quick-add "Make this a plan?" check (docs/plans-redesign-spec.md §1). */
+/** The quick-add "Make this a plan?" check (docs/specs/plans-redesign.md §1). */
 
 const GOALS = [
   "learn spanish",

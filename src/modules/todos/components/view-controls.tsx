@@ -50,7 +50,7 @@ const quiet = "border-dash-edge bg-dash-card text-dash-ink hover:bg-dash-well";
 const changed = "border-dash-ink bg-dash-well text-dash-ink";
 
 /**
- * Sort, group and filter as a row of chips (docs/new_design.md screen 2h, CLAUDE.md §6.2): each
+ * Sort, group and filter as a row of chips (docs/design/new-design.md screen 2h, CLAUDE.md §6.2): each
  * chip says its current choice ("Sort: Manual") and opens a short menu; the completed chip is a
  * toggle. A chip that differs from the view's defaults gets an ink outline. Reports every change
  * through `onChange`; the caller saves it on the list or puts it in the URL.

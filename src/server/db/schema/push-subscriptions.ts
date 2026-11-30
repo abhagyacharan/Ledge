@@ -3,7 +3,7 @@ import { createdAt, id, updatedAt } from "./_columns";
 import { session, user } from "./auth";
 
 /**
- * One browser on one device that turned reminders on (docs/reminders-spec.md §8, §11). Tied to the
+ * One browser on one device that turned reminders on (docs/specs/reminders.md §8, §11). Tied to the
  * sign-in session that created it: when that session ends, the row goes, so a signed-out phone
  * stops receiving task titles.
  */

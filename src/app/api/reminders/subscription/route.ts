@@ -12,7 +12,7 @@ const bodySchema = z.object({
 
 /**
  * POST /api/reminders/subscription: the service worker's `pushsubscriptionchange`
- * (docs/reminders-spec.md §8). Saves the browser's new subscription for this user and sign-in,
+ * (docs/specs/reminders.md §8). Saves the browser's new subscription for this user and sign-in,
  * and removes the old one if it was this user's. 200, 400 for a bad body or push address, 401
  * when signed out, 403 from another site.
  */

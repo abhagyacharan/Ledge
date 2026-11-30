@@ -7,7 +7,7 @@ import { db } from "@/server/db/client";
 import { pushSubscriptions, type PushSubscriptionRow } from "@/server/db/schema";
 
 /**
- * Web Push sender (docs/reminders-spec.md §2, §8). The title and body travel encrypted; the push
+ * Web Push sender (docs/specs/reminders.md §2, §8). The title and body travel encrypted; the push
  * service only sees a blob. Without the three VAPID settings reminders are off.
  */
 

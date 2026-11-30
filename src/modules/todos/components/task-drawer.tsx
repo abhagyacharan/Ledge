@@ -343,7 +343,7 @@ function DrawerBody({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      {/* Top bar: back (phones) or close, and the save status (docs/new_design.md screen 2d). */}
+      {/* Top bar: back (phones) or close, and the save status (docs/design/new-design.md screen 2d). */}
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-background/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-2 backdrop-blur md:bg-dash-card/95 md:px-6 md:pt-4">
         <button
           type="button"

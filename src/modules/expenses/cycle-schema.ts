@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MONEY_VIEWS, SALARY_PAYDAYS } from "@/server/db/schema";
 
-/** Zod schemas for salary cycles (docs/salary-cycle-spec.md §7, §9), shared by actions and forms. */
+/** Zod schemas for salary cycles (docs/specs/salary-cycle.md §7, §9), shared by actions and forms. */
 
 /** Count by: Month · Salary cycle. */
 export const moneyViewSchema = z.object({ view: z.enum(MONEY_VIEWS) }).strict();

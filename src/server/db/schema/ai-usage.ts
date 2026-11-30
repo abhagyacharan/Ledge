@@ -17,7 +17,7 @@ export const AI_FEATURES = [
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 /**
- * One row per AI request (docs/plans-module-spec.md §5). Counts only: never words, goals or audio.
+ * One row per AI request (docs/specs/plans-module.md §5). Counts only: never words, goals or audio.
  * The cost is worked out from these numbers and the price table in code, so a price change never
  * rewrites history.
  */

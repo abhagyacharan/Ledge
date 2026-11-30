@@ -12,7 +12,7 @@ import { z } from "zod";
 export const metadata: Metadata = { title: "New plan" };
 
 /**
- * A draft plan's steps, resumed where it was left (docs/plans-module-spec.md §2b). Only drafts
+ * A draft plan's steps, resumed where it was left (docs/specs/plans-module.md §2b). Only drafts
  * live here: a plan that was already added opens its own page.
  */
 export default async function PlanSetupPage({ params }: PageProps<"/plans/[id]/setup">) {

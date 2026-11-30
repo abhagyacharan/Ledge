@@ -11,7 +11,7 @@ import type { ListProgress } from "@/server/data/views";
 import { ListGlyph } from "../list-icons";
 
 /**
- * Pieces of the Tasks overview (docs/new_design.md screen 2a). Server components: they only draw
+ * Pieces of the Tasks overview (docs/design/new-design.md screen 2a). Server components: they only draw
  * what the page hands them.
  */
 
@@ -222,7 +222,7 @@ export type GridDay = {
 const GRID_ICON = { task: Circle, repeat: Repeat, emi: Landmark } as const;
 
 /**
- * The next fourteen days as two weeks of cells (docs/new_design.md screen 6a): each cell lists its
+ * The next fourteen days as two weeks of cells (docs/design/new-design.md screen 6a): each cell lists its
  * tasks (ring), repeat previews (repeat icon) and EMIs due (bank icon), or "Free". Desktop only.
  */
 export function WeekGrid({
@@ -305,7 +305,7 @@ export type OverviewPlan = {
 };
 
 /**
- * The Plans section of the Tasks overview (docs/plans-redesign-spec.md §1, screen 10q): one row per
+ * The Plans section of the Tasks overview (docs/specs/plans-redesign.md §1, screen 10q): one row per
  * active plan with its ring, its status in words and its next task, then a quiet "Plan a goal".
  * Plans lives inside Tasks, so the section sits after the tiles.
  */

@@ -44,7 +44,7 @@ import { useTaskLinks } from "./use-task-links";
 import { useTodos } from "./todos-provider";
 import { PRIORITY_LABELS, type DateContext } from "./types";
 
-/** Priority words (docs/new_design.md §4): High red, Medium amber, Low soft, each with a flag. */
+/** Priority words (docs/design/new-design.md §4): High red, Medium amber, Low soft, each with a flag. */
 export const PRIORITY_STYLE = ["", "text-dash-ink-soft", "text-dash-warn", "text-dash-bad"];
 
 /** The date an open repeating task is due on, which decides whether it can be ticked yet. */
@@ -174,7 +174,7 @@ export function CheckboxButton({
       <span
         className={cn(
           // The ring repeats the priority (the flag and word in the row say it too): 2px red for
-          // high, 2px amber for medium, 1.5px soft otherwise (docs/new_design.md §4). A done
+          // high, 2px amber for medium, 1.5px soft otherwise (docs/design/new-design.md §4). A done
           // task is an orange tick: the small reward for finishing something.
           "flex items-center justify-center rounded-full transition-[background-color,border-color,transform] duration-150 ease-snap group-active/check:scale-90",
           size === "md" ? "size-5" : "size-4",
@@ -277,7 +277,7 @@ export type RowContext = {
 };
 
 /**
- * One task (docs/design.md §5f): a round checkbox (its ring tinted by priority), the title, and
+ * One task (docs/design/dashboard-design.md §5f): a round checkbox (its ring tinted by priority), the title, and
  * one quiet line of details: due date (red with the word "Overdue" when late), repeat, priority,
  * subtask progress and, in views that mix lists, which list it is in. The whole text opens the
  * task. Rows have no lines between them; a soft grey shows under the pointer.

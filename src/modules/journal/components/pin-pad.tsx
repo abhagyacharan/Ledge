@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The PIN pad (docs/new_design.md screens 7a to 7c, 7h). Phones: dots and a big on-screen
+ * The PIN pad (docs/design/new-design.md screens 7a to 7c, 7h). Phones: dots and a big on-screen
  * keypad under the thumb. Desktop: digit boxes, typed on the keyboard. It submits by itself on
  * the last digit. A wrong PIN turns the dots red, shakes once and clears; the message says how
  * many tries are left, so the error is never colour alone.

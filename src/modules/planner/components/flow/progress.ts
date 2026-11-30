@@ -44,7 +44,7 @@ export function askingStages(round: "questions" | "followups"): Stage[] {
 export const EXPECTED_QUESTIONS = 5;
 
 /**
- * The stage bar (docs/plans-redesign-spec.md §4) names every stage: Goal, Basics, Questions and
+ * The stage bar (docs/specs/plans-redesign.md §4) names every stage: Goal, Basics, Questions and
  * Your plan. It never switches from "Step 1 of 4" to "Question 2 of 5": the Questions stage says
  * "about 5" at first, then "2 of 5", and follow-ups count as the end of it ("Last questions, 1 of 2").
  */

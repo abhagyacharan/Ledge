@@ -15,7 +15,7 @@ const card =
   "rounded-2xl border border-dash-edge bg-dash-card p-4 text-dash-ink shadow-(--dash-card-shadow)";
 
 /**
- * "Add more tasks" (docs/plans redesign 10l): one row at the end of the phases. Suggest goes to
+ * "Add more tasks" (docs/design/screens/plans-redesign 10l): one row at the end of the phases. Suggest goes to
  * `/plans/[id]/more`, which reviews the new tasks like a new plan. With no AI key the row is off
  * and says so.
  */
@@ -146,7 +146,7 @@ export function MarkDoneCard({ planId, title }: { planId: string; title: string 
 }
 
 /**
- * A finished plan (docs/plans redesign 10o): the finish card that replaces Up next. "Finished 2
+ * A finished plan (docs/design/screens/plans-redesign 10o): the finish card that replaces Up next. "Finished 2
  * Nov", the result in words, the streak of the repeating practice task, Plan what's next (a new
  * draft with this goal and result filled in, opened at its goal step) and Archive.
  */

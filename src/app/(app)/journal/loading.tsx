@@ -1,5 +1,5 @@
 /**
- * Placeholder while a journal day loads (docs/new_design.md screen 4e): the day bar, the facts
+ * Placeholder while a journal day loads (docs/design/new-design.md screen 4e): the day bar, the facts
  * card, the mood bar and the page, at their real sizes so nothing jumps (CLAUDE.md §8).
  */
 export default function JournalLoading() {

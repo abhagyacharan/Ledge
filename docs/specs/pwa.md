@@ -1,5 +1,7 @@
 # Installable web app (PWA) spec
 
+> **Status:** Built 2026-11-21 · Phase 13 · Not yet tried on a phone
+
 Status: approved by O in chat on 2026-11-21 ("spec the PWA and start building"). Built as Phase 13.
 
 ## Goal

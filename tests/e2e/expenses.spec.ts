@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
- * The expense tracker (Phase 7, docs/expenses-spec.md), against the seeded demo account.
+ * The expense tracker (Phase 7, docs/specs/expenses.md), against the seeded demo account.
  *  - The summary for the current month matches O's sample sheet exactly.
  *  - The period picker, adding every kind of entry, editing, deleting with Undo, the Trash,
  *    filtering and searching.
@@ -57,7 +57,7 @@ test("the summary for this month matches the sample sheet", async ({ page }) => 
   await page.goto("/expenses");
   await expect(page.getByRole("heading", { level: 1, name: /Summary/ })).toBeVisible();
 
-  // The five tiles (docs/new_design.md screen 3f). Whole rupees drop the paise.
+  // The five tiles (docs/design/new-design.md screen 3f). Whole rupees drop the paise.
   await expect(tile(page, "Inflows")).toContainText("₹28,000");
   await expect(tile(page, "EMIs & loans")).toContainText("₹10,142");
   await expect(tile(page, "EMIs & loans")).toContainText("₹1,000 to pay");

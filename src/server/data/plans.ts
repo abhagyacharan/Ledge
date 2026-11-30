@@ -57,7 +57,7 @@ import { getEnv } from "@/server/env";
 import { deleteTrashedListForever, deleteTrashedTaskForever } from "./trash";
 
 /**
- * Data functions for plans (docs/plans-module-spec.md §6). Every function takes the authenticated
+ * Data functions for plans (docs/specs/plans-module.md §6). Every function takes the authenticated
  * `userId` and filters by it (CLAUDE.md §5): someone else's plan looks exactly like one that does
  * not exist. The jsonb columns are checked with Zod when read, so a bad row degrades to "empty"
  * instead of crashing a page.
@@ -780,7 +780,7 @@ export async function getTaskPlanChip(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Today across your plans (docs/plans-redesign-spec.md §3)
+// Today across your plans (docs/specs/plans-redesign.md §3)
 
 export type PlanTodayTask = ViewTask & { planId: string; planTitle: string };
 
@@ -823,7 +823,7 @@ export async function getTodayAcrossPlans(userId: string): Promise<TodayAcrossPl
 }
 
 // ---------------------------------------------------------------------------------------------
-// "Ask Ledge to change this" on a saved task (docs/plans-redesign-spec.md §5)
+// "Ask Ledge to change this" on a saved task (docs/specs/plans-redesign.md §5)
 
 /** A saved plan task that may be changed: open, top level, not a finished copy, of this plan. */
 export async function getChangeableTask(
@@ -1259,7 +1259,7 @@ export async function undoSavedTaskChange(userId: string, token: string): Promis
 }
 
 // ---------------------------------------------------------------------------------------------
-// Plan what's next (docs/plans-redesign-spec.md §6)
+// Plan what's next (docs/specs/plans-redesign.md §6)
 
 /** Done and total top-level tasks of a plan (finished copies of repeats not counted). */
 export async function getPlanCounts(

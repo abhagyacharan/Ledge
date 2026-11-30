@@ -2,7 +2,7 @@ import { z } from "zod";
 import { addDaysIso, isIsoDate } from "@/lib/dates";
 
 /**
- * Plans: the shapes (docs/plans-module-spec.md, docs/planner-spec.md). Layers, as in voice capture:
+ * Plans: the shapes (docs/specs/plans-module.md, docs/specs/planner.md). Layers, as in voice capture:
  *  1. `modelQuestions`, `modelPlan`, `modelMore`: what the language model must return (strict mode;
  *     the matching JSON schemas are in json-schema.ts);
  *  2. `PlanQuestion`, `DraftPlan`: what the page shows and edits, after the server checked it;
@@ -86,7 +86,7 @@ export const basicsSchema = z.object({
     z.literal("weekends"),
   ]),
   /**
-   * The plan's first day (docs/plans-redesign-spec.md §4): today up to 60 days ahead, checked by
+   * The plan's first day (docs/specs/plans-redesign.md §4): today up to 60 days ahead, checked by
    * `startDateAllowed` when saved. Missing on rows saved before it existed: the plan starts today.
    */
   startDate: isoDate.optional(),

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { dashButton } from "./dash-button";
 
 /**
- * The dashboard sheet (docs/design.md §4), built on Base UI's Drawer: on a phone a bottom sheet
+ * The dashboard sheet (docs/design/dashboard-design.md §4), built on Base UI's Drawer: on a phone a bottom sheet
  * you can swipe down to close, keyboard aware; with a mouse a panel that slides in from the
  * right. Compose it as Sheet > (form) > SheetHeader, SheetBody, SheetFooter.
  */

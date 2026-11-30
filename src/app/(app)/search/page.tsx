@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Search" };
 type Scope = "all" | "tasks" | "money";
 
 /**
- * Search everything (docs/new_design.md screens 5a and 5b, CLAUDE.md §6.2): tasks by title and
+ * Search everything (docs/design/new-design.md screens 5a and 5b, CLAUDE.md §6.2): tasks by title and
  * notes, and money entries by name, notes, lender, platform or category. The words are in the
  * address (?q=), and ?in= narrows to tasks or money. Matches are bold and underlined; a match
  * found only in the notes shows a piece of the note.

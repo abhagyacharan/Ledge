@@ -142,7 +142,7 @@ Not checked:
 
 ## Update 2026-11-11: the dashboard look, starting with the expense Summary
 
-After the first redesign you sent a screenshot of a finance dashboard you liked (white rounded cards, grey tiles, black and orange bars) and asked for the expense Summary to look like it. This is the first screen in a **second design language**, written down in [docs/design.md](../design.md) so every other screen can follow later.
+After the first redesign you sent a screenshot of a finance dashboard you liked (white rounded cards, grey tiles, black and orange bars) and asked for the expense Summary to look like it. This is the first screen in a **second design language**, written down in [docs/design/dashboard-design.md](../design/dashboard-design.md) so every other screen can follow later.
 
 What the Summary looks like now: four blocks.
 
@@ -159,7 +159,7 @@ Later tweaks to the Summary: both rows are split 50/50; the four tiles grow to f
 
 ## The new Home page (2026-11-15)
 
-You drew a new look for the whole app with Claude Design and wrote it up as a new design spec, now saved as [docs/new_design.md](../new_design.md) (draft; it becomes final later). The first screen built from it is **Home**.
+You drew a new look for the whole app with Claude Design and wrote it up as a new design spec, now saved as [docs/design/new-design.md](../design/new-design.md) (draft; it becomes final later). The first screen built from it is **Home**.
 
 - **Home is a real page now.** It shows today's date, a greeting that follows the time of day ("Good afternoon, Aditi"), and one sentence about your tasks, such as "Two tasks left today. One from Wednesday is still open." Under that are two buttons: **Add a task** opens quick add, and **Log a transaction** opens the expense form right there, without leaving Home.
 - **One row per part of the app, with a live hint.** Tasks says how many are due today and, in red with a warning icon, how many are overdue. Expense Tracker says how much you have spent this month. Journal says "Not written today", or "Written today, 7:10 am" with a tick. A part of the app added later gets its own row automatically.

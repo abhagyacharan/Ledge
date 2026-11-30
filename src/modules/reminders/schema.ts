@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Offsets a "before" reminder may use, in minutes (docs/reminders-spec.md §3). */
+/** Offsets a "before" reminder may use, in minutes (docs/specs/reminders.md §3). */
 export const REMINDER_OFFSET_MINUTES = [5, 10, 15, 30, 60, 120, 1440] as const;
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, "Use a time like 09:00");

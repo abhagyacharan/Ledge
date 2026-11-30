@@ -7,7 +7,7 @@ import { aiUsage, plans, type AiFeature } from "@/server/db/schema";
 import { getUserSettings } from "./settings";
 
 /**
- * AI usage (docs/plans-module-spec.md §5): one row per request, counts only. Never words, goals or
+ * AI usage (docs/specs/plans-module.md §5): one row per request, counts only. Never words, goals or
  * audio. Every function takes `userId` and filters by it.
  */
 

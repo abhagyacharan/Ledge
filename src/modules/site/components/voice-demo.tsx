@@ -27,7 +27,7 @@ import {
 
 type Stage = "idle" | "hold" | "listen" | "review" | "added" | "undone";
 
-const HOLD_MS = 500; // the app's hold time (docs/voice-spec.md §3)
+const HOLD_MS = 500; // the app's hold time (docs/specs/voice.md §3)
 const CARD_ICONS: Record<VoiceCardType, typeof Fuel> = {
   expense: Fuel,
   emi: Landmark,

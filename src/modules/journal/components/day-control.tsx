@@ -40,7 +40,7 @@ const monthKey = (m: Month) => `${m.year}-${m.month}`;
 const dayHref = (day: string, today: string) => (day === today ? "/journal" : `/journal?d=${day}`);
 
 /**
- * The journal's day control (docs/journal-spec.md): the Expenses period pill, one day at a time.
+ * The journal's day control (docs/specs/journal.md): the Expenses period pill, one day at a time.
  * The arrows step a day; the pill opens a month of days (a dot marks each day with a page), and
  * tapping the month name switches to the month grid, as in Expenses. No days after today.
  */

@@ -1,6 +1,6 @@
 # Prompt for Claude Design: the Ledge site
 
-Paste everything under the line into Claude Design. Attach `design-system.md`, both HTML files (`Ledge Site 1.html`, `Ledge Site 2.html`), and the screenshots listed at the end of this file.
+Paste everything under the line into Claude Design. Attach `design-system.md`, both HTML files (`ledge-site-1.html`, `ledge-site-2.html`), and the screenshots listed at the end of this file.
 
 Fill the three placeholders first: `[SIGN-IN URL]`, `[GITHUB URL]`, `[YOUR NAME / PORTFOLIO URL]`.
 
@@ -124,7 +124,7 @@ Keep the HTML clean and token-based (CSS variables from `design-system.md`, no h
 11. Desktop: a Tasks list with the task detail pane open beside it.
 12. One phone screen in dark mode (Home or Journal).
 
-**From the drafts and the reference** (already saved in `docs/site designs/refs/`, desktop 1440px). Attach them with these one-line captions:
+**From the drafts and the reference** (already saved in `docs/design/screens/site/refs/`, desktop 1440px). Attach them with these one-line captions:
 
 | File                                | Caption to give Claude Design                                                    |
 | ----------------------------------- | -------------------------------------------------------------------------------- |

@@ -22,7 +22,7 @@ export function healthFromCounts(input: {
 const behindBy = (p: HealthHintPlan) => (p.health.kind === "behind" ? p.health.overdue : 0);
 
 /**
- * Plans' row on Home (docs/plans-redesign-spec.md §1, screen 10p), worded with each plan's status:
+ * Plans' row on Home (docs/specs/plans-redesign.md §1, screen 10p), worded with each plan's status:
  * "Start freelancing · behind by 3 · next: Write a case study". The plans arrive most recently
  * touched first; with several, the one furthest behind leads (the first of equals).
  */

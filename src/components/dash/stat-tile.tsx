@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A figure tile (docs/design.md): a grey well with a label, a round icon, a big number and room
+ * A figure tile (docs/design/dashboard-design.md): a grey well with a label, a round icon, a big number and room
  * for a delta pill and extra lines. `highlight` makes it the one orange tile. The parent must be
  * a `<dl>`; the tile is the `<div>` that holds one term and its value.
  *
- * On a phone the tiles read as a statement instead (docs/design.md §5d): each is one row, label
+ * On a phone the tiles read as a statement instead (docs/design/dashboard-design.md §5d): each is one row, label
  * on the left and the change pill and figure on the right, all on one centre line, with hairlines
  * between rows. Every row has the same height, padding and type; the highlighted one is simply
  * filled orange from edge to edge (the parent card has no padding on phones and clips its

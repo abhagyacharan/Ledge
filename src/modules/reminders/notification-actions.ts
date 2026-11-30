@@ -15,7 +15,7 @@ import { getSession } from "@/server/session";
 import { isAllowedPushEndpoint, pushSubscriptionSchema, reminderSettingsSchema } from "./schema";
 
 /**
- * Settings › Notifications actions (docs/reminders-spec.md §2, §8). Each one checks the sign-in,
+ * Settings › Notifications actions (docs/specs/reminders.md §2, §8). Each one checks the sign-in,
  * validates with Zod and filters by the signed-in user; nothing trusts an id from the browser.
  */
 

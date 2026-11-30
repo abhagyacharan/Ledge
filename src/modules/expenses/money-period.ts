@@ -17,7 +17,7 @@ import {
 import type { MonthTotals } from "./summary";
 
 /**
- * Month or salary cycle (docs/salary-cycle-spec.md §9): what every Expense Tracker screen needs to
+ * Month or salary cycle (docs/specs/salary-cycle.md §9): what every Expense Tracker screen needs to
  * turn a period from the URL into dates, a label and monthly totals, in whichever view the user
  * counts by. Month view gives exactly what the calendar-month code always gave.
  */

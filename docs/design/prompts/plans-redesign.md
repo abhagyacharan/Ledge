@@ -1,6 +1,6 @@
 # Claude Design prompt: Plans redesign (screens 10a to 10u)
 
-Paste everything below the line into Claude Design, in the same project as `Ledge.dc.html` and `plans-screens.dc.html` (the first Plans screens, 8a to 8n). It asks for a **second version** of Plans, not small tweaks. Attach `docs/new_design.md` and `docs/plans-module-spec.md` if the project doesn't have them.
+Paste everything below the line into Claude Design, in the same project as `Ledge.dc.html` and `plans-screens.dc.html` (the first Plans screens, 8a to 8n). It asks for a **second version** of Plans, not small tweaks. Attach `docs/design/new-design.md` and `docs/specs/plans-module.md` if the project doesn't have them.
 
 Written 2026-11-26 from a walk through the built module (desktop, dark, demo data) and its code. Anything marked **(new)** does not exist yet and would need building; everything else is already in the app and must keep working.
 

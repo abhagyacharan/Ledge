@@ -22,7 +22,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
   const first = (value: string | string[] | undefined) =>
     typeof value === "string" ? value : undefined;
 
-  // A list a plan made for itself is that plan's page (docs/plans-redesign-spec.md §1). Any other
+  // A list a plan made for itself is that plan's page (docs/specs/plans-redesign.md §1). Any other
   // list, including one a plan only put its tasks into, is the normal list screen.
   const plan = await getPlanForList(userId, list.id);
   if (plan) {

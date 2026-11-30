@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 /**
- * The Settings sections, in order and in their groups (docs/settings-design-prompt.md). Each has
+ * The Settings sections, in order and in their groups (docs/design/prompts/settings.md). Each has
  * its own address; /settings opens Account with a mouse and the settings home on a phone.
  */
 export type SettingsSection = {

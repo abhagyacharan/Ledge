@@ -90,7 +90,7 @@ type Change = { type: "remove"; id: string } | { type: "paid"; id: string; today
 const ROW_MOTION: Transition = { duration: 0.22, ease: [0.23, 1, 0.32, 1] };
 
 /**
- * One entries tab (docs/expenses-spec.md, docs/design.md): an overview card with the period's
+ * One entries tab (docs/specs/expenses.md, docs/design/dashboard-design.md): an overview card with the period's
  * total, and one list card with search, sort, category chips and the entries. Tapping a row opens
  * it in a sheet; on wide screens a quiet menu on each row offers edit, mark paid and delete.
  */
@@ -699,7 +699,7 @@ const PILL: Record<EmiState, { label: string; icon: typeof Clock; tone: string }
   scheduled: { label: "Scheduled", icon: Clock, tone: "bg-dash-well text-dash-ink" },
 };
 
-/** Icon and word, never colour alone (docs/design.md §6). */
+/** Icon and word, never colour alone (docs/design/dashboard-design.md §6). */
 function EmiStatusPill({ state }: { state: EmiState }) {
   const { label, icon: Icon, tone } = PILL[state];
   return (

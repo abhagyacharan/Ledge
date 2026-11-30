@@ -2,7 +2,7 @@ import type { SpendLabel } from "@/server/db/schema";
 import { minorDigits } from "@/lib/money";
 
 /**
- * The facts strip at the top of a journal day (docs/journal-spec.md), as pure code so every
+ * The facts strip at the top of a journal day (docs/specs/journal.md), as pure code so every
  * sentence is unit tested. The data layer (`server/data/journal.ts`) supplies the raw figures;
  * this turns them into the cards and the one-line summary. Plain facts only, no AI.
  */

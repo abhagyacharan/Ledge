@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Pill buttons of the dashboard look (docs/design.md §4): black primary, white secondary, a quiet
+ * Pill buttons of the dashboard look (docs/design/dashboard-design.md §4): black primary, white secondary, a quiet
  * ghost and a red danger. Every one presses down a little (scale 0.97) so a tap feels heard.
  * Heights are 44px on phones and a tighter 36px with a mouse. Must sit inside `.dash`.
  */

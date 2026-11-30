@@ -1,6 +1,6 @@
 # Ledge UI: design spec and build plan
 
-The source of truth for how Ledge looks and behaves. It builds on `uploads/design.md` ("dashboard cards") and records the decisions made in `Ledge.dc.html`. If the two files disagree, this one wins.
+The source of truth for how Ledge looks and behaves. It builds on [`dashboard-design.md`](dashboard-design.md) ("dashboard cards") and records the decisions made in `Ledge.dc.html`. If the two files disagree, this one wins.
 
 ---
 

@@ -20,7 +20,7 @@ import { makeList, makeTask } from "../helpers/data";
 import { createUser, resetAuthData, type TestUser } from "../helpers/fast-users";
 
 /**
- * The reminder scheduler (docs/reminders-spec.md §9) with a fixed clock and Web Push mocked, and
+ * The reminder scheduler (docs/specs/reminders.md §9) with a fixed clock and Web Push mocked, and
  * the service worker's Done and Snooze routes. The clock is far ahead of real time so rows the
  * database stamps with the real time (created, updated) always look older than the reminders.
  */

@@ -6,7 +6,7 @@ import type { TimelineModel } from "../../plan-status";
 const shift = (at: number) => (at > 85 ? "-100%" : at < 15 ? "0" : "-50%");
 
 /**
- * A plan's timeline (the LedgePlanTimeline component on O's canvas, docs/plans redesign): one
+ * A plan's timeline (the LedgePlanTimeline component on O's canvas, docs/design/screens/plans-redesign): one
  * segment per phase, filled up to today, the "you are here" tick, and in full mode the phase
  * labels, the milestone diamonds (filled once passed) with their names and dates, and the here
  * label ("Today · Thu 3 Dec"). Thin mode is the plan cards' 4px bar with the tick only.

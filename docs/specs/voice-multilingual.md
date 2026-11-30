@@ -1,6 +1,8 @@
 # Multilingual voice spec
 
-Drafted for O on 2026-11-22. **Status: first stage built the same day** at O's request ("plan and implement"). It builds on voice capture (Phase 12, `docs/voice-spec.md`).
+> **Status:** First stage built 2026-11-22 · Phase 14 · Real speech in other languages not yet tried
+
+Drafted for O on 2026-11-22. **Status: first stage built the same day** at O's request ("plan and implement"). It builds on voice capture (Phase 12, `docs/specs/voice.md`).
 
 ## Decided for the first build (2026-11-22)
 
@@ -19,7 +21,7 @@ Speak to Ledge in the language you think in. You can use Hindi, Telugu, English 
 
 ## Why it is not good enough today
 
-Voice capture sends every recording to Whisper with the language fixed to English (`language: "en"` in `src/server/groq.ts`, decided in `docs/voice-spec.md` §5). So:
+Voice capture sends every recording to Whisper with the language fixed to English (`language: "en"` in `src/server/groq.ts`, decided in `docs/specs/voice.md` §5). So:
 
 - Hindi speech is forced into English letters ("kal doodh lena"), or half translated, depending on how Whisper guesses.
 - Telugu, Tamil and the rest come out as nonsense English words, so the understanding step has nothing to work with.

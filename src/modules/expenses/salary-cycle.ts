@@ -4,7 +4,7 @@ import { MONTH_NAMES, type Period } from "./periods";
 import type { MonthTotals } from "./summary";
 
 /**
- * Salary cycles (docs/salary-cycle-spec.md §3 to §5): a cycle runs from one payday to the day
+ * Salary cycles (docs/specs/salary-cycle.md §3 to §5): a cycle runs from one payday to the day
  * before the next. Pure functions over floating `YYYY-MM-DD` dates, so they run on the server and
  * in the browser alike.
  *

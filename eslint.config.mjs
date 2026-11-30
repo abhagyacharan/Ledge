@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Agent worktrees are full copies of the repo (docs/agentic-workflow.md).
+    // Agent worktrees are full copies of the repo (docs/guides/agentic-workflow.md).
     ".claude/worktrees/**",
   ]),
 ]);

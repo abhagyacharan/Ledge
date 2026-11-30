@@ -19,7 +19,7 @@ import {
 } from "@/server/db/schema";
 
 /**
- * Reminder data (docs/reminders-spec.md §3, §8, §11). Every function takes `userId` and filters by
+ * Reminder data (docs/specs/reminders.md §3, §8, §11). Every function takes `userId` and filters by
  * it (CLAUDE.md §5). A task's reminder is reached only through a task the user owns.
  */
 

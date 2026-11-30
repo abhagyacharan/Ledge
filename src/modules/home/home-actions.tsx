@@ -8,7 +8,7 @@ import { QUICK_ADD_EVENT } from "@/modules/todos/components/quick-add-button";
 import { OPEN_PALETTE_EVENT } from "@/modules/todos/components/shortcuts";
 
 /**
- * Home's capture buttons (docs/new_design.md screens 1a and 1e): Add a task (q) opens quick add,
+ * Home's capture buttons (docs/design/new-design.md screens 1a and 1e): Add a task (q) opens quick add,
  * Log a transaction (t) opens the expense sheet in place, and on desktop "Jump to anything"
  * opens the command palette (Ctrl K).
  */

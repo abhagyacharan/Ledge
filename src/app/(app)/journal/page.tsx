@@ -59,7 +59,7 @@ function relative(date: string, today: string, locale: string): string {
 }
 
 /**
- * The journal (docs/journal-spec.md): one page per day. `?d=` picks the day; no `d` is today.
+ * The journal (docs/specs/journal.md): one page per day. `?d=` picks the day; no `d` is today.
  * The day's facts come from Tasks and Expenses; the page and mood are the user's own words.
  */
 export default async function JournalPage({ searchParams }: PageProps<"/journal">) {
@@ -70,7 +70,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
     journalLock(userId),
   ]);
   const today = todayIn(settings.timezone);
-  // The lock (docs/journal-spec.md, "Journal lock"): nothing from the journal is read or sent
+  // The lock (docs/specs/journal.md, "Journal lock"): nothing from the journal is read or sent
   // until it is open. `?lock=setup` turns it on (from Settings or the Journal's own button).
   const dateLabel = formatShortDay(today, settings.locale).replace(/,/g, "");
   const choosing = lock.state === "off" && params.lock === "setup";
@@ -107,7 +107,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
         <header className="mb-4 flex flex-col md:mb-2">
           <h1 className="sr-only">Journal</h1>
           <div className="flex items-center gap-2">
-            {/* The day with its arrows (docs/new_design.md screens 4a and 4d). */}
+            {/* The day with its arrows (docs/design/new-design.md screens 4a and 4d). */}
             <div className="min-w-0 flex-1">
               <DayControl
                 day={date}

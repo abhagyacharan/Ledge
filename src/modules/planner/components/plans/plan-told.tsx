@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { ToldRow } from "../../plan-view";
 
 /**
- * The plan's "why" line and "See what you told Ledge" (docs/plans redesign 10l, 10v). The line
+ * The plan's "why" line and "See what you told Ledge" (docs/design/screens/plans-redesign 10l, 10v). The line
  * is a short read of the goal; the button opens a sheet with the full goal in your words, the plan
  * length and time, and every question with its answer, follow-ups too ("Skipped" for a skip).
  * Read-only, because an active plan changes through "Add more tasks". It replaces the old fold.

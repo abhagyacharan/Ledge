@@ -30,7 +30,7 @@ const money = (minor: number, f: Fmt) => formatMoney(minor, f.currency, f.locale
 const amount = (minor: number, f: Fmt) => formatAmount(minor, f.currency, f.locale);
 
 /**
- * The four tiles (docs/design.md): income, EMIs and loans, expenses, and the orange savings tile.
+ * The four tiles (docs/design/dashboard-design.md): income, EMIs and loans, expenses, and the orange savings tile.
  * Each shows its change against the previous month when `previous` is given. Savings also carries
  * the savings rate and the investing figures, so nothing from the old tiles is lost.
  */

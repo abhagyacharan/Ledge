@@ -22,7 +22,7 @@ import {
 } from "../../plan-page";
 
 /**
- * The View button of a plan's own list (docs/plans redesign 10r): the list's sort and filter folded
+ * The View button of a plan's own list (docs/design/screens/plans-redesign 10r): the list's sort and filter folded
  * into one menu. Group: By phase (the default), By due date or Manual order. Filter: Show done
  * tasks, Only this week. The choice lives in the URL (`?by=`, `?done=1`, `?week=1`), so it
  * survives a reload and opening a task, and the server reads it to shape the list.

@@ -36,7 +36,7 @@ import {
 } from "./schema";
 
 /**
- * Turns the model's replies into what the page shows (docs/plans-module-spec.md §3, docs/planner-
+ * Turns the model's replies into what the page shows (docs/specs/plans-module.md §3, docs/planner-
  * spec.md "Rules the code enforces"). Nothing the model says is trusted: counts are capped, text
  * is trimmed, dates are held to the plan's window, phases are made contiguous, repeats get a date
  * and an end, and resources never carry a link. Pure, so it is fully unit tested.

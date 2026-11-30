@@ -16,7 +16,7 @@ const ICONS: Record<ChangeKind, LucideIcon> = {
 export const ASK_LEDGE_OFF = "Ask Ledge is off for now: this Ledge server has no AI key.";
 
 /**
- * "Ask Ledge to change this" (docs/plans-redesign-spec.md §5): the four chips Easier, Harder,
+ * "Ask Ledge to change this" (docs/specs/plans-redesign.md §5): the four chips Easier, Harder,
  * Split in two and Shorter. A tap calls `onAsk(kind)`; while it runs that chip spins and all four
  * wait. `onAsk` decides what to do with the reply (show "Ledge suggests", or apply with Undo) and
  * may return an error message to show under the chips. With `disabled` the chips are off and

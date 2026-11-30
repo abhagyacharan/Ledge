@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The white card every task screen sits in (docs/design.md §5f): an optional title row with a
+ * The white card every task screen sits in (docs/design/dashboard-design.md §5f): an optional title row with a
  * count and an action on the right, then the content. Same card as the Expense Tracker's.
  */
 export function TaskPanel({

@@ -1,6 +1,6 @@
 # Logo design prompt: Ledge
 
-Paste everything below the line into a session with the **SVG Logo Designer** skill (`.agents/skills/svg-logo-designer`), or give it to a designer. The brand facts come from `PRODUCT.md` and `docs/design.md`; if those change, update this prompt.
+Paste everything below the line into a session with the **SVG Logo Designer** skill (`.agents/skills/svg-logo-designer`), or give it to a designer. The brand facts come from `PRODUCT.md` and `docs/design/dashboard-design.md`; if those change, update this prompt.
 
 ---
 

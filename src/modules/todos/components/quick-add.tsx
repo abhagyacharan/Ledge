@@ -58,7 +58,7 @@ import { PRIORITY_LABELS, type DateContext } from "./types";
 
 /**
  * Pages where the round button adds a task on phones only: there it completes the tab bar
- * (docs/new_design.md §3: one + on every screen), but with a mouse these pages keep their
+ * (docs/design/new-design.md §3: one + on every screen), but with a mouse these pages keep their
  * calm, button-free look (O, 2026-11-12).
  */
 const PHONE_ONLY_ADD_BUTTON = ["/journal", "/search", "/trash"];
@@ -69,8 +69,8 @@ const PHONE_ONLY_ADD_BUTTON = ["/journal", "/search", "/trash"];
  */
 const NO_ADD_BUTTON = ["/expenses", "/settings"];
 
-/** How the priority pill glides between options: quick, no bounce (docs/design.md §9). */
-/** The icon on each "Understood as" chip (docs/new_design.md screen 1d). */
+/** How the priority pill glides between options: quick, no bounce (docs/design/dashboard-design.md §9). */
+/** The icon on each "Understood as" chip (docs/design/new-design.md screen 1d). */
 const TOKEN_ICONS: Record<string, LucideIcon> = {
   date: CalendarDays,
   list: FolderOpen,
@@ -115,7 +115,7 @@ export function QuickAdd() {
   // A new key starts the form fresh each time it is opened.
   const [openCount, setOpenCount] = useState(0);
   const titleRef = useRef<HTMLInputElement>(null);
-  // Hold the + to speak instead (docs/voice-spec.md §3).
+  // Hold the + to speak instead (docs/specs/voice.md §3).
   const voice = useVoiceAvailable();
   const hold = useHoldToTalk(voice);
 
@@ -371,7 +371,7 @@ function QuickAddForm({
               }
             }}
           />
-          {/* The last add, confirmed in place with Undo (docs/new_design.md screen 1d). */}
+          {/* The last add, confirmed in place with Undo (docs/design/new-design.md screen 1d). */}
           <div aria-live="polite" className="empty:hidden">
             {lastAdded ? (
               <p

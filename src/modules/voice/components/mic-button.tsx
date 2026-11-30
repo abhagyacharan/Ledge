@@ -5,7 +5,7 @@ import { dashButton } from "@/components/dash/dash-button";
 import { sendVoice, useVoiceAvailable } from "./voice-events";
 
 /**
- * "Speak instead" in a capture sheet's header (docs/voice-spec.md §3, desktop): closes that sheet
+ * "Speak instead" in a capture sheet's header (docs/specs/voice.md §3, desktop): closes that sheet
  * and starts listening in the voice sheet. Hidden when voice is off.
  */
 export function MicButton({ onBeforeStart }: { onBeforeStart: () => void }) {

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The annual cash flow card (docs/new_design.md §5 "Annual cash flow", screen 3f): the paired bars,
+ * The annual cash flow card (docs/design/new-design.md §5 "Annual cash flow", screen 3f): the paired bars,
  * and a "Show as table" switch to a real table with the full-year total. With a mouse both are
  * shown, the table under the chart; on a phone the switch picks one.
  */

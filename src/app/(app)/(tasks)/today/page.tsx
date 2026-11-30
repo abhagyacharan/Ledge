@@ -25,7 +25,7 @@ import { requireUser } from "@/server/session";
 export const metadata: Metadata = { title: "Today" };
 
 /**
- * Today (docs/new_design.md screen 2b, CLAUDE.md §6.2): the overdue card first, then today's
+ * Today (docs/design/new-design.md screen 2b, CLAUDE.md §6.2): the overdue card first, then today's
  * tasks by time and then priority. Tasks ticked off today stay in place, struck through, so the
  * day reads as a record and not a list that empties itself. Frequent repeats (every day, every
  * few days, several weekdays) sit in their own Repeating card under them (O, 2026-11-22), so

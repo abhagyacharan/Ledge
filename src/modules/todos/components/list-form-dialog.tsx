@@ -30,7 +30,7 @@ const field =
   "h-11 w-full rounded-xl border border-dash-edge bg-dash-card px-3.5 text-base text-dash-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-dash-ink-soft focus-visible:border-dash-ink/40 focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-dash-bad md:h-10 md:text-sm";
 
 /**
- * Create or edit a list (docs/design.md §5f): a live preview of its icon and colour beside the
+ * Create or edit a list (docs/design/dashboard-design.md §5f): a live preview of its icon and colour beside the
  * name, one-tap line icons (never colour emojis), colour swatches, a description and an optional
  * target date (a goal).
  */

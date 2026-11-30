@@ -27,7 +27,7 @@ type Props = {
 };
 
 /**
- * A list screen (docs/design.md §5f): the list's header card, then one card with its tasks. In
+ * A list screen (docs/design/dashboard-design.md §5f): the list's header card, then one card with its tasks. In
  * manual order with no grouping the tasks can be dragged; any other sort or grouping shows a
  * grouped list instead. The view choices are saved per list.
  */

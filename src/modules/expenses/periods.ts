@@ -1,7 +1,7 @@
 import { addDaysIso, isIsoDate, type IsoDate } from "@/lib/dates";
 
 /**
- * The period picker (docs/expenses-spec.md): a month of a year, or the whole year. It lives in the
+ * The period picker (docs/specs/expenses.md): a month of a year, or the whole year. It lives in the
  * URL as `?y=2026&m=11` (`m=all` for the whole year) and defaults to the current month in the
  * user's timezone. Dates are floating `YYYY-MM-DD` strings, as everywhere.
  */

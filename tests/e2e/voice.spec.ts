@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Voice capture (docs/voice-spec.md §11). The e2e server runs with VOICE_FAKE=1, so the words are
+ * Voice capture (docs/specs/voice.md §11). The e2e server runs with VOICE_FAKE=1, so the words are
  * understood by built-in rules, never by Groq. The browser has no microphone here, so these tests
  * use "Type instead", which goes through the same understanding, review and save steps.
  */

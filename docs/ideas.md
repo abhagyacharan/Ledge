@@ -4,7 +4,7 @@ Anything not in CLAUDE.md §1 or §6 goes here instead of being built. Add a lin
 
 ## Voice capture (specced 2026-11-15)
 
-Hold the + button and speak tasks and expenses; Groq Whisper plus a Groq language model; always reviewed before saving. Built as Phase 12 on 2026-11-15 (`docs/voice-spec.md`). Its "later" list (voice for existing tasks, new EMIs, journal dictation, spoken questions, auto-save, Hinglish, local Whisper) stays parked here until then.
+Hold the + button and speak tasks and expenses; Groq Whisper plus a Groq language model; always reviewed before saving. Built as Phase 12 on 2026-11-15 (`docs/specs/voice.md`). Its "later" list (voice for existing tasks, new EMIs, journal dictation, spoken questions, auto-save, Hinglish, local Whisper) stays parked here until then.
 
 ## Roadmap after deployment (O's plan, 2026-11-13)
 
@@ -13,7 +13,7 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 **Order**
 
 1. Fix the small bugs O finds while using the app.
-2. Deploy by hand to the home server (Phase 9, `docs/deploy-guide.md`) and check it works there.
+2. Deploy by hand to the home server (Phase 9, `docs/guides/deploy.md`) and check it works there.
 3. Automatic deploys: a push to `main` updates the server.
 4. Glass redesign (looks only).
 5. Smarter search (meaning-based search, then questions over your own data).
@@ -35,7 +35,7 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 
 ### 4. Glass redesign (glassmorphism or "liquid glass")
 
-**Status (2026-11-13): tried and removed.** An app-wide glass switch (`liquid-glass-design` skill), a glass phone tab bar and glass across the whole app (`glassmorphism` skill) were each built and then removed at O's request. Only the floating pill shape of the phone tab bar stayed (`docs/design.md` §5e). The notes below are the original plan.
+**Status (2026-11-13): tried and removed.** An app-wide glass switch (`liquid-glass-design` skill), a glass phone tab bar and glass across the whole app (`glassmorphism` skill) were each built and then removed at O's request. Only the floating pill shape of the phone tab bar stayed (`docs/design/dashboard-design.md` §5e). The notes below are the original plan.
 
 - **What:** frosted, translucent surfaces (blurred backgrounds, soft highlights, depth) across the app. No new functions; a look change large enough to count as a version (for example 0.2).
 - **Skill O wants to try:** `npx skills add https://github.com/affaan-m/ecc --skill liquid-glass-design` (from skills.sh). Not installed or read yet. Before using it: read the skill file (a third-party skill is instructions an agent will follow), and check it is written for web CSS. If it targets Apple's native SwiftUI Liquid Glass, it can inspire but not drive a Tailwind app. Fallback: plain glassmorphism by our own rules (`backdrop-filter`, translucent tokens), which O trusts.
@@ -45,7 +45,7 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
   - **Something to blur:** glass over a flat white page looks like plain grey. It needs a background with colour or a gradient behind it, which is a design decision of its own.
   - **Settings to respect:** `prefers-reduced-transparency` and `prefers-reduced-motion` need a solid fallback.
 - **How to try it cheaply:** every colour is already a token in `src/app/globals.css`, and the sheet backdrop already blurs. Do it on a branch, one screen first (suggest the phone tab bar, the sheets and the Expense Summary), look at it on the real phone, then decide whether to roll on. The floating pill tab bar idea below fits here.
-- **Docs when it happens:** `docs/design.md` would get a third design language or be rewritten; CLAUDE.md §8 changes need O's OK.
+- **Docs when it happens:** `docs/design/dashboard-design.md` would get a third design language or be rewritten; CLAUDE.md §8 changes need O's OK.
 
 ### 5. Smarter search (vectors and RAG)
 
@@ -68,7 +68,7 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 
 ### 6. Phone app sharing the same data
 
-- **Update (2026-11-21):** route 1 (installable web app) was built as Phase 13 (`docs/pwa-spec.md`). Routes 2 and 3 stay parked.
+- **Update (2026-11-21):** route 1 (installable web app) was built as Phase 13 (`docs/specs/pwa.md`). Routes 2 and 3 stay parked.
 
 - **Short answer:** the data already lives in one place, the home server. Any app is just another window onto that same server and database, so the website and the app can never drift apart. No second database. It can live in this repo.
 - **Three routes, smallest first:**
@@ -88,15 +88,15 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 
 - 2026-11-30: **Salary cycle for the Expense Tracker** (O): salary arrives on the second-last working day of the month, but money is counted calendar month by calendar month, so a month's spending is split across two salaries. Ask when salary comes (optional), then show a "salary cycle" view (payday to the day before the next payday) beside the plain month view, the way CRED tracks a pay cycle. Needs a spec before building; open questions: what counts as a working day (weekends only, or bank holidays too, which need a holiday list); a payday rule (a fixed date, "last working day", "second-last working day") or learned from the Salary income entries; whether the cycle replaces the month view or is a switch in the period picker; how EMIs (counted by due date), the Summary tiles, the yearly chart, PDF reports and the Journal's spending facts follow a cycle; and what happens when a salary comes early or late.
 
-- 2026-11-23: **Sign-in extras left out of Google sign-in and forgot password** (`docs/auth-google-reset-spec.md`): (1) unlock or reset the journal PIN by signing in with Google again, instead of a password (O: "later, we can add the confirm with Google"); (2) change the password while signed in and (3) connect or disconnect Google from Settings, **both built 2026-11-23 with the Settings redesign**; (4) verify email at sign-up, which would let Google link to an existing account without a reset first.
+- 2026-11-23: **Sign-in extras left out of Google sign-in and forgot password** (`docs/specs/auth-google-reset.md`): (1) unlock or reset the journal PIN by signing in with Google again, instead of a password (O: "later, we can add the confirm with Google"); (2) change the password while signed in and (3) connect or disconnect Google from Settings, **both built 2026-11-23 with the Settings redesign**; (4) verify email at sign-up, which would let Google link to an existing account without a reset first.
 
-- 2026-11-22: **AI planner (goal to tasks)**: O describes a goal in plain words ("learn photography in 2 weeks, to beginner level, practising every day"). The planner asks a few multiple-choice questions (which kind: people, nature, vehicles; how much time a day), then proposes a set of tasks with dates, priorities, a new list for the goal and daily practice as a repeat ("Take 5 candid portraits on the street"). O edits, removes or adds tasks, then adds them all at once. **Built 2026-11-22 as Phase 14** (`docs/planner-spec.md`). The notes from before it was built:
-  - **Reuses what exists:** the review-before-saving cards and the all-or-nothing save with one Undo from voice capture (`docs/voice-spec.md`), lists as goals (a list's target date), routines for daily practice, and Groq, already chosen for voice.
-  - **Scope to settle:** one-off plan or a plan that adjusts as tasks get done or slip; how many questions at most; how far ahead it may schedule; whether it suggests learning resources (overlaps the Work page idea, `docs/work-spec.md`, which could become one feature).
+- 2026-11-22: **AI planner (goal to tasks)**: O describes a goal in plain words ("learn photography in 2 weeks, to beginner level, practising every day"). The planner asks a few multiple-choice questions (which kind: people, nature, vehicles; how much time a day), then proposes a set of tasks with dates, priorities, a new list for the goal and daily practice as a repeat ("Take 5 candid portraits on the street"). O edits, removes or adds tasks, then adds them all at once. **Built 2026-11-22 as Phase 14** (`docs/specs/planner.md`). The notes from before it was built:
+  - **Reuses what exists:** the review-before-saving cards and the all-or-nothing save with one Undo from voice capture (`docs/specs/voice.md`), lists as goals (a list's target date), routines for daily practice, and Groq, already chosen for voice.
+  - **Scope to settle:** one-off plan or a plan that adjusts as tasks get done or slip; how many questions at most; how far ahead it may schedule; whether it suggests learning resources (overlaps the Work page idea, `docs/specs/work.md`, which could become one feature).
   - **Guardrails:** never saves without review; dates checked in code, not trusted from the model; a cap on tasks per plan so Today is not flooded; only the goal text and answers leave the server, not existing tasks.
   - **Needs:** O's go-ahead (AI beyond voice is a §1 non-goal) and a spec like the others.
-- 2026-11-22: **Multilingual voice**: speak in any of about ten Indian languages, or a mix (Hinglish, Telugu with English), and still get the right tasks and entries. Full proposal with open questions: `docs/voice-multilingual-spec.md`. **First stage built 2026-11-22 (Phase 14)** on Groq Whisper; an Indian speech service stays a later option.
-- 2026-11-14: **Work (daily briefings)**: a page where O names what he is working on ("System design") and gets a short briefing of real links each morning, resources or news, any of which can become a task. Full proposal with open questions: `docs/work-spec.md`. Not built; needs a model provider with web search and O's go-ahead, because AI features are a §1 non-goal. It doubles as a cheap test of O's separate Odyssey idea (a learning app).
+- 2026-11-22: **Multilingual voice**: speak in any of about ten Indian languages, or a mix (Hinglish, Telugu with English), and still get the right tasks and entries. Full proposal with open questions: `docs/specs/voice-multilingual.md`. **First stage built 2026-11-22 (Phase 14)** on Groq Whisper; an Indian speech service stays a later option.
+- 2026-11-14: **Work (daily briefings)**: a page where O names what he is working on ("System design") and gets a short briefing of real links each morning, resources or news, any of which can become a task. Full proposal with open questions: `docs/specs/work.md`. Not built; needs a model provider with web search and O's go-ahead, because AI features are a §1 non-goal. It doubles as a cheap test of O's separate Odyssey idea (a learning app).
 - 2026-11-14: **If many people used Ledge** (O asked what it would become at 1,000 to 100,000 users). Ideas only: capture without typing (plain sentence, voice, receipt photo, bank statement or UPI import, a Telegram or WhatsApp bot); categories that learn from corrections; "ask your data" where a model calls the existing data functions as tools (not RAG); weekly and monthly reviews written over figures the code computes; forecasts and warnings from plain statistics (safe to spend, unusual spending, subscriptions, EMI end dates); goals that join money and tasks; shared spaces; an MCP server so O's own assistant can read and add entries. Underneath: an append-only event log, a job queue inside Postgres, staged imports, and evals for anything AI. The hard part at scale is trust and privacy, not load.
 - 2026-11-11: **Blog** (O mentioned it as a possible later module, after the expense tracker, redesign and deployment). Needs its own spec: public or private, markdown editor, drafts, images. The placeholder page it had on 2026-11-12 was replaced the same day by the Journal; posting a journal entry as a blog post is the planned route (see Journal, later additions).
 - 2026-11-12: **Journal, later additions** (O chose these for after the first version; the first version is one page per day with a day-facts strip, Need/Want expense labels, mood and a past-days calendar):
@@ -120,7 +120,7 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 - 2026-11-11: **Automatic off-site backups** built into the stack (an `rclone` sidecar) once O has chosen where they go.
 - 2026-11-11: **Uptime alert**: ping `/api/health` from outside (Cloudflare Health Checks, UptimeRobot or Healthchecks.io) and notify O when it fails or when the nightly backup stops.
 - 2026-11-11: **Pin `cloudflared` and other image versions** in `docker-compose.yml` after the first successful deploy (the compose file uses `latest` for cloudflared).
-- 2026-11-12, **built 2026-11-13** (solid pill, `docs/design.md` §5e): **Floating pill tab bar on phones**: make the bottom navigation a pill-shaped bar that floats above the bottom edge (rounded ends, a little gap from the screen edges and the home bar) instead of the full-width solid bar. O's idea for later; check the 44px tap targets, the safe area, and that the round + button still clears it.
+- 2026-11-12, **built 2026-11-13** (solid pill, `docs/design/dashboard-design.md` §5e): **Floating pill tab bar on phones**: make the bottom navigation a pill-shaped bar that floats above the bottom edge (rounded ends, a little gap from the screen edges and the home bar) instead of the full-width solid bar. O's idea for later; check the 44px tap targets, the safe area, and that the round + button still clears it.
 
 ## P2 items already named in the spec (do not build now)
 
@@ -131,6 +131,6 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 ## Later modules mentioned in the spec
 
 - Calendar, notes, goals dashboard, public portfolio
-- 2026-11-21: **Public showcase site for Ledge** (a landing page, separate from the app). O made two drafts in Claude Design; the merged brief, design system and reference crops are in `docs/site designs/` (`claude-design-prompt.md`, `design-system.md`, `refs/`). **Built 2026-11-21** at `/welcome` (signed-out `/` shows it; see `docs/decisions.md`). Still open: where else to link it from, and what Open Ledge should do once sign-up is off (today it goes to sign-in).
+- 2026-11-21: **Public showcase site for Ledge** (a landing page, separate from the app). O made two drafts in Claude Design; the merged brief, design system and reference crops are in `docs/design/screens/site/` (`claude-design-prompt.md`, `design-system.md`, `refs/`). **Built 2026-11-21** at `/welcome` (signed-out `/` shows it; see `docs/decisions.md`). Still open: where else to link it from, and what Open Ledge should do once sign-up is off (today it goes to sign-in).
 - 2026-11-12: **Reminders** and **Health** (health data pulled from tracking devices), named by O as where Ledge is heading, with the Journal (built the same day as Phase 11). The sign-in page listed them as "Later"; on 2026-11-23 O took Reminders off it and put Plans there as "Soon". Neither Reminders nor Health is specced or built.
 - 2026-11-12: **Other people using Ledge** on O's server (accounts for others, so not "self-hosted" from their point of view). O's stated direction; it touches §16 Q3, sign-up, privacy wording and backups, so it needs a decision before anything is built.

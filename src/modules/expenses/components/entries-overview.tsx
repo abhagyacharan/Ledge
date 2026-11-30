@@ -26,7 +26,7 @@ const VERBS: Record<EntryKind, string> = {
 };
 
 /**
- * The area's total right under its title (docs/new_design.md screens 3b and 3c): the big figure
+ * The area's total right under its title (docs/design/new-design.md screens 3b and 3c): the big figure
  * and, in mono beside it, how many entries make it up. No card and no button: the round + and
  * the desktop Log button add entries.
  */

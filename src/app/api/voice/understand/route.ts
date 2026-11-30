@@ -8,7 +8,7 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 /**
- * POST /api/voice/understand (docs/voice-spec.md §6): `{ text, lastPaymentMethod? }` in,
+ * POST /api/voice/understand (docs/specs/voice.md §6): `{ text, lastPaymentMethod? }` in,
  * `{ ok: true, plan }` out. Used after speech and for "Type instead" and "Try again". It only
  * proposes; nothing is saved until the review sheet's Add all.
  */

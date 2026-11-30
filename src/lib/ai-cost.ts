@@ -1,5 +1,5 @@
 /**
- * What AI requests cost (docs/plans-module-spec.md §5). Pure integer maths: costs are stored and
+ * What AI requests cost (docs/specs/plans-module.md §5). Pure integer maths: costs are stored and
  * summed as micro-dollars (one millionth of a dollar), never floats, and worked out from the token
  * counts on every read, so a price change never rewrites history.
  */

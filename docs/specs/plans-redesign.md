@@ -1,8 +1,10 @@
 # Plans redesign spec (Plans, second version)
 
-Drafted 2026-11-26 from O's Claude Design screens **10a to 10v**. The screens are on the canvas "Ledge app interface progress" (`Ledge.dc.html`, plus the `LedgePlanTimeline` component). The brief that asked for them is `docs/plans-redesign-prompt.md`. O asked for the build with `/build-feature`.
+> **Status:** Built 2026-11-26, merged 2026-12-01 · Phase 15 (step 15.F) · Not yet tried on a phone
 
-This spec changes how Plans looks and where it lives. Most of what is underneath stays: the plans table, the question engine, Add plan all or nothing with Undo, reschedule, Trash and usage (`docs/plans-module-spec.md`). Items marked **(new)** need new logic, not only new screens.
+Drafted 2026-11-26 from O's Claude Design screens **10a to 10v**. The screens are on the canvas "Ledge app interface progress" (`Ledge.dc.html`, plus the `LedgePlanTimeline` component). The brief that asked for them is `docs/design/prompts/plans-redesign.md`. O asked for the build with `/build-feature`.
+
+This spec changes how Plans looks and where it lives. Most of what is underneath stays: the plans table, the question engine, Add plan all or nothing with Undo, reschedule, Trash and usage (`docs/specs/plans-module.md`). Items marked **(new)** need new logic, not only new screens.
 
 ## 1. Where Plans lives (10q, 10r, 10s, 10t)
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Records one voice clip with MediaRecorder (docs/voice-spec.md §5): Opus in WebM on Android
+ * Records one voice clip with MediaRecorder (docs/specs/voice.md §5): Opus in WebM on Android
  * Chrome, AAC in MP4 on iPhone Safari. Gives a live level for the meter, stops by itself after 60
  * seconds, and reports clips that are too short or silent so they are never sent.
  */

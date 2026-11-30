@@ -17,7 +17,7 @@ const REPORTS: { id: Report; label: string }[] = [
 ];
 
 /**
- * Settings, Expense Tracker (docs/expenses-spec.md, "Download as PDF"): pick a report, pick its
+ * Settings, Expense Tracker (docs/specs/expenses.md, "Download as PDF"): pick a report, pick its
  * period (a month or a year for the breakdown, a year for the cash flow) and download the PDF.
  * The same files as the download buttons on the Summary cards, for any period.
  */

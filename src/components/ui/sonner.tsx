@@ -24,7 +24,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         error: <OctagonXIcon className="size-4" />,
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
-      // The undo toast (docs/new_design.md §4): an ink pill at the bottom centre, above the
+      // The undo toast (docs/design/new-design.md §4): an ink pill at the bottom centre, above the
       // phone tab bar, with its action in bold. Errors keep their icon so they never rest on colour.
       position="bottom-center"
       offset={{ bottom: 24 }}

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The white card of the dashboard look (docs/design.md): a large radius, a very soft edge and
+ * The white card of the dashboard look (docs/design/dashboard-design.md): a large radius, a very soft edge and
  * generous padding. Must sit inside an element with the `dash` class, which defines its colours.
  */
 export function DashCard({

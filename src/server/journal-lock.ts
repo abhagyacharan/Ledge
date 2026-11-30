@@ -9,7 +9,7 @@ import { getEnv } from "@/server/env";
 import { getSession } from "@/server/session";
 
 /**
- * The journal lock (docs/journal-spec.md, "Journal lock"). Optional: turned on from Settings or
+ * The journal lock (docs/specs/journal.md, "Journal lock"). Optional: turned on from Settings or
  * the Journal's menu. The PIN (4 or 6 digits) is stored as a scrypt hash. A correct PIN, or the
  * account password, sets a signed httpOnly cookie tied to this sign-in; without it the server
  * sends no journal content. Wrong PINs pause entry for 5, then 15, then 60 minutes.

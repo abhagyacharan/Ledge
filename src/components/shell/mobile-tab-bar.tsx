@@ -13,7 +13,7 @@ export function onSettings(pathname: string): boolean {
   return pathname === "/settings" || pathname.startsWith("/settings/");
 }
 
-/** At most three modules are pinned to the bar beside Home (docs/new_design.md §3). */
+/** At most three modules are pinned to the bar beside Home (docs/design/new-design.md §3). */
 const MAX_PINS = 3;
 
 /** How long the page must stay still before the bar comes back. */
@@ -43,7 +43,7 @@ function useHideWhileScrolling() {
 }
 
 /**
- * Phone navigation (docs/new_design.md §3, `LedgeTabBar`): a floating 64px pill with Home and the
+ * Phone navigation (docs/design/new-design.md §3, `LedgeTabBar`): a floating 64px pill with Home and the
  * pinned modules, each an icon and a short label. The round + button sits to its right on the same
  * line (FAB_CLASS). There is no More or Search tab: Search, Trash and Settings are tiles on Home.
  * Hidden from tablet width up, where the sidebar takes over, and on Settings, whose sections lead

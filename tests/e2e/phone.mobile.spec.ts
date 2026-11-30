@@ -95,7 +95,7 @@ test("the bottom tab bar, Home's tiles, the Lists menu and a list's View panel",
   await expect(bar.getByRole("link", { name: "Home" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Expenses" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Journal" })).toBeVisible();
-  // No Search or More tab (docs/new_design.md §3): the header keeps its round Search button.
+  // No Search or More tab (docs/design/new-design.md §3): the header keeps its round Search button.
   await expect(bar.getByRole("link", { name: "Search" })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Search tasks and expenses" })).toBeVisible();
@@ -109,7 +109,7 @@ test("the bottom tab bar, Home's tiles, the Lists menu and a list's View panel",
   await expect(more.getByRole("link", { name: "Search" })).toBeVisible();
   await page.goto("/tasks");
 
-  // The lists are on the Overview's Lists card (docs/new_design.md screen 2a).
+  // The lists are on the Overview's Lists card (docs/design/new-design.md screen 2a).
   await page.getByRole("region", { name: "Lists" }).getByRole("link", { name: /^Work/ }).tap();
   await expect(page.getByRole("link", { name: "Tasks" }).first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible();

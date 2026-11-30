@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Making a plan (docs/plans-module-spec.md §2b, §2c). The e2e server runs with VOICE_FAKE=1, so the
+ * Making a plan (docs/specs/plans-module.md §2b, §2c). The e2e server runs with VOICE_FAKE=1, so the
  * questions, the follow-up and the plan come from built-in rules, never from Groq. Goal, basics,
  * all four question kinds, a follow-up, then the review by keyboard (cut, keep, edit), Add plan
  * and Undo.

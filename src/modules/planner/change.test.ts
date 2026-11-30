@@ -12,7 +12,7 @@ import {
 import { fakeChange } from "./fake";
 import type { DraftTask } from "./schema";
 
-/** "Ask Ledge to change this": the reply's caps and what is sent (docs/plans-redesign-spec.md §5, §7). */
+/** "Ask Ledge to change this": the reply's caps and what is sent (docs/specs/plans-redesign.md §5, §7). */
 
 const start = "2026-11-23";
 const end = "2026-12-20";

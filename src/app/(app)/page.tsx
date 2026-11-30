@@ -35,7 +35,7 @@ import { Avatar } from "@/modules/account/components/ui";
 export const metadata: Metadata = { title: "Home" };
 
 /**
- * Home (docs/new_design.md §3 and screens 1a, 1b, 1e): the date, a greeting, one sentence about
+ * Home (docs/design/new-design.md §3 and screens 1a, 1b, 1e): the date, a greeting, one sentence about
  * today, the two capture buttons, then every module from the registry with one live hint. On a
  * phone Search, Trash and Settings sit underneath as tiles, since the tab bar has no room for them.
  */
@@ -281,7 +281,7 @@ function ModuleCard({
       className={`group flex min-h-[132px] flex-col rounded-3xl border border-dash-edge bg-dash-card p-5 shadow-(--dash-card-shadow) transition-[transform,background-color] duration-150 ease-snap hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${focusRing}`}
     >
       <span className="flex items-start justify-between">
-        {/* The icon turns orange on hover (docs/design.md, welcome page). */}
+        {/* The icon turns orange on hover (docs/design/dashboard-design.md, welcome page). */}
         <IconCircle
           icon={m.icon}
           className="group-hover:bg-dash-accent group-hover:text-dash-on-accent"

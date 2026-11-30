@@ -1,5 +1,5 @@
 /**
- * Pure helpers for Settings › Notifications (docs/reminders-spec.md §2, §5): what this browser can
+ * Pure helpers for Settings › Notifications (docs/specs/reminders.md §2, §5): what this browser can
  * do about push, the application server key in the form the browser wants, and the words for the
  * default reminder.
  */

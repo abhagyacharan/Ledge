@@ -5,7 +5,7 @@ import type { ReschedulePreview, StatusTask } from "./plan-status";
 import type { PlanPhase } from "./schema";
 
 /**
- * Pure helpers for a plan's page (docs/plans-redesign-spec.md §6, screens 10l to 10v): the banner
+ * Pure helpers for a plan's page (docs/specs/plans-redesign.md §6, screens 10l to 10v): the banner
  * and reschedule sentences, "in 3 days", a phase's short range and what it ends with, when to
  * suggest "Get next steps", and the View choices of a plan's own list. No server code; tested.
  */

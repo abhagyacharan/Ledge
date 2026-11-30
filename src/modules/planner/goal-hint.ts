@@ -1,5 +1,5 @@
 /**
- * Does quick-add text read like a goal rather than a task (docs/plans-redesign-spec.md §1)? Then
+ * Does quick-add text read like a goal rather than a task (docs/specs/plans-redesign.md §1)? Then
  * quick add offers "Make this a plan?". Pure and local: no AI. It errs on the side of silence, so
  * an ordinary task ("buy milk tomorrow", "call mum 5pm") never shows the hint.
  */

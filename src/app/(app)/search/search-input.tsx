@@ -21,7 +21,7 @@ function readRecent(): string[] {
 }
 
 /**
- * The search bar (docs/new_design.md screen 5a): a white pill with the words, a clear button and
+ * The search bar (docs/design/new-design.md screen 5a): a white pill with the words, a clear button and
  * Cancel, which goes back Home. With a mouse the cursor starts in it; on a phone the keyboard
  * stays closed until you tap it (O, 2026-11-13). A finished search is remembered on this device.
  */

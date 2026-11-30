@@ -55,7 +55,7 @@ export const tasks = pgTable(
     recurrenceOriginId: uuid("recurrence_origin_id").references((): AnyPgColumn => tasks.id, {
       onDelete: "set null",
     }),
-    /** The plan this task came from (docs/plans-module-spec.md); null when the plan is erased. */
+    /** The plan this task came from (docs/specs/plans-module.md); null when the plan is erased. */
     planId: uuid("plan_id").references(() => plans.id, { onDelete: "set null" }),
     /** Which of the plan's phases the task belongs to (the phase id). */
     planPhase: text("plan_phase"),

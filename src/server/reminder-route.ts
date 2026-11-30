@@ -4,7 +4,7 @@ import { getEnv } from "@/server/env";
 import { getSession } from "@/server/session";
 
 /**
- * Shared by the service worker's reminder routes (docs/reminders-spec.md §7, §13): the signed-in
+ * Shared by the service worker's reminder routes (docs/specs/reminders.md §7, §13): the signed-in
  * user and a checked task id, or the JSON answer to send instead.
  */
 

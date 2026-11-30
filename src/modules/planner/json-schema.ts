@@ -16,7 +16,7 @@ import {
 
 /**
  * The JSON schemas sent to Groq with `response_format: { type: "json_schema", strict: true }`
- * (docs/plans-module-spec.md). Strict mode needs every property in `required`, `additionalProperties:
+ * (docs/specs/plans-module.md). Strict mode needs every property in `required`, `additionalProperties:
  * false` on every object and `null` unions for "not said". They mirror `modelQuestions`,
  * `modelPlan` and `modelMore` in schema.ts.
  */

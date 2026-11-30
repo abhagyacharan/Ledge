@@ -1,8 +1,10 @@
 # AI planner spec (goal to tasks)
 
-> **Replaced on 2026-11-23** by the Plans module (`docs/plans-module-spec.md`, Phase 15). `/plan` now redirects to `/plans/new`. Kept as history.
+> **Status:** Replaced 2026-11-23 by [plans-module.md](plans-module.md) · Phase 14 · Kept as history
 
-Decided with O on 2026-11-22 ("plan and implement"), from the parked idea in `docs/ideas.md`. Uses Groq, already chosen for voice capture (`docs/voice-spec.md`). O's request counts as the go-ahead to lift the §1 non-goal for this one feature.
+> **Replaced on 2026-11-23** by the Plans module (`docs/specs/plans-module.md`, Phase 15). `/plan` now redirects to `/plans/new`. Kept as history.
+
+Decided with O on 2026-11-22 ("plan and implement"), from the parked idea in `docs/ideas.md`. Uses Groq, already chosen for voice capture (`docs/specs/voice.md`). O's request counts as the go-ahead to lift the §1 non-goal for this one feature.
 
 ## What it is
 
@@ -64,4 +66,4 @@ You describe a goal in plain words: "learn photography in 2 weeks, to a beginner
 
 ## Not in this version
 
-A plan that adjusts itself as tasks slip; suggesting learning resources (the Work page idea, `docs/work-spec.md`); voice input on the planner; subtasks in plans; plans for money goals.
+A plan that adjusts itself as tasks slip; suggesting learning resources (the Work page idea, `docs/specs/work.md`); voice input on the planner; subtasks in plans; plans for money goals.

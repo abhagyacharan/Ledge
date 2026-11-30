@@ -4,7 +4,7 @@ import type { ModelAction, ModelReply } from "./schema";
 import type { PromptEmi } from "./prompt";
 
 /**
- * VOICE_FAKE=1 (docs/voice-spec.md §11): a small rule-based stand-in for Groq, so voice capture
+ * VOICE_FAKE=1 (docs/specs/voice.md §11): a small rule-based stand-in for Groq, so voice capture
  * can be tried and tested end to end without an API key or network. It understands the spec's
  * example sentences and simple variations; the real model handles everything else.
  */

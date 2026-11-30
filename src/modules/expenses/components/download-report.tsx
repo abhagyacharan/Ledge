@@ -1,7 +1,7 @@
 import { Download } from "lucide-react";
 
 /**
- * The "PDF" download pill at the top right of a Summary report card (docs/design.md §5): a
+ * The "PDF" download pill at the top right of a Summary report card (docs/design/dashboard-design.md §5): a
  * plain link to the PDF route, so the browser downloads the file itself. 44px on phones.
  */
 export function DownloadReport({ href, label }: { href: string; label: string }) {

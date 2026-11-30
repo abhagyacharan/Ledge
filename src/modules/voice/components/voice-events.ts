@@ -3,7 +3,7 @@
 import { createContext, use, useRef, type PointerEvent as ReactPointerEvent } from "react";
 
 /**
- * How the rest of the app talks to the voice sheet (docs/voice-spec.md §3): window events, like
+ * How the rest of the app talks to the voice sheet (docs/specs/voice.md §3): window events, like
  * quick add and Log a transaction. `useHoldToTalk` gives the round + button its long press.
  */
 

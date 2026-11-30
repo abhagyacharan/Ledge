@@ -26,7 +26,7 @@ function periodQuery(search: URLSearchParams): string {
 }
 
 /**
- * The five sections as one pill bar (docs/design.md §5c), from the module registry. The chosen
+ * The five sections as one pill bar (docs/design/dashboard-design.md §5c), from the module registry. The chosen
  * period travels with you from tab to tab.
  */
 export function ExpensesTabs() {

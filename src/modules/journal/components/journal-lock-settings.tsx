@@ -27,7 +27,7 @@ import {
 } from "@/modules/account/components/ui";
 
 /**
- * Journal lock settings (docs/new_design.md screen 7f): the lock on or off, Change PIN, and when
+ * Journal lock settings (docs/design/new-design.md screen 7f): the lock on or off, Change PIN, and when
  * it locks again. Turning it off or changing the PIN asks for the current PIN first; turning it
  * on goes to the Journal to choose one (screen 7a).
  */

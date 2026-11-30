@@ -9,7 +9,7 @@ import { requireUser } from "@/server/session";
 export const metadata: Metadata = { title: "Plan" };
 
 /**
- * A plan's page (docs/plans-redesign-spec.md §6). The same page opens from the plan's own list
+ * A plan's page (docs/specs/plans-redesign.md §6). The same page opens from the plan's own list
  * (`/lists/[id]`); this is its address under Plans. A draft is not a page: it goes back to its setup.
  */
 export default async function PlanPage({ params, searchParams }: PageProps<"/plans/[id]">) {

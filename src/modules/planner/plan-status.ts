@@ -13,7 +13,7 @@ import {
 } from "./schema";
 
 /**
- * A plan's state in words and numbers (docs/plans-redesign-spec.md §2): Behind by n, Ends today or
+ * A plan's state in words and numbers (docs/specs/plans-redesign.md §2): Behind by n, Ends today or
  * On track; week n of m; the current phase; where today sits on the timeline; Up next with its
  * minutes against the time a day; this week's load against the weekly budget; the streak of a
  * finished plan's practice; and what a reschedule would do. Pure, no AI, no server code: the

@@ -1,5 +1,7 @@
 # Journal spec
 
+> **Status:** Built 2026-11-12 · Phase 11 (e2e run pending)
+
 Decided with O in chat on 2026-11-12. Built as Phase 11 (CLAUDE.md §14). Anything beyond this file goes to `docs/ideas.md` first.
 
 ## What it is
@@ -77,7 +79,7 @@ Rules behind the wording:
 - Posting an entry to a blog
 - Journal pages in app-wide search, and in the export
 
-## Journal lock (added 2026-11-16 at O's request; screens 7a to 7h in docs/new_design.md)
+## Journal lock (added 2026-11-16 at O's request; screens 7a to 7h in docs/design/new-design.md)
 
 Anyone who sits at an unlocked computer or picks up an unlocked phone with Ledge open should not be able to read the journal.
 

@@ -14,7 +14,7 @@ import {
 } from "./schema";
 
 /**
- * "Ask Ledge to change this" (docs/plans-redesign-spec.md §5, §7): Easier, Harder, Split in two or
+ * "Ask Ledge to change this" (docs/specs/plans-redesign.md §5, §7): Easier, Harder, Split in two or
  * Shorter for one task. Only that task (title, notes, subtasks, estimate, date, phase name), the
  * plan's basics and its goal are sent: nothing from other tasks, other plans, money or the journal.
  * The reply is held to the same caps as a plan: a split makes exactly two tasks and the others

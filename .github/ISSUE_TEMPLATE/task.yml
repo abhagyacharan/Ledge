@@ -13,7 +13,7 @@ body:
     attributes:
       label: Spec or decision
       description: Path in docs/ or a link, if one exists.
-      placeholder: docs/reminders-spec.md
+      placeholder: docs/specs/reminders.md
   - type: textarea
     id: done
     attributes:

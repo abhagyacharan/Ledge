@@ -2,7 +2,7 @@ import { percentOf } from "@/lib/money";
 import { EXPENSE_CATEGORIES } from "./categories";
 
 /**
- * The summary tab's arithmetic (docs/expenses-spec.md), as pure functions over totals that the
+ * The summary tab's arithmetic (docs/specs/expenses.md), as pure functions over totals that the
  * data layer reads from the database. All amounts are integer paise.
  */
 

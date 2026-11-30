@@ -15,7 +15,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const actions = await import("@/modules/planner/actions");
 
 /**
- * What a plan's page reads (docs/plans-redesign-spec.md §1, §6, §9): the list route shows the plan
+ * What a plan's page reads (docs/specs/plans-redesign.md §1, §6, §9): the list route shows the plan
  * page only for a list a plan made for itself, for its owner; the finished-plan reads are scoped.
  */
 

@@ -1,6 +1,6 @@
 # The new Settings (23 November 2026)
 
-You drew a new Settings in Claude Design (screens 9a to 9p) and asked for it to be built, with three changes of your own. This page explains what changed, why, and what was not checked. The technical notes are in `docs/decisions.md` (23 November 2026, "Settings redesign") and the brief you gave Claude Design is in `docs/settings-design-prompt.md`.
+You drew a new Settings in Claude Design (screens 9a to 9p) and asked for it to be built, with three changes of your own. This page explains what changed, why, and what was not checked. The technical notes are in `docs/decisions.md` (23 November 2026, "Settings redesign") and the brief you gave Claude Design is in `docs/design/prompts/settings.md`.
 
 ## Why it changed
 

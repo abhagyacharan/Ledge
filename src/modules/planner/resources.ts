@@ -2,7 +2,7 @@ import type { ResourceKind } from "./schema";
 
 /**
  * Language models make up web addresses, so Ledge never shows a link the model wrote
- * (docs/plans-module-spec.md §4). A resource gets a search link instead: YouTube for a video
+ * (docs/specs/plans-module.md §4). A resource gets a search link instead: YouTube for a video
  * channel, a web search for anything else. A link the user pasted themselves is a different
  * thing and is kept in `PlanResource.url`.
  */

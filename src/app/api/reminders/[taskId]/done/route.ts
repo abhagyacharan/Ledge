@@ -5,7 +5,7 @@ import { completeFromReminder } from "@/server/reminders";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/reminders/<taskId>/done: the notification's Done button (docs/reminders-spec.md §7).
+ * POST /api/reminders/<taskId>/done: the notification's Done button (docs/specs/reminders.md §7).
  * Ticks the task the same way the app does; a repeating task moves to its next round. Optional
  * JSON body `{ round }` (the payload's round). 401 when signed out, 403 from another site, 404
  * for a task that is not this user's, 409 for a repeat whose day has not come or a stale round.

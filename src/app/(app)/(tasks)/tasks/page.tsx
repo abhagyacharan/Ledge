@@ -51,7 +51,7 @@ function isoWeekNumber(iso: string): number {
 }
 
 /**
- * The Tasks overview (docs/new_design.md screen 2a): the view chips, three figures (due today,
+ * The Tasks overview (docs/design/new-design.md screen 2a): the view chips, three figures (due today,
  * overdue, done this week), today's and overdue tasks, the next seven days as a strip, and every
  * list with its progress.
  */

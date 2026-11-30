@@ -44,10 +44,10 @@ const smallButton =
   "inline-flex h-9 items-center gap-1.5 rounded-full bg-dash-well px-3 text-[13px] font-medium text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-edge focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5";
 
 /**
- * The plan's resources (docs/plans designs 8j, 8k): suggestions with no links on purpose. The
+ * The plan's resources (docs/design/screens/plans 8j, 8k): suggestions with no links on purpose. The
  * model never writes a web address, so Search opens a search for the name (YouTube for a channel).
  * You can tick one as used, remove it, or add your own with an optional pasted http(s) link, which
- * is the only link ever shown. Always shown as a list (docs/plans redesign 10l), no fold.
+ * is the only link ever shown. Always shown as a list (docs/design/screens/plans-redesign 10l), no fold.
  */
 export function PlanResources({
   planId,

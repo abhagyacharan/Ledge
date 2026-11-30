@@ -2,7 +2,7 @@
 
 Plans was first built on 23 November 2026, at your request, from the screens you drew in Claude Design (8a to 8n). It replaced the one-page planner from Phase 14, and that page's old address, `/plan`, now opens the new one.
 
-On 26 November it was **redesigned** from your second set of screens (10a to 10v). This page describes the redesigned version. The spec is `docs/plans-redesign-spec.md`.
+On 26 November it was **redesigned** from your second set of screens (10a to 10v). This page describes the redesigned version. The spec is `docs/specs/plans-redesign.md`.
 
 ## What it is
 

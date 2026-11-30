@@ -7,7 +7,7 @@
 _Updated by Claude per §17. If this block disagrees with the repo (git log, file tree, `package.json`), the repo wins: fix this block and tell O._
 
 - **Last updated:** 2026-12-01
-- **Current phase:** **Phase 10: P1 items** (Phases 0 to 8 done; Phase 9 built and verified locally, O began deploying by hand on 2026-11-12 (Ledge route added to his existing Cloudflare tunnel; HTTPS check, account creation and step 9 backups still to do); Phase 11 Journal built, its e2e run still pending (pnpm runs again as of 2026-11-24); Phase 12 Voice capture built 2026-11-15; Phase 14 goal planner and multilingual voice built 2026-11-22, planner tried with the real Groq key, other languages not yet spoken; Phase 15 Plans module built 2026-11-23 from O's Claude Design screens, tried end to end with the real Groq key on desktop, phone polish to come; Settings redesign (screens 9a to 9p) built 2026-11-23; Phase 16 task reminders built 2026-11-24 on `feat/reminders`, not yet tried on a phone; Phase 17 salary cycle built 2026-11-30 on `feat/salary-cycle`, tried by O locally, PR #8 open (stacked on `feat/reminders`); Plans redesigned 2026-11-26 from O's screens 10a to 10v on `feat/plans-redesign`)
+- **Current phase:** **Phase 10: P1 items.** Phases 0 to 8 done. Phases 9 and 11 to 17 are built and merged into `main`; what each still needs (O's server steps, phone checks, real Groq speech, e2e runs) is listed under §14. The site is live at the URL in README.
 - **Start date:** 2026-11-10 (Phase 0 began; the §14 stop line is relative to it)
 - **Versions in use:** see §3
 - **Last verified test run:** 2026-12-01 (Plans redesign, screens 10a to 10v, branch `feat/plans-redesign`, merged with main after reminders and the salary cycle): `typecheck` and `lint` clean (one old warning in reminders); all 1,132 Vitest tests pass in two of four full runs, and the other runs each had one timing failure under load (a 20-move drag test timing out at 5 s, the journal-lock PIN tests) that passes on its own. The earlier shifting failure was a test-helper bug (order keys like `a000020` that fractional indexing refuses), fixed in `tests/helpers/data.ts`. Tried in the in-app browser in fake mode (`VOICE_FAKE=1`) before the merge: a whole new plan from goal to Add plan at desktop size in light, the review on a phone in dark, a plan's page at both sizes, the plan's own list as the plan page, the Plans home, Plans in the Tasks Overview, plan tags, the quick-add "Make this a plan?" line. Not tried: real Groq, Ask Ledge in the browser, the busy countdown, a finished plan's page, the View menu, a real phone; e2e not updated or run. Older runs: `docs/reference/test-runs.md`.
@@ -17,7 +17,7 @@ _Updated by Claude per §17. If this block disagrees with the repo (git log, fil
 **Reference files** (moved out of this file to keep it short; read the one that matches your task):
 
 - `docs/reference/test-runs.md`: every earlier verified test run, with what was and was not checked
-- `docs/reference/completed-phases.md`: deliverables and exit criteria of finished Phases 0 to 8
+- `docs/reference/completed-phases.md`: goals, checklists and exit criteria of Phases 0 to 17
 - `docs/reference/claude-md-changelog.md`: the §18 change log of this file
 
 ---
@@ -32,12 +32,12 @@ A self-hosted personal life-management app that the owner (O) will use daily for
 
 1. **Auth**: sign up, sign in, sign out, sessions, protected routes (§5).
 2. **To-do tracker**: the main deliverable, specified in §6.
-3. **Expense tracker**: income, EMIs and loans, expenses and investments with a monthly and yearly summary, modelled on O's Google Sheet. Specified in `docs/expenses-spec.md`; built in Phase 7 (§7).
-4. **Journal** (added at O's request, 2026-11-12): one private page per day with plain facts about the day from Tasks and Expenses, an optional mood and a day picker. Specified in `docs/journal-spec.md`; built in Phase 11.
+3. **Expense tracker**: income, EMIs and loans, expenses and investments with a monthly and yearly summary, modelled on O's Google Sheet. Specified in `docs/specs/expenses.md`; built in Phase 7 (§7).
+4. **Journal** (added at O's request, 2026-11-12): one private page per day with plain facts about the day from Tasks and Expenses, an optional mood and a day picker. Specified in `docs/specs/journal.md`; built in Phase 11.
 
 ### Non-goals for v0.1 (do not build, even if tempting)
 
-Social features, blogs (posting journal entries publicly is parked in `docs/ideas.md`), public profile or portfolio (the one public page about Ledge itself, `/welcome`, was built at O's request on 2026-11-21), calendar sync, email notifications, push notifications other than task reminders (O asked for reminders on his phone on 2026-11-23, `docs/reminders-spec.md`), native mobile app, real-time collaboration, AI features beyond voice capture and the goal planner (O chose Groq for voice on 2026-11-15, `docs/voice-spec.md`, and asked for the planner and multilingual voice on 2026-11-22, `docs/planner-spec.md`; the journal's AI ideas stay parked), file attachments, i18n, rich-text editor, team or shared workspaces, billing.
+Social features, blogs (posting journal entries publicly is parked in `docs/ideas.md`), public profile or portfolio (the one public page about Ledge itself, `/welcome`, was built at O's request on 2026-11-21), calendar sync, email notifications, push notifications other than task reminders (O asked for reminders on his phone on 2026-11-23, `docs/specs/reminders.md`), native mobile app, real-time collaboration, AI features beyond voice capture and the goal planner (O chose Groq for voice on 2026-11-15, `docs/specs/voice.md`, and asked for the planner and multilingual voice on 2026-11-22, `docs/specs/planner.md`; the journal's AI ideas stay parked), file attachments, i18n, rich-text editor, team or shared workspaces, billing.
 
 Park any new idea in `docs/ideas.md` instead of building it.
 
@@ -46,11 +46,11 @@ Park any new idea in `docs/ideas.md` instead of building it.
 ## 2. Working agreement (how Claude should work in this repo)
 
 1. At the start of each session, read this file and `docs/decisions.md`, then check the status snapshot against the repo (§17.5).
-2. **Plan before big changes.** List the files you will create or touch, then proceed. For a new feature or a large multi-file fix, O may run `/build-feature` (Opus plans, Sonnet `implementer` agents build, an Opus `reviewer` checks; `docs/agentic-workflow.md`). Small fixes stay in one session.
+2. **Plan before big changes.** List the files you will create or touch, then proceed. For a new feature or a large multi-file fix, O may run `/build-feature` (Opus plans, Sonnet `implementer` agents build, an Opus `reviewer` checks; `docs/guides/agentic-workflow.md`). Small fixes stay in one session.
 3. Work in small, reviewable steps. Before saying a task is done, run `pnpm typecheck && pnpm lint && pnpm test` and report the result honestly.
 4. **Do not invent library APIs.** Libraries move fast. Check the current official docs before using an API you are not sure about. Use the latest stable versions, pinned in `package.json`.
 5. Do not add a dependency without saying why. Prefer fewer dependencies.
-6. When something is ambiguous (especially anything beyond `docs/expenses-spec.md`), **ask**. Do not guess.
+6. When something is ambiguous (especially anything beyond `docs/specs/expenses.md`), **ask**. Do not guess.
 7. Do not expand scope. Anything not in §1 or §6 goes to `docs/ideas.md`.
 8. When a decision is made or changed, append it to `docs/decisions.md` (date, decision, reason).
 9. Keep `README.md` accurate: setup, env vars, run, deploy, backup and restore.
@@ -92,7 +92,7 @@ Next.js and Better Auth APIs change between versions. **Verify against current d
 ## 4. Project structure
 
 ```
-.env.example  .gitignore  README.md  CLAUDE.md  AGENTS.md (Next.js agent notes)
+.env.example  .gitignore  README.md  CLAUDE.md  AGENTS.md (Next.js agent notes)  PRODUCT.md (product brief for the impeccable design skill)
 package.json  pnpm-workspace.yaml  .npmrc  next.config.ts  eslint.config.mjs  .prettierrc.json
 vitest.config.mts  playwright.config.ts  drizzle.config.ts  components.json
 docker-compose.yml  docker-compose.dev.yml   # prod-like db / dev-only DB port override
@@ -104,33 +104,33 @@ src/
   proxy.ts                  # optimistic cookie redirect only (not real auth); lets sw.js, offline.html, manifest, icons, /welcome and /site/ through; signed-out / shows /welcome
   hooks/                    # shared React hooks (shadcn)
   app/                      # routes (App Router)
-    (auth)/sign-in, sign-up, forgot-password, reset-password   # Google button and reset flow: docs/auth-google-reset-spec.md
-    (site)/welcome          # public page about Ledge (no sign-in); signed-out visitors see it at / (docs/site designs/)
-    (app)/                  # authenticated shell (sidebar + content); page.tsx is Home at / (sign-in lands here; docs/new_design.md screens 1a, 1e)
+    (auth)/sign-in, sign-up, forgot-password, reset-password   # Google button and reset flow: docs/specs/auth-google-reset.md
+    (site)/welcome          # public page about Ledge (no sign-in); signed-out visitors see it at / (docs/design/screens/site/)
+    (app)/                  # authenticated shell (sidebar + content); page.tsx is Home at / (sign-in lands here; docs/design/new-design.md screens 1a, 1e)
       inbox, today, upcoming, completed, all
       (tasks)/              # route group: shared Tasks header; tasks (Overview), today, upcoming, all, completed, lists/[listId], search
       inbox                 # redirects to /tasks (Inbox became the General list)
       expenses/             # layout (tabs + period picker), page (summary), income, emis, spending, investments (§7); loading.tsx skeleton in each
-      journal/              # one page per day (?d=), loading.tsx skeleton; see docs/journal-spec.md
+      journal/              # one page per day (?d=), loading.tsx skeleton; see docs/specs/journal.md
       settings/               # layout (settings column), page (phone home / desktop Account), account, security, appearance, money (salary cycle), voice, journal-lock, tasks, notifications, export, delete, about; loading.tsx skeletons (screens 9a to 9p)
       plan/                   # redirects to /plans/new (the old one-page planner)
-      plans/                  # Plans module (docs/plans-module-spec.md, redesign: docs/plans-redesign-spec.md): home, new/ (?goal= prefills), [id] (plan page), [id]/setup (draft steps and review), [id]/more (Add more tasks); loading.tsx skeletons
+      plans/                  # Plans module (docs/specs/plans-module.md, redesign: docs/specs/plans-redesign.md): home, new/ (?goal= prefills), [id] (plan page), [id]/setup (draft steps and review), [id]/more (Add more tasks); loading.tsx skeletons
     api/journal/lock        # removes the journal unlock (sendBeacon when the page is hidden)
-    api/voice/transcribe, api/voice/understand  # voice capture: audio to words, words to a plan (docs/voice-spec.md)
+    api/voice/transcribe, api/voice/understand  # voice capture: audio to words, words to a plan (docs/specs/voice.md)
     api/avatar              # your own profile photo (bytes from user_avatars)
     api/reminders/[taskId]/done, snooze, api/reminders/subscription   # the service worker's calls (session, origin and ownership checked; outside the proxy so they answer 401, not a redirect)
     api/health, api/export  # health check; export/expense-breakdown and export/cash-flow (PDF reports); export/everything (JSON) and export/tasks (CSV)
   modules/
     auth/                   # sign-in/up, forgot and reset forms, Google button, oauth-errors.ts, reset-email.ts (pure, tested), Zod schemas (client side of auth)
     todos/                  # components/ (list screen, views, task row, drawer, quick add, drag board, Trash, palette, shortcuts), actions/ (server actions), schema.ts (Zod), view-logic.ts, day-views.ts, view-settings.ts (pure, tested)
-    expenses/               # components/ (tab bar and period picker, pending state, transaction launcher, summary sections, cash-flow chart, entries overview and list, entry sheet, money-flow, skeletons), actions.ts, schema.ts (Zod), categories.ts, category-icons.ts, periods.ts, summary.ts, entries-logic.ts, emi-series.ts, context.ts (pure maths tested), report-pdf.ts and reports.ts (PDF reports); salary cycle (docs/salary-cycle-spec.md): salary-cycle.ts and cycle-text.ts (pure, tested), money-period.ts (server: range, label and totals for month or cycle view), cycle-schema.ts, cycle-actions.ts, components/count-by-switch.tsx and salary-cycle-sheet.tsx; see docs/expenses-spec.md
+    expenses/               # components/ (tab bar and period picker, pending state, transaction launcher, summary sections, cash-flow chart, entries overview and list, entry sheet, money-flow, skeletons), actions.ts, schema.ts (Zod), categories.ts, category-icons.ts, periods.ts, summary.ts, entries-logic.ts, emi-series.ts, context.ts (pure maths tested), report-pdf.ts and reports.ts (PDF reports); salary cycle (docs/specs/salary-cycle.md): salary-cycle.ts and cycle-text.ts (pure, tested), money-period.ts (server: range, label and totals for month or cycle view), cycle-schema.ts, cycle-actions.ts, components/count-by-switch.tsx and salary-cycle-sheet.tsx; see docs/specs/expenses.md
     site/                   # the public page: site.css (scoped under .lg), content.ts (copy, links, FAQ, demo data), components/ (nav, hero phone, Before/With switch, voice and quick-add demo using the real parser, FAQ, scroll reveals in site-motion.tsx, page); light only; the mockups show real screenshots in public/site/, made by `SITE_SHOTS=1 pnpm exec playwright test tests/e2e/site-shots.spec.ts --project=desktop`
     home/                   # hints.ts (greeting, task sentence; pure, tested), home-actions.tsx (Add a task, Log a transaction, Jump to anything)
     account/                # Settings: actions.ts (preferences, name, photo, devices, Google, delete, set password), schema.ts, sections.ts, avatar.ts and devices.ts (pure, tested), settings-data.ts, account-content.tsx, ai-usage-card.tsx, components/ (ui.tsx building blocks, settings nav and phone home, one file per section, crop sheet, password fields, skeleton)
-    planner/                # Plans module (docs/plans-module-spec.md, docs/plans-redesign-spec.md): plan-status.ts (health, week, Up next, load, streak, timeline), plan-edit.ts, change.ts (Ask Ledge to change), goal-hint.ts, plan-page.ts (pure, tested), components/shared/ (timeline, status pill, Ask Ledge chips), schema.ts, json-schema.ts, prompt.ts, resolve.ts, fake.ts, estimate.ts, resources.ts, reschedule.ts, phase-label.ts, plan-view.ts (pure, tested), actions.ts (drafts, questions, follow-ups, make, review, add all or nothing, undo, more tasks, rename, status, reschedule, delete, resources), components/ (plans/: home and plan page, flow/: new-plan steps, review/: cards and list)
+    planner/                # Plans module (docs/specs/plans-module.md, docs/specs/plans-redesign.md): plan-status.ts (health, week, Up next, load, streak, timeline), plan-edit.ts, change.ts (Ask Ledge to change), goal-hint.ts, plan-page.ts (pure, tested), components/shared/ (timeline, status pill, Ask Ledge chips), schema.ts, json-schema.ts, prompt.ts, resolve.ts, fake.ts, estimate.ts, resources.ts, reschedule.ts, phase-label.ts, plan-view.ts (pure, tested), actions.ts (drafts, questions, follow-ups, make, review, add all or nothing, undo, more tasks, rename, status, reschedule, delete, resources), components/ (plans/: home and plan page, flow/: new-plan steps, review/: cards and list)
     voice/                  # voice capture: schema.ts (Zod), json-schema.ts (Groq strict schema), prompt.ts, resolve.ts, fake.ts, languages.ts (pure, tested), actions.ts (save and Undo), components/ (voice sheet, review cards, recorder, hold-to-talk, mic button)
-    reminders/              # task reminders (docs/reminders-spec.md): schema.ts (Zod, push-host allowlist), reminder-time.ts (moments, quiet hours, round keys; pure, tested), push-support.ts (browser checks; pure, tested), notification-actions.ts (subscribe, devices, test, settings), components/ (this-device switch, device list)
-    journal/                # components/ (day control, journal day: facts, mood, autosaving page; journal-lock: lock screens and auto-lock; pin-pad; journal-lock-settings), actions.ts, lock-actions.ts (turn on or off, unlock by PIN or password, reset, change, lock again), schema.ts (Zod), limits.ts, day-facts.ts and calendar.ts (pure, tested); see docs/journal-spec.md
+    reminders/              # task reminders (docs/specs/reminders.md): schema.ts (Zod, push-host allowlist), reminder-time.ts (moments, quiet hours, round keys; pure, tested), push-support.ts (browser checks; pure, tested), notification-actions.ts (subscribe, devices, test, settings), components/ (this-device switch, device list)
+    journal/                # components/ (day control, journal day: facts, mood, autosaving page; journal-lock: lock screens and auto-lock; pin-pad; journal-lock-settings), actions.ts, lock-actions.ts (turn on or off, unlock by PIN or password, reset, change, lock again), schema.ts (Zod), limits.ts, day-facts.ts and calendar.ts (pure, tested); see docs/specs/journal.md
   server/
     db/ (client, schema/, migrations)   # schema/auth.ts is generated by the Better Auth CLI
     auth.ts                 # Better Auth config (email and password, Google, reset email, linking)
@@ -151,17 +151,22 @@ src/
   components/
     ui/                     # shadcn primitives
     shell/                  # app sidebar, page header, empty state, theme toggle, sign out, phone tab bar and its filled icons (tab-icons.tsx)
-    dash/                   # dashboard look (docs/design.md): DashCard, StatTile, DeltaPill, DashButton, Sheet (Base UI Drawer); tokens under .dash in globals.css
+    dash/                   # dashboard look (docs/design/dashboard-design.md): DashCard, StatTile, DeltaPill, DashButton, Sheet (Base UI Drawer); tokens under .dash in globals.css
   config/
     app.ts                  # app name, defaults
     modules.ts              # module registry (nav items, routes, icons)
   lib/                      # shared utils: dates.ts (floating dates), money.ts (integer paise), ordering.ts (fractional index), pdf.ts (tiny PDF writer), result.ts, utils.ts
-docs/ decisions.md  ideas.md  agentic-workflow.md (how to build big features with agents)  reference/ (history moved out of this file)  auth-google-reset-spec.md  expenses-spec.md  journal-spec.md  reminders-spec.md (task reminders as push notifications, Phase 16)  salary-cycle-spec.md (count money by salary cycle, Phase 17)  pwa-spec.md (installable app, Phase 13)  work-spec.md (proposal, not built)  voice-spec.md (voice capture with Groq; proposal, not built)  voice-multilingual-spec.md (eleven languages and mixes; first stage built, Phase 14)  planner-spec.md (first planner, Phase 14; replaced)  plans-module-spec.md (Plans module, Phase 15)  plans-design-prompt.md and plans designs/ (O's Claude Design screens 8a to 8n)  plans-redesign-prompt.md and plans-redesign-spec.md (Plans second version, screens 10a to 10v)  settings-design-prompt.md (Settings screens 9a to 9p, built)  design.md  new_design.md (O's Claude Design spec, draft; wins over design.md)      # PRODUCT.md (root): product brief read by the impeccable design skill
+docs/                       # map of everything: docs/README.md
+  decisions.md  ideas.md    # decision log (append only); parked ideas and roadmap
+  specs/                    # one spec per feature, each opening with a Status line (expenses, journal, voice, voice-multilingual, pwa, planner (replaced), plans-module, plans-redesign, reminders, salary-cycle, auth-google-reset; proposals: work, android-app)
+  design/                   # new-design.md (O's Claude Design spec; wins), dashboard-design.md ("dashboard cards"), prompts/ (Claude Design briefs), screens/ (exported screens, kept as exported)
+  guides/                   # deploy.md (home server with Cloudflare Tunnel), agentic-workflow.md (big features with agents)
+  reference/                # history moved out of this file: completed-phases.md, test-runs.md, claude-md-changelog.md
   plain-english/            # layman write-up per phase + glossary (kept in step with the project, §2 item 13)
   brand/                    # logo: logo-prompt.md (brief), concepts.html (all four), logo.html (chosen B), usage.md (rules); SVGs in public/brand/, home-screen PNGs in public/icons/ (scripts/make-icons.py; src/app/manifest.ts lists them)
 .agents/skills/             # third-party agent skills from `npx skills add` (skills-lock.json; Prettier ignores them)
 .claude/agents/            # implementer.md (Sonnet: builds one work package), reviewer.md (Opus, read-only review)
-.claude/skills/            # build-feature/ (the agentic workflow, docs/agentic-workflow.md); svg-logo-designer (third party)
+.claude/skills/            # build-feature/ (the agentic workflow, docs/guides/agentic-workflow.md); svg-logo-designer (third party)
 .claude/worktrees/         # agent worktrees, ignored by git, ESLint, TypeScript and Prettier
 tests/ e2e/ (journal-pin.ts: PIN helper)  integration/  helpers/ (fast-users.ts, users.ts, action-session.ts: shared session and cookie stand-in for action tests)  setup/  stubs/
 ```
@@ -175,7 +180,7 @@ tests/ e2e/ (journal-pin.ts: PIN helper)  integration/  helpers/ (fast-users.ts,
 ## 5. Auth spec
 
 - Email and password sign-up and sign-in via Better Auth. Passwords hashed by the library; never store or log them.
-- **Continue with Google** (O, 2026-11-23; a black button with Google's G **under** the email form, after an "or" rule; "Sign up with Google" on Create account; `docs/auth-google-reset-spec.md`): shown only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. It follows `ALLOW_SIGNUP` (a `user.create.before` hook refuses new users when closed) and links to an existing account with the same email only when that email is verified; a completed password reset verifies it.
+- **Continue with Google** (O, 2026-11-23; a black button with Google's G **under** the email form, after an "or" rule; "Sign up with Google" on Create account; `docs/specs/auth-google-reset.md`): shown only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. It follows `ALLOW_SIGNUP` (a `user.create.before` hook refuses new users when closed) and links to an existing account with the same email only when that email is verified; a completed password reset verifies it.
 - **Forgot password**: a one-time link (60 minutes) emailed through Resend; the same answer whether or not the email exists; a reset ends every session. Without `RESEND_API_KEY` in production, Forgot password? is hidden. Accounts made with Google set a password in Settings › Security; the journal lock needs one.
 - Password forms use `method="post"`, so a submit before hydration never puts a password in the URL.
 - Sessions are server-side, in `httpOnly`, `secure`, `sameSite=lax` cookies. A signed session cookie cache (5 minutes) saves the database lookup on most requests (O's OK, 2026-11-13); signing out on another device can take up to 5 minutes to apply here.
@@ -242,11 +247,11 @@ The reference points are Todoist, Things, TickTick, and Notion tasks: fast captu
 - P0: Date picker with quick options (Today, Tomorrow, Next week, No date) and a typed-date field.
 - P0: Overdue tasks are visually distinct (color and label, never color alone).
 - P1: **Recurring tasks**: daily, weekly (choose weekdays), monthly, yearly, "every N days/weeks/months". Two modes: `fixed` (next date follows the schedule) and `after_completion` (next date counts from completion). On completing a recurring task: insert a completed snapshot (`status=done`, `recurrence_origin_id` points to the original) and advance the original's due date. A repeat can have an optional end date (`recurrence_until`, added 2026-11-13 at O's request: Never, After 1 week, 1 month or 3 months, or a date): once the next date would pass it, ticking the task finishes it like a normal task. Frequent repeats (every day, every 2 to 6 days, or weekly on two or more days) are routines (O, 2026-11-22): Today keeps them in a Repeating card under the day's tasks ("2 of 3 done", folding to one line when all are done), and Upcoming lists each once in a Repeating card at the top instead of on every day. Weekly, monthly and yearly repeats stay on their day, with each later date of a `fixed` one as a read-only preview. A repeat can be ticked only on its day or once it is late, never ahead; unticking its finished copy undoes that round.
-- P1: **Reminders** (O, 2026-11-23; `docs/reminders-spec.md`, Phase 16): one per task (at due time, 5 min to 1 day before, or a custom time), sent as Web Push notifications to every device where reminders are on, even with Ledge closed. Date-only tasks remind at a morning time (09:00). A Settings default applies to new tasks with a time; repeating tasks remind every round; optional quiet hours hold them. Notifications open the task; Done and Snooze 10 min on Android and desktop. iPhone needs Ledge on the Home Screen (iOS 16.4+). Needs the VAPID keys.
+- P1: **Reminders** (O, 2026-11-23; `docs/specs/reminders.md`, Phase 16): one per task (at due time, 5 min to 1 day before, or a custom time), sent as Web Push notifications to every device where reminders are on, even with Ledge closed. Date-only tasks remind at a morning time (09:00). A Settings default applies to new tasks with a time; repeating tasks remind every round; optional quiet hours hold them. Notifications open the task; Done and Snooze 10 min on Android and desktop. iPhone needs Ledge on the Home Screen (iOS 16.4+). Needs the VAPID keys.
 
 **Safety and ergonomics**
 
-- P0: **Undo toast** (6 seconds, docs/new_design.md §1) after complete, delete, and move. Quick add confirms in the sheet itself, with Undo.
+- P0: **Undo toast** (6 seconds, docs/design/new-design.md §1) after complete, delete, and move. Quick add confirms in the sheet itself, with Undo.
 - P0: Delete moves to **Trash** (soft delete, `deleted_at`). A Trash view allows restore or delete forever. Auto-purge after 30 days via a scheduled job or on-load cleanup.
 - P0: Optimistic UI for toggling complete, reordering, and inline edits, with rollback and a toast on failure.
 - P1: **Export** all data as JSON and tasks as CSV (Settings). O will keep a year of data and should be able to leave at any time. Built 2026-11-15 (`/api/export/everything`, `/api/export/tasks`).
@@ -275,7 +280,7 @@ Indexes: `(user_id, list_id, position)`, `(user_id, due_date)` where not deleted
 
 ## 7. Expense tracker (built in Phase 7)
 
-Full spec: **`docs/expenses-spec.md`**. In short:
+Full spec: **`docs/specs/expenses.md`**. In short:
 
 - One **Expenses** entry in the sidebar; inside it tabs **Summary · Income · EMIs & loans · Expenses · Investments**, and a month or year picker kept in the URL (`?y=&m=`).
 - Money is stored as **integer minor units** (paise for INR), never floats. `src/lib/money.ts` formats, parses and does percentages with integer maths. Currency and locale come from `user_settings`.
@@ -288,14 +293,14 @@ Full spec: **`docs/expenses-spec.md`**. In short:
 ## 8. UI and UX guidelines
 
 - **Feel:** calm, fast, minimal; closer to Linear, Notion, or Things than to a busy dashboard. Content first, chrome second.
-- **Layout:** (docs/new_design.md §3, draft, O 2026-11-15) light sidebar from tablet width up, a floating pill tab bar on phones (Home, then up to three pinned modules: Tasks, Expenses, Journal; no Search or More tab; Search, Trash and Settings are tiles on Home, the header Search button shows on phones, Theme and Sign out are in Settings; the lists sit in a Lists menu on the phone Tasks header), right-side detail drawer. Sidebar: Home, a "Modules" label, Tasks and Expense Tracker as equal sections (Tasks first), each header one button that opens and closes it, then Journal (a single link) (Tasks also lists your lists), then Search (Ctrl K), Trash, Settings and the account. One round + button: beside the tab bar on phones, bottom right with a mouse. Log a transaction on Expense Tracker pages, Add a task elsewhere; on Journal, Search and Trash it shows on phones only. Settings has no tab bar and no + on phones (O, 2026-11-23): a settings home with "‹ Home", and each section its own screen with "‹ Settings"; with a mouse a settings column beside the content. Home is the landing page (`/`): greeting, task sentence, Add a task and Log a transaction (opens the sheet in place; `t` on Home), one live hint per module. Plans lives inside Tasks (O, 2026-11-26, screens 10q to 10t): the first line of the sidebar's Tasks section, the Plans section of the phone Tasks Overview and a Plans button in its header, plan lists first under Lists, and Plan as a third type in the + sheet; the + button hides inside the new-plan flow and review.
-- **Design tokens** as CSS variables (colors, radius, spacing). 4/8px spacing scale. No colour emojis anywhere: minimal line icons only (docs/design.md §8). Three typefaces with clear jobs (Phase 8): Geist for body text, Bricolage Grotesque for page titles and big figures, IBM Plex Mono for money, dates and column heads. Light and dark themes, following the system by default with a manual override.
+- **Layout:** (docs/design/new-design.md §3, draft, O 2026-11-15) light sidebar from tablet width up, a floating pill tab bar on phones (Home, then up to three pinned modules: Tasks, Expenses, Journal; no Search or More tab; Search, Trash and Settings are tiles on Home, the header Search button shows on phones, Theme and Sign out are in Settings; the lists sit in a Lists menu on the phone Tasks header), right-side detail drawer. Sidebar: Home, a "Modules" label, Tasks and Expense Tracker as equal sections (Tasks first), each header one button that opens and closes it, then Journal (a single link) (Tasks also lists your lists), then Search (Ctrl K), Trash, Settings and the account. One round + button: beside the tab bar on phones, bottom right with a mouse. Log a transaction on Expense Tracker pages, Add a task elsewhere; on Journal, Search and Trash it shows on phones only. Settings has no tab bar and no + on phones (O, 2026-11-23): a settings home with "‹ Home", and each section its own screen with "‹ Settings"; with a mouse a settings column beside the content. Home is the landing page (`/`): greeting, task sentence, Add a task and Log a transaction (opens the sheet in place; `t` on Home), one live hint per module. Plans lives inside Tasks (O, 2026-11-26, screens 10q to 10t): the first line of the sidebar's Tasks section, the Plans section of the phone Tasks Overview and a Plans button in its header, plan lists first under Lists, and Plan as a third type in the + sheet; the + button hides inside the new-plan flow and review.
+- **Design tokens** as CSS variables (colors, radius, spacing). 4/8px spacing scale. No colour emojis anywhere: minimal line icons only (docs/design/dashboard-design.md §8). Three typefaces with clear jobs (Phase 8): Geist for body text, Bricolage Grotesque for page titles and big figures, IBM Plex Mono for money, dates and column heads. Light and dark themes, following the system by default with a manual override.
 - **Responsive:** mobile-first. Tap targets at least 44px. Usable one-handed on a phone, since O will use it on his phone daily.
 - **Accessibility:** WCAG AA contrast, visible focus rings, full keyboard operation, ARIA for drag and drop (dnd-kit keyboard sensor), respect `prefers-reduced-motion`. Never convey state by color alone.
 - **States:** every view has a designed empty state (one sentence and one action), skeleton loaders (no layout shift), and friendly error states.
 - **Motion:** subtle (150 to 200ms): completion check, drawer slide, list reorder. No decorative animation. A ticked task keeps its tick and strike-through for half a second, then fades and folds away while the rows below glide up (O, 2026-11-16). Switching light and dark spreads the new colours from the clicked button in a circle (View Transitions, `src/lib/theme-transition.ts`; instant with reduced motion; O, 2026-11-23).
 - **Copy:** short, plain, human. Sentence case.
-- **Dashboard look:** the whole expense tracker (Summary and the four entry tabs) uses the second design language in `docs/design.md` (white rounded cards, grey wells, one orange, sheets, chips, skeletons, motion rules in its §9). Other screens move to it only when O asks (rollout is in that file); do not mix it with the Phase 8 look inside one card.
+- **Dashboard look:** the whole expense tracker (Summary and the four entry tabs) uses the second design language in `docs/design/dashboard-design.md` (white rounded cards, grey wells, one orange, sheets, chips, skeletons, motion rules in its §9). Other screens move to it only when O asks (rollout is in that file); do not mix it with the Phase 8 look inside one card.
 
 ---
 
@@ -330,7 +335,7 @@ pnpm db:generate       # drizzle-kit generate migration
 pnpm db:migrate        # apply migrations
 pnpm db:studio         # drizzle studio
 pnpm db:seed           # demo user demo@ledge.test with sample data (dev only; refuses in production)
-docker compose up -d --build   # prod stack: db, migrate (one-shot), app, backup; add `--profile tunnel` for cloudflared (docs/deploy-guide.md)
+docker compose up -d --build   # prod stack: db, migrate (one-shot), app, backup; add `--profile tunnel` for cloudflared (docs/guides/deploy.md)
 sh scripts/restore.sh <backup.sql.gz> [--live]   # restore a backup (scratch database by default)
 sh scripts/deploy.sh [--skip-backup]   # on the server: backup, git pull --ff-only, rebuild, health check, prune
 ```
@@ -354,10 +359,10 @@ GOOGLE_CLIENT_ID=               # optional, with GOOGLE_CLIENT_SECRET: Continue 
 GOOGLE_CLIENT_SECRET=
 RESEND_API_KEY=                 # optional, with EMAIL_FROM: password-reset emails (dev without it: printed in the console)
 EMAIL_FROM=
-GROQ_API_KEY=                   # optional: turns voice capture on (docs/voice-spec.md)
+GROQ_API_KEY=                   # optional: turns voice capture on (docs/specs/voice.md)
 VOICE_FAKE=                     # optional: 1 = answer voice from built-in rules, no Groq (tests, trials)
 # GROQ_TRANSCRIBE_MODEL, GROQ_PARSE_MODEL, VOICE_DAILY_LIMIT (default 30 a day): optional overrides
-VAPID_PUBLIC_KEY=               # optional, all three or none: task reminders as push notifications (docs/reminders-spec.md); `pnpm push:keys` makes a pair
+VAPID_PUBLIC_KEY=               # optional, all three or none: task reminders as push notifications (docs/specs/reminders.md); `pnpm push:keys` makes a pair
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=                  # mailto: or https: contact for the push services
 ```
@@ -370,7 +375,7 @@ Also listed in `.env.example` for the Postgres container: `POSTGRES_USER`, `POST
 
 ## 12. Deployment, backup, security
 
-**Deploy (home server)** (decided 2026-11-11: **Cloudflare Tunnel**; step-by-step guide: `docs/deploy-guide.md`)
+**Deploy (home server)** (decided 2026-11-11: **Cloudflare Tunnel**; step-by-step guide: `docs/guides/deploy.md`)
 
 - Multi-stage `Dockerfile` (stages base, deps, builder, migrator, runner) using Next.js standalone output; the runner is `node:26-alpine` as the non-root user `ledge`.
 - `docker-compose.yml`: `db` (Postgres 18, named volume, healthcheck, port **not** published), `migrate` (one-shot, `service_completed_successfully` before `app` and `backup`), `app` (port bound to `127.0.0.1` only), `cloudflared` (profile `tunnel`, `TUNNEL_TOKEN`; only for a machine without its own tunnel), `backup` (sidecar, nightly).
@@ -431,134 +436,27 @@ This is the canonical plan. It expands the original suggested build order into p
 | 14  | Planner and multilingual voice  | `[~]` built; speech untried   |
 | 15  | Plans module                    | `[~]` redesigned; e2e pending |
 | 16  | Task reminders                  | `[~]` built; phone untried    |
-| 17  | Salary cycle                    | `[~]` built; PR open          |
+| 17  | Salary cycle                    | `[~]` built; merged           |
 
 **Phases 0 to 8** (scaffold, auth, data model, CRUD, views, safety, polish, expense tracker, frontend redesign) are done; their deliverables and exit criteria are in `docs/reference/completed-phases.md`. Read it when you need what a finished phase promised or how it was checked.
 
-### Phase 9: Deploy and backup
+**Phases 9 to 17** are built; their goals, full checklists and exit criteria are in `docs/reference/completed-phases.md`. What is still open:
 
-Goal: running on the home server, backed up, restorable. **Status: built and verified locally (2026-11-11); O began deploying by hand with `docs/deploy-guide.md` on 2026-11-12 (route added to his existing tunnel; the account, the off-site backup copy and the restore test are still to do).** O chose to do the server steps himself, so the items marked (O) cannot be ticked by Claude.
-
-- [x] Multi-stage `Dockerfile` (standalone output, non-root) (2026-11-11)
-- [x] Production `docker-compose.yml` (DB not published, healthcheck, named volume) (2026-11-11)
-- [x] `GET /api/health` returns 200 only when the DB is reachable (2026-11-11)
-- [x] Migrations run as a one-shot step on deploy (2026-11-11)
-- [x] Cloudflare Tunnel service in compose and a step-by-step guide; hostname and Cloudflare account are O's (§16 Q2 answered: Cloudflare Tunnel) (2026-11-11)
-- [ ] (O) Cloudflare Tunnel configured on the real server; HTTPS working
-- [x] Security headers; `pnpm audit --prod` clean (the `shadcn` CLI moved to dev dependencies; 3 dev-tooling advisories reviewed, none ship) (2026-11-11)
-- [x] Nightly `pg_dump` (14 daily, 8 weekly) with verification (2026-11-11)
-- [ ] (O) Backups copied off the machine (guide step 9.2)
-- [x] Restore tested against a real dump, scratch and live paths, locally; restore commands in README (2026-11-11)
-- [ ] (O) Restore tested once on the server; O creates his account, then `ALLOW_SIGNUP=false`
-
-Exit: app reachable over HTTPS; a backup was restored successfully into a scratch database. (Verified locally over http on a production build; HTTPS and the tunnel are verified only when O deploys.)
-
-### Phase 10: P1 items (only if time remains)
-
-Do in this order, one at a time, each with tests and §15 done: natural-language quick add, board view, search, recurrence, export, bulk actions. Other P1 items in §6.2 (duplicate, move, list progress, extra shortcuts, sign out everywhere, delete account, Today header counts) may be slotted in after these, in O's order of preference. Exporting the expense data (JSON and CSV) belongs with the export item.
-
-- [x] Natural-language quick add (chrono-node; chips; parser unit tests) (2026-11-11)
-- [-] Board view: built, then removed at O's request (2026-11-11)
-- [x] Search (Postgres full-text, `/`) (2026-11-11)
-- [x] Recurrence (fixed and after_completion; next-date unit tests) (2026-11-11)
-- [x] Export (JSON of everything, CSV of tasks; expense entries are in the JSON) (2026-11-15)
-- [ ] Bulk actions
-- [ ] Remaining P1 items as chosen by O
-
-Exit: each shipped P1 item meets §15; unshipped ones are noted in `docs/ideas.md` or the status snapshot.
-
-### Phase 11: Journal
-
-Goal: a private journal page per day, with the day's facts from Tasks and Expenses (spec: `docs/journal-spec.md`). Added by O on 2026-11-12 in place of the Blog placeholder and built ahead of the open Phase 10 items. Numbered 11 so the existing phase numbers stay stable.
-
-- [x] Spec agreed with O in chat (questions, phone and desktop sketches) and written to `docs/journal-spec.md` (2026-11-12)
-- [x] `journal_entries` table and `finance_entries.spend_label`; migration 0009 (2026-11-12)
-- [x] Data functions (page, month dots, day facts) and server actions with Zod, ownership and typed results (2026-11-12)
-- [x] Journal page: day picker, facts strip that folds, mood, autosaving page, loading skeleton; Blog placeholder replaced (2026-11-12)
-- [x] Need or want label on expenses (sheet chips, row details, filter chips) and `?day=` filters on the entries tabs and Completed (2026-11-12)
-- [x] Unit tests (facts wording, calendar, input), integration tests (pages, privacy, day facts, label constraint), e2e spec written (2026-11-12)
-- [x] Journal lock (O, 2026-11-16; screens 7a to 7h): optional 4- or 6-digit PIN, server-enforced signed unlock cookie, keypad on phones and boxes on desktop, pauses of 5, 15 then 60 minutes, unlock or reset with the account password, change or turn off with the current PIN, "Lock again" choices, Lock now, Locked on Home and the sidebar; migrations 0012 and 0013; integration tests (2026-11-16)
-- [ ] e2e run (`journal.spec.ts` incl. the PIN lock test, and the updated sidebar, phone and a11y specs): not run yet (pnpm runs again as of 2026-11-24)
-
-Exit: a day's page saves and reloads; facts match the day's tasks and money; another user cannot read or change a page; the §15 definition of done holds (desktop and phone, light and dark, keyboard, empty and loading states).
-
-### Phase 12: Voice capture
-
-Goal: hold + (or press `v`) and speak to add tasks and money, reviewed before saving (spec: `docs/voice-spec.md`). O chose Groq and said "start building" on 2026-11-15, which approved the spec; §13 open questions use the spec's recommendations until O says otherwise (always review, English, new lists created in the plan, 300 a day, `v`).
-
-- [x] 12.1 Foundations: env vars, Groq client (`src/server/groq.ts`, fetch + Zod), `user_settings.voice_enabled` (migration 0011) and the Settings switch, `microphone=(self)`, per-user rate limit (2026-11-15)
-- [x] 12.2 Understanding: schema, strict JSON schema, prompt, resolver, `POST /api/voice/understand`, fake mode; unit tests (2026-11-15)
-- [ ] 12.2 Eval set of 60+ real sentences run against Groq (needs O's key)
-- [x] 12.3 Recording: recorder hook, long-press on both + buttons, voice sheet, `POST /api/voice/transcribe`, desktop mic button, `v`, palette entry, Type instead (2026-11-15)
-- [x] 12.4 Review and save: cards, guessed marks, EMI picker, `applyVoicePlanAction` (all or nothing by taking back on failure), one Undo; integration tests (2026-11-15)
-- [~] 12.5 Hardening: error states, docs and e2e spec written; e2e not run (pnpm); real microphone and real Groq not yet tried
-
-Exit: on O's phone over the tunnel, the §1 example commands go from voice to saved items correctly and Undo reverses each; the §15 definition of done holds.
-
-### Phase 13: Installable app (PWA)
-
-Goal: "Add to Home screen" gives Ledge its own icon and a full-screen window on Android and iPhone; same code, server and data (spec: `docs/pwa-spec.md`). O asked for it on 2026-11-21 ("spec the PWA and start building"). A native app stays parked.
-
-- [x] Spec written: `docs/pwa-spec.md` (2026-11-21)
-- [x] Service worker `public/sw.js` (static files only, never pages or data; offline page `public/offline.html`), `ServiceWorkerRegister` (production only), `/sw.js` no-cache header, proxy lets both through signed out (2026-11-21)
-- [x] Manifest shortcuts, orientation, categories; `appleWebApp` metadata (2026-11-21)
-- [x] `src/proxy.test.ts`: matcher and the worker's privacy rule (2026-11-21)
-- [ ] (O) Installed and tried on his phone over the tunnel; offline page seen with the network off
-
-Exit: installable over HTTPS; offline navigation shows the offline page; nothing from the database is in Cache Storage; the §15 definition of done holds for what is visible (offline page: phone width, light and dark).
-
-### Phase 14: Goal planner and multilingual voice
-
-Goal: describe a goal and get a reviewed plan of tasks (spec: `docs/planner-spec.md`); speak to voice capture in eleven languages and mixes (spec: `docs/voice-multilingual-spec.md`, first stage). O asked on 2026-11-22: "Plan and implement the 2 features", planned by Opus and coded by Sonnet subagents. Both stay on Groq; no new provider.
-
-- [x] Specs: `docs/planner-spec.md` written; build decisions added to `docs/voice-multilingual-spec.md` (2026-11-22)
-- [x] Planner: `/plan` (goal, up to 4 tap-to-answer questions, review cards, Add all with one Undo), `src/modules/planner`, `src/server/planner.ts`, Tasks header button and palette entry; unit and integration tests; e2e spec written (2026-11-22)
-- [x] Planner tried with the real Groq key; prompts fixed so it asks questions and gives a goal its own list, never General by itself (2026-11-22)
-- [x] Multilingual voice: `voice_languages` and `voice_title_language` (migration 0014), Settings chips, Whisper language chosen from them, multilingual system prompt, `dir="auto"` on heard words, Hindi and Telugu fake examples; tests (2026-11-22)
-- [ ] Real speech in Hindi, Telugu and the other languages, and the per-language eval (needs O's microphone and clips)
-- [ ] e2e run (`planner.spec.ts`)
-
-Exit: a goal becomes a saved list of tasks that Undo removes; a Hindi or Telugu command becomes the right plan on O's phone; the §15 definition of done holds.
-
-### Phase 15: Plans module
-
-Goal: plans become a module with history (spec: `docs/plans-module-spec.md`, build plan in its §11; screens: `docs/plans designs/plans-screens.dc.html`, O's 8a to 8n). O asked on 2026-11-23 for the whole feature, planned by Opus and coded by Sonnet subagents. Web first; phone polish after.
-
-- [x] 15.A Data and usage: `plans` table, `tasks.plan_id` and `plan_phase`, `ai_usage`, `user_settings.usd_to_inr` (migration 0015), `plans.milestone_task_ids` (0016), plans in Trash, purge and export, usage recorded for voice and the planner (2026-11-23)
-- [x] 15.B Planner engine: basics, four question kinds, one follow-up round, phases, subtasks, estimates, milestones, resources (search links only), drafts that resume, Add plan all or nothing with Undo, Add more tasks, reschedule, archive, done, delete and restore; one retry after a rate limit (2026-11-23)
-- [x] 15.C Pages: Plans home, plan page with live task rows, menus and sheets, Home card, sidebar count, Settings AI usage card and rupee rate, Trash, palette, Tasks header link, task detail plan chip (2026-11-23)
-- [x] 15.D Flow: goal (with a speak button), basics, one question per screen, follow-ups, making and error, card review (keys, swipe, cut tray, summary), list review with side panel, Add more tasks (2026-11-23)
-- [x] 15.E Tried end to end with the real Groq key on desktop, dark and light (2026-11-23)
-- [x] 15.F Redesign from O's screens 10a to 10v (`docs/plans-redesign-spec.md`): Plans inside Tasks (sidebar Tasks section, Tasks Overview and header, Lists menu), a plan's own list is the plan page, status in words, timeline, Up next, behind banner, kept-by-default review with outline, load strip and phone skim, Ask Ledge to change this (migration 0021), start date and weekdays, Plan what's next, Plans home with Today across your plans, capture-sheet Plan and the quick-add goal hint (2026-11-26)
-- [ ] Tried on a phone with the real Groq key, and the e2e run (`planner.spec.ts`, needs updating for the redesign)
-
-Exit: a goal becomes a saved plan whose page, tasks and history stay; Undo, delete and restore work; the §15 definition of done holds on desktop, then on a phone.
-
-### Phase 16: Task reminders
-
-Goal: a task's reminder arrives on O's phone as a notification at the set time, even with Ledge closed (spec: `docs/reminders-spec.md`, build plan in its §13). O asked on 2026-11-23 and accepted every proposal on 2026-11-24; built with the build-feature workflow (four packages, an Opus review, two fix packages).
-
-- [x] 16.A Data and push: `push_subscriptions`, `task_reminders`, reminder settings (migrations 0018, 0019), VAPID env, `web-push` sender, export (2026-11-24)
-- [x] 16.B Scheduler: 30-second tick in `instrumentation.ts`, moments worked out each tick from the floating due date and timezone, claims, late and quiet rules, snooze, Done and Snooze routes with session, origin and round checks (2026-11-24)
-- [x] 16.C Settings › Notifications and the service worker's push, click, Done, Snooze and subscription-change handling (2026-11-24)
-- [x] 16.D Reminder row in the task drawer and quick add, bell on rows (2026-11-24)
-- [ ] (O) Tried on his phone over the tunnel: a real notification on Android (Done, Snooze) and on an installed iPhone; the server's `.env` needs the three VAPID keys
-- [ ] e2e spec
-
-Exit: a task with a reminder makes a notification arrive on time on a phone with Ledge closed; Done and Snooze work on Android; a signed-out device gets nothing; another user cannot touch the reminders; the §15 definition of done holds.
-
-### Phase 17: Salary cycle
-
-Goal: count Expense Tracker money from one payday to the day before the next, instead of by calendar month (spec: `docs/salary-cycle-spec.md`, build plan at its end). O asked on 2026-11-30 and approved the spec as written; built with the build-feature workflow (wp1 Opus, wp2 and wp3 Sonnet in parallel worktrees, an Opus review, a fix package).
-
-- [x] wp1 Data and maths: `money_view`, `salary_payday`, `salary_day` (migration 0020), `salary-cycle.ts`, `salaryDates` and `dailyKindTotals`, `money-period.ts`, `cycle-actions.ts`; unit, property and integration tests (2026-11-30)
-- [x] wp2 Summary, entry tabs, transaction launcher, PDF reports and the Home hint follow the view (2026-11-30)
-- [x] wp3 Count-by switch in the period popover, setup sheet with a live preview, Settings › Money and its phone row (2026-11-30)
-- [x] Review fixes: links from Search, Journal, Trash and Tasks open the right cycle (`periodOf`), Settings reports follow the view, launcher counts a just-saved salary, stepper debounce, month view untouched (2026-11-30)
-- [x] O tried it on local dev; committed, PR #8 (2026-11-30)
-- [ ] Light mode, a real phone and an e2e spec
-
-Exit: with cycles on, every Expense Tracker figure, list, link and PDF covers the right cycle; month view is unchanged; the §15 definition of done holds.
+- **Phase 9 (Deploy and backup):** (O) Cloudflare Tunnel configured on the real server; HTTPS working
+- **Phase 9 (Deploy and backup):** (O) Backups copied off the machine (guide step 9.2)
+- **Phase 9 (Deploy and backup):** (O) Restore tested once on the server; O creates his account, then `ALLOW_SIGNUP=false`
+- **Phase 10 (P1 items):** Bulk actions
+- **Phase 10 (P1 items):** Remaining P1 items as chosen by O
+- **Phase 11 (Journal):** e2e run (`journal.spec.ts` incl. the PIN lock test, and the updated sidebar, phone and a11y specs): not run yet (pnpm runs again as of 2026-11-24)
+- **Phase 12 (Voice capture):** 12.2 Eval set of 60+ real sentences run against Groq (needs O's key)
+- **Phase 12 (Voice capture):** 12.5 Hardening: error states, docs and e2e spec written; e2e not run (pnpm); real microphone and real Groq not yet tried
+- **Phase 13 (Installable app):** (O) Installed and tried on his phone over the tunnel; offline page seen with the network off
+- **Phase 14 (Goal planner and multilingual voice):** Real speech in Hindi, Telugu and the other languages, and the per-language eval (needs O's microphone and clips)
+- **Phase 14 (Goal planner and multilingual voice):** e2e run (`planner.spec.ts`)
+- **Phase 15 (Plans module):** Tried on a phone with the real Groq key, and the e2e run (`planner.spec.ts`, needs updating for the redesign)
+- **Phase 16 (Task reminders):** (O) Tried on his phone over the tunnel: a real notification on Android (Done, Snooze) and on an installed iPhone; the server's `.env` needs the three VAPID keys
+- **Phase 16 (Task reminders):** e2e spec
+- **Phase 17 (Salary cycle):** Light mode, a real phone and an e2e spec
 
 ### After the phases: O's roadmap (plan only, 2026-11-13)
 
@@ -584,8 +482,8 @@ Not phases yet; do not build any of it without a spec and O's go-ahead. Order: f
 
 Format when answered: replace the question's status with `ANSWERED YYYY-MM-DD: <answer>`, then apply the answer everywhere it matters (§17).
 
-1. Expense tracker spec (categories, accounts, budgets, recurring expenses, reports, import from bank or UPI exports?). **ANSWERED 2026-11-10:** O described it from his Google Sheet (tabs: summary, income, EMIs and loans, expenses, investments; month and year views); written up in `docs/expenses-spec.md` and built in Phase 7. Budgets, recurring entries, custom categories and import are parked in `docs/ideas.md`.
-2. Domain or hostname for the home server, and Cloudflare Tunnel vs Tailscale. **PARTLY ANSWERED 2026-11-11:** Cloudflare Tunnel. The hostname is still O's to choose (it goes in `.env` as `BETTER_AUTH_URL`; see `docs/deploy-guide.md`).
+1. Expense tracker spec (categories, accounts, budgets, recurring expenses, reports, import from bank or UPI exports?). **ANSWERED 2026-11-10:** O described it from his Google Sheet (tabs: summary, income, EMIs and loans, expenses, investments; month and year views); written up in `docs/specs/expenses.md` and built in Phase 7. Budgets, recurring entries, custom categories and import are parked in `docs/ideas.md`.
+2. Domain or hostname for the home server, and Cloudflare Tunnel vs Tailscale. **PARTLY ANSWERED 2026-11-11:** Cloudflare Tunnel. The hostname is still O's to choose (it goes in `.env` as `BETTER_AUTH_URL`; see `docs/guides/deploy.md`).
 3. Is this multi-user from day one, or single-user with `ALLOW_SIGNUP=false` after the first account? **PARTLY ANSWERED 2026-11-12:** O wants other people to be able to use it one day, hosted on his server; for now it stays single-user. What that needs (sign-up, privacy wording, backups) is parked in `docs/ideas.md`.
 4. Final app name and branding. **OPEN** (working name: Ledge)
 
@@ -601,24 +499,24 @@ This file is the project's source of truth for future sessions. Claude updates i
 
 When any of these happens, update the listed places before finishing the task.
 
-| Event                                                                                                                 | Update                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A deliverable is finished, or a phase starts or ends                                                                  | Tick the box in §14, update the phase table and the status snapshot (date, current phase)                                                                           |
-| A test run is made at the end of a task                                                                               | Status snapshot: "Last verified test run" (date and result; move the previous one to `docs/reference/test-runs.md`)                                                 |
-| A decision is made or changed (library, pattern, convention, behaviour)                                               | Append to `docs/decisions.md`; fix any section here that it contradicts                                                                                             |
-| The stack changes or a major version is bumped                                                                        | §3 table and "Versions in use"; `docs/decisions.md` (needs O's OK, §17.3)                                                                                           |
-| A script is added, renamed or removed                                                                                 | §10 (keep equal to `package.json`)                                                                                                                                  |
-| An env var is added, renamed or removed                                                                               | §11, `.env.example`, README                                                                                                                                         |
-| A folder or file layout in §4 changes, or a module is added                                                           | §4 (and the module registry note)                                                                                                                                   |
-| A module is enabled or disabled                                                                                       | Status snapshot "Enabled modules"; §7 if it is expenses                                                                                                             |
-| An open question in §16 is answered                                                                                   | Mark it `ANSWERED` with date; propagate (for example the expense spec becomes `docs/expenses-spec.md` plus a new phase in §14; the hostname goes to §12 and README) |
-| O corrects Claude's behaviour or states a lasting preference                                                          | Add it as a rule in §2 or §9, with the reason if known                                                                                                              |
-| A rule here turns out wrong, impossible or outdated (for example an API changed)                                      | Fix the rule; record why in `docs/decisions.md`                                                                                                                     |
-| The stop line triggers, or a priority changes (P1 dropped, P2 pulled in)                                              | Status snapshot and §14                                                                                                                                             |
-| Scope would change (new feature, new non-goal)                                                                        | Do not build it. Put the idea in `docs/ideas.md`; change §1 or §6 only with O's OK                                                                                  |
-| Deployment facts become known (host, tunnel, backup location)                                                         | §12 and README                                                                                                                                                      |
-| A phase is finished, or anything changes that a phase write-up describes (feature, decision, limit, command, setting) | The matching `docs/plain-english/phase-N-*.md` (create it when the phase ends), the status table in `docs/plain-english/README.md`; follow the writing rules there  |
-| A technical term appears that a beginner would not know                                                               | `docs/plain-english/glossary.md`                                                                                                                                    |
+| Event                                                                                                                 | Update                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A deliverable is finished, or a phase starts or ends                                                                  | Tick the box in §14, update the phase table and the status snapshot (date, current phase)                                                                            |
+| A test run is made at the end of a task                                                                               | Status snapshot: "Last verified test run" (date and result; move the previous one to `docs/reference/test-runs.md`)                                                  |
+| A decision is made or changed (library, pattern, convention, behaviour)                                               | Append to `docs/decisions.md`; fix any section here that it contradicts                                                                                              |
+| The stack changes or a major version is bumped                                                                        | §3 table and "Versions in use"; `docs/decisions.md` (needs O's OK, §17.3)                                                                                            |
+| A script is added, renamed or removed                                                                                 | §10 (keep equal to `package.json`)                                                                                                                                   |
+| An env var is added, renamed or removed                                                                               | §11, `.env.example`, README                                                                                                                                          |
+| A folder or file layout in §4 changes, or a module is added                                                           | §4 (and the module registry note)                                                                                                                                    |
+| A module is enabled or disabled                                                                                       | Status snapshot "Enabled modules"; §7 if it is expenses                                                                                                              |
+| An open question in §16 is answered                                                                                   | Mark it `ANSWERED` with date; propagate (for example the expense spec becomes `docs/specs/expenses.md` plus a new phase in §14; the hostname goes to §12 and README) |
+| O corrects Claude's behaviour or states a lasting preference                                                          | Add it as a rule in §2 or §9, with the reason if known                                                                                                               |
+| A rule here turns out wrong, impossible or outdated (for example an API changed)                                      | Fix the rule; record why in `docs/decisions.md`                                                                                                                      |
+| The stop line triggers, or a priority changes (P1 dropped, P2 pulled in)                                              | Status snapshot and §14                                                                                                                                              |
+| Scope would change (new feature, new non-goal)                                                                        | Do not build it. Put the idea in `docs/ideas.md`; change §1 or §6 only with O's OK                                                                                   |
+| Deployment facts become known (host, tunnel, backup location)                                                         | §12 and README                                                                                                                                                       |
+| A phase is finished, or anything changes that a phase write-up describes (feature, decision, limit, command, setting) | The matching `docs/plain-english/phase-N-*.md` (create it when the phase ends), the status table in `docs/plain-english/README.md`; follow the writing rules there   |
+| A technical term appears that a beginner would not know                                                               | `docs/plain-english/glossary.md`                                                                                                                                     |
 
 ### 17.3 Who may change what
 

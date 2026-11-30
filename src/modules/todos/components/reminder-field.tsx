@@ -15,7 +15,7 @@ const timeInput =
   "h-11 min-w-0 flex-1 rounded-xl bg-dash-well px-3 text-[14px] text-dash-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:h-10";
 
 /**
- * The Reminder choice of a task (docs/reminders-spec.md §3, §5): None, At due time, the "before"
+ * The Reminder choice of a task (docs/specs/reminders.md §3, §5): None, At due time, the "before"
  * times, or a Custom date and time. It is a button that opens a list; every pick is reported at
  * once (the drawer autosaves, quick add keeps it for when the task is saved).
  *

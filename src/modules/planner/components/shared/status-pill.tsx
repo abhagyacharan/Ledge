@@ -41,7 +41,7 @@ export function pillFor(status: PlanStatus, health?: PlanHealth | null): Pill {
 }
 
 /**
- * The plan's status as words and an icon, never colour alone (docs/plans-redesign-spec.md §2):
+ * The plan's status as words and an icon, never colour alone (docs/specs/plans-redesign.md §2):
  * Behind by n, On track or Ends today for an active plan given its `health` (from
  * `planHealth` in plan-status.ts), else Draft, Active, Done or Archived.
  */

@@ -1,6 +1,8 @@
 # Plans module spec (planner, second version)
 
-Drafted for O on 2026-11-23. **Status: built 2026-11-23 as Phase 15** (web first; phone polish and the e2e run to come). The screens are in `docs/plans designs/plans-screens.dc.html`. It replaces the one-page planner at `/plan` (Phase 14, `docs/planner-spec.md`) with a full module. O asked for this on 2026-11-23: plans that stay, a history of them, deeper questions, better review UX, resources, and a view of what the AI costs.
+> **Status:** Built 2026-11-23 · Phase 15 · Look and layout replaced by [plans-redesign.md](plans-redesign.md)
+
+Drafted for O on 2026-11-23. **Status: built 2026-11-23 as Phase 15** (web first; phone polish and the e2e run to come). The screens are in `docs/design/screens/plans/plans-screens.dc.html`. It replaces the one-page planner at `/plan` (Phase 14, `docs/specs/planner.md`) with a full module. O asked for this on 2026-11-23: plans that stay, a history of them, deeper questions, better review UX, resources, and a view of what the AI costs.
 
 ## What changes, in one paragraph
 
@@ -118,7 +120,7 @@ The prompt is told to:
 - fit each day to the time given;
 - keep practice as one repeating task.
 
-The code still enforces every limit (`docs/planner-spec.md` "Rules the code enforces", with the new caps above).
+The code still enforces every limit (`docs/specs/planner.md` "Rules the code enforces", with the new caps above).
 
 **Data model for tasks:**
 
@@ -252,7 +254,7 @@ The existing `/plan` code (`src/modules/planner`) is the starting point and is r
 
 ## Answered by O (2026-11-23)
 
-- **Go-ahead:** build, starting with P.1. **On hold until O is happy with the screens** he is drawing in Claude Design (prompt: `docs/plans-design-prompt.md`).
+- **Go-ahead:** build, starting with P.1. **On hold until O is happy with the screens** he is drawing in Claude Design (prompt: `docs/design/prompts/plans.md`).
 - **Resources:** stage 1 (Search buttons) with this version; real links later.
 - **Follow-ups:** one round of up to 3 follow-up questions, asked only when an answer opens something up.
 - **Phone:** build and try it on the web first; the phone layout and the tab bar question come after everything else is done.

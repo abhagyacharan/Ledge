@@ -1,7 +1,7 @@
 import type { EmiStatus, EntryKind, SpendLabel } from "@/server/db/schema";
 
 /**
- * The fixed lists the expense tracker offers (docs/expenses-spec.md). Categories are stored as
+ * The fixed lists the expense tracker offers (docs/specs/expenses.md). Categories are stored as
  * plain text, so custom categories can be added later without a database migration.
  */
 

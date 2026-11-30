@@ -3,7 +3,7 @@ import { isIsoDate } from "@/lib/dates";
 import { parseRule, WEEKDAYS } from "@/lib/recurrence";
 
 /**
- * Voice capture shapes (docs/voice-spec.md §6). Three layers:
+ * Voice capture shapes (docs/specs/voice.md §6). Three layers:
  *  1. `modelReply`: what the language model must return (mirrors json-schema.ts, strict mode);
  *  2. `voicePlan`: what the review sheet shows and edits, after the server checked it;
  *  3. the same plan sent back to `applyVoicePlanAction`, validated again before anything is saved.

@@ -5,7 +5,7 @@ import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { requireUser } from "@/server/session";
 
 /**
- * The expense tracker's frame (docs/design.md §5c): the title, one toolbar with the five tabs and
+ * The expense tracker's frame (docs/design/dashboard-design.md §5c): the title, one toolbar with the five tabs and
  * the period, and the "Log a transaction" button. While a new period or filter loads, the current
  * figures stay visible, dimmed (PendingRegion).
  */

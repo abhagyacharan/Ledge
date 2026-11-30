@@ -39,7 +39,7 @@ export type SettingsPatch = Partial<
   >
 >;
 
-/** Changes the user's own preferences (Settings, docs/new_design.md screen 5f). */
+/** Changes the user's own preferences (Settings, docs/design/new-design.md screen 5f). */
 export async function updateUserSettings(userId: string, patch: SettingsPatch): Promise<void> {
   if (Object.keys(patch).length === 0) return;
   await getUserSettings(userId); // makes sure the row exists

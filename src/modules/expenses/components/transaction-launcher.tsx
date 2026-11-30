@@ -53,7 +53,7 @@ export function TransactionLauncher({
   listen?: boolean;
   currency: string;
   today: string;
-  /** Salary cycle view (docs/salary-cycle-spec.md): the saved payday and salary dates; null counts by month. */
+  /** Salary cycle view (docs/specs/salary-cycle.md): the saved payday and salary dates; null counts by month. */
   cycle?: CycleSettings | null;
   /** The round + button and its menu. Home leaves it out: its own + adds a task. */
   button?: boolean;
@@ -122,7 +122,7 @@ export function TransactionLauncher({
     <LauncherContext value={{ open }}>
       {children}
 
-      {/* The round + opens the sheet on the kind that fits the page (docs/new_design.md §5
+      {/* The round + opens the sheet on the kind that fits the page (docs/design/new-design.md §5
           "Capture sheet"): Income on Income, EMIs on EMIs, an expense elsewhere. The sheet's type
           row switches kind, or hands over to quick add. */}
       {button ? (

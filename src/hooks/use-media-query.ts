@@ -19,5 +19,5 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** The width from which the task detail docks beside the list (docs/new_design.md §3). */
+/** The width from which the task detail docks beside the list (docs/design/new-design.md §3). */
 export const DOCK_QUERY = "(min-width: 1200px)";

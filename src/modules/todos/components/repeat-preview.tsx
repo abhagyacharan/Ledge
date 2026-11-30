@@ -6,7 +6,7 @@ import { formatTime } from "@/lib/dates";
 import { useTaskLinks } from "./use-task-links";
 
 /**
- * A later date of a repeating task, shown ahead in Upcoming (docs/new_design.md screen 2c). It is
+ * A later date of a repeating task, shown ahead in Upcoming (docs/design/new-design.md screen 2c). It is
  * a read-only preview: a dashed ring, softer text and the words "Preview of a repeat". It opens
  * the real task, which is due on an earlier date.
  */

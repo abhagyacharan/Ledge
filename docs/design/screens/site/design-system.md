@@ -1,6 +1,6 @@
 # Ledge site: design system
 
-For the public showcase page of Ledge (not the app). Feed this file to Claude Design together with `claude-design-prompt.md`. It starts from the app's own tokens (`docs/new_design.md` §2), so product screenshots sit on the page without a colour clash, and adds what a marketing page needs: bigger type, a serif accent, more orange, dark sections.
+For the public showcase page of Ledge (not the app). Feed this file to Claude Design together with `claude-design-prompt.md`. It starts from the app's own tokens (`docs/design/new-design.md` §2), so product screenshots sit on the page without a colour clash, and adds what a marketing page needs: bigger type, a serif accent, more orange, dark sections.
 
 ---
 

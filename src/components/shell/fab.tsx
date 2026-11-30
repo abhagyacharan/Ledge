@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The round "+" button (docs/new_design.md §3). One look and one place for the whole app: Log a
+ * The round "+" button (docs/design/new-design.md §3). One look and one place for the whole app: Log a
  * transaction on Expense Tracker pages, Add a task everywhere else. On a phone it is 56px and sits
  * beside the 64px tab bar, on the same line (centred on it); with a mouse it floats bottom right.
  * On a phone it matches the tab bar beside it (the card surface, its edge and shadow, an ink
@@ -13,7 +13,7 @@ export const FAB_CLASS =
 /**
  * The screens of making a plan (new, a draft's steps and review, Add more tasks) have no round
  * button and no "Hold for voice" note: they have their own buttons, and "Speak your goal" is a
- * real button there (docs/plans-redesign-spec.md §4).
+ * real button there (docs/specs/plans-redesign.md §4).
  */
 export function noFabOnRoute(pathname: string): boolean {
   return /^\/plans\/(new|[0-9a-f-]{36}\/(setup|more))(\/|$)/i.test(pathname);

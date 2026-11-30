@@ -139,7 +139,7 @@ Three blocks. Phones and tablets get one column in this order: overview, list, b
 - Settings opens with an About card: the lockup and "The everyday ledger" line.
 - `EmptyState` has a `compact` option: about 40% shorter on phones, full size from `md`. The Tasks overview's empty Today card uses it.
 
-## 5f1. Journal (2026-11-12, spec: `docs/journal-spec.md`)
+## 5f1. Journal (2026-11-12, spec: `docs/specs/journal.md`)
 
 - **Header:** "Journal", then the day pill (the period pill's track, round arrows and popover, one day at a time; full width on phones, alone at the right from `sm`; no Search button and no round + button on the Journal since 2026-11-12, `q` still opens quick add). The popover is a 7-column day grid (mono weekday initials, 40px cells, ink fill for the chosen day, accent text for today, a 4px dot under days with a page, future days faded and disabled); the month name is a button that switches to the Expenses month grid. Footer: Today and Close.
 - **Facts strip:** a mono "Your day" label with a quiet "Fold away" button. Phones: one card of 60px rows (icon in a well circle, 15px semibold title, 13px soft detail, chevron). From `md`: tiles, one card each (icon, Bricolage 18px title, detail), 3 across, or 2×2 then 4 across from `lg` with the money card. Empty-day cards keep the shape; only the icon turns `--dash-good`. Folded, the strip is one pill (`summaryLine`) with a chevron; focusing the page folds it. Fold and unfold is a 200ms height and opacity change, instant with reduced motion.

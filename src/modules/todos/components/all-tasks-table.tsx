@@ -12,7 +12,7 @@ import { PRIORITY_LABELS, type DateContext } from "./types";
 import { useTaskLinks } from "./use-task-links";
 
 /**
- * All tasks as a table with a mouse (docs/new_design.md screen 6d): task, list, due, details and
+ * All tasks as a table with a mouse (docs/design/new-design.md screen 6d): task, list, due, details and
  * priority in columns, with a quick filter by title. Phones keep the list of rows.
  */
 export function AllTasksTable({

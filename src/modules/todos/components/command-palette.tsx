@@ -76,7 +76,7 @@ function Item({
 }
 
 /**
- * The command palette, Ctrl or Cmd + K (docs/new_design.md §4 and screen 1f): a 56px search field,
+ * The command palette, Ctrl or Cmd + K (docs/design/new-design.md §4 and screen 1f): a 56px search field,
  * then Go to, Actions, your lists and "Search everything" for the words typed, in 44px rows with
  * their shortcuts. Enter runs the highlighted row; Escape closes it.
  */

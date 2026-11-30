@@ -1,5 +1,7 @@
 # Voice capture spec
 
+> **Status:** Built 2026-11-15 · Phase 12 · Not yet tried with a real microphone
+
 Written and approved on 2026-11-15 (O picked Groq, then said "start building"). **Built as Phase 12 (CLAUDE.md §14) the same day**, tested with fake mode; not yet tried with a real Groq key or a real microphone. The §13 questions use the recommendations until O answers. Two differences from the text below: saving is all or nothing by taking back what was written when a step fails, not one database transaction (the data functions each use their own connection); and the desktop mic button sits in the capture sheets' header. Anything beyond this file goes to `docs/ideas.md` first.
 
 ## 1. Why

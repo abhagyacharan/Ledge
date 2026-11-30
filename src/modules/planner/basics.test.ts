@@ -19,7 +19,7 @@ import {
   type PlanBasics,
 } from "./schema";
 
-/** Start date, Weekdays only and the draft's short title (docs/plans-redesign-spec.md §3, §4). */
+/** Start date, Weekdays only and the draft's short title (docs/specs/plans-redesign.md §3, §4). */
 
 const today = "2026-11-22"; // a Sunday
 const context = { today, weekday: "Sunday", timeZone: "Asia/Kolkata", lists: [] };

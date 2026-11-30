@@ -18,7 +18,7 @@ export async function run<T>(
 }
 
 /** How long an Undo toast stays on screen (CLAUDE.md §6.2: about 5 seconds). */
-/** The undo window (docs/new_design.md §1: 6 seconds, paused on hover or focus). */
+/** The undo window (docs/design/new-design.md §1: 6 seconds, paused on hover or focus). */
 export const UNDO_MS = 6000;
 
 /** Shows a toast with an Undo button that runs `undo`. */

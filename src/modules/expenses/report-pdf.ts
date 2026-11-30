@@ -5,7 +5,7 @@ import { formatCycleDay } from "./salary-cycle";
 import type { BreakdownRow, CategoryRow, PeriodTotals, TrendRow } from "./summary";
 
 /**
- * The two printable reports (docs/expenses-spec.md, "Download as PDF"): the expense breakdown by
+ * The two printable reports (docs/specs/expenses.md, "Download as PDF"): the expense breakdown by
  * category for a month or a year, and the annual cash flow trend for a year. Pure: they take the
  * same numbers the Summary screen shows and return the bytes of a PDF. Periods with no entries
  * still print every row, with zeros, so the sheet is complete.

@@ -14,7 +14,7 @@ import { SignOutButton } from "./sign-out-button";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * The desktop sidebar (docs/new_design.md §3, `LedgeSidebar`): the brand, Home, a "Modules" label,
+ * The desktop sidebar (docs/design/new-design.md §3, `LedgeSidebar`): the brand, Home, a "Modules" label,
  * then each module from the registry. A module with views opens to show them; Tasks also shows
  * your lists. Search (Ctrl K), Trash, Settings and your account sit at the bottom. Phones use the
  * bottom tab bar instead (MobileTabBar).

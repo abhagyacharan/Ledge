@@ -4,7 +4,7 @@ import { db as defaultDb, type Database } from "@/server/db/client";
 import { lists, userSettings } from "@/server/db/schema";
 
 export const INBOX_NAME = "General";
-/** General shows the plain list icon: no emoji (docs/design.md §8). */
+/** General shows the plain list icon: no emoji (docs/design/dashboard-design.md §8). */
 export const INBOX_ICON = null;
 
 /**

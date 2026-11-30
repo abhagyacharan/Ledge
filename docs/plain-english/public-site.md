@@ -10,7 +10,7 @@ The page lives at `/welcome`. When a signed-out visitor opens the plain address 
 
 ## Where the design came from
 
-You designed the page yourself in Claude Design, after two drafts. The brief, the colours and fonts, and the reference pictures are in `docs/site designs/`. The page was then rebuilt by hand inside the app so it can be served from the same place.
+You designed the page yourself in Claude Design, after two drafts. The brief, the colours and fonts, and the reference pictures are in `docs/design/screens/site/`. The page was then rebuilt by hand inside the app so it can be served from the same place.
 
 ## What is on it, from top to bottom
 

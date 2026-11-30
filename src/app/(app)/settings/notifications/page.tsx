@@ -10,7 +10,7 @@ import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Notifications" };
 
-/** Settings › Notifications: task reminders as phone and desktop notifications (docs/reminders-spec.md). */
+/** Settings › Notifications: task reminders as phone and desktop notifications (docs/specs/reminders.md). */
 export default async function NotificationsPage() {
   const { userId } = await requireUser();
   const publicKey = vapidPublicKey();

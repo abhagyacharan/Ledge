@@ -42,7 +42,7 @@ export type AppModule = {
   beta?: boolean;
   /**
    * False: registered (palette, `n` key, route) but not drawn as its own sidebar link. Plans lives
-   * inside the Tasks section instead (docs/plans-redesign-spec.md §1).
+   * inside the Tasks section instead (docs/specs/plans-redesign.md §1).
    */
   sidebarLink?: boolean;
   /**
@@ -65,7 +65,7 @@ export const TASK_ROUTES = [
   "/all",
   "/completed",
   "/lists",
-  // Plans lives inside Tasks (docs/plans-redesign-spec.md §1).
+  // Plans lives inside Tasks (docs/specs/plans-redesign.md §1).
   "/plans",
 ];
 
@@ -104,7 +104,7 @@ export const modules: AppModule[] = [
     owns: (path) => path === "/expenses" || path.startsWith("/expenses/"),
   },
   {
-    // One page per day with the day's facts (docs/journal-spec.md). It took the Blog
+    // One page per day with the day's facts (docs/specs/journal.md). It took the Blog
     // placeholder's place (O, 2026-11-12); posting to a blog is parked in docs/ideas.md.
     id: "journal",
     label: "Journal",
@@ -115,7 +115,7 @@ export const modules: AppModule[] = [
     owns: (path) => path === "/journal" || path.startsWith("/journal/"),
   },
   {
-    // Goals turned into tasks (docs/plans-module-spec.md). Fourth, so the phone tab bar (which
+    // Goals turned into tasks (docs/specs/plans-module.md). Fourth, so the phone tab bar (which
     // pins the first three) leaves it to Home and the command palette.
     id: "plans",
     label: "Plans",

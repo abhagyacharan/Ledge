@@ -1,6 +1,6 @@
 # Phase 9: Deploy and backup (getting Ledge onto your server, safely)
 
-**Status:** Built and checked on a development machine on 2026-11-11. **Not finished until you deploy it:** the last steps need your Cloudflare account, your domain and your server, so you do them by hand with the guide ([docs/deploy-guide.md](../deploy-guide.md)). This file says exactly what is done and what is yours.
+**Status:** Built and checked on a development machine on 2026-11-11. **Not finished until you deploy it:** the last steps need your Cloudflare account, your domain and your server, so you do them by hand with the guide ([docs/guides/deploy.md](../guides/deploy.md)). This file says exactly what is done and what is yours.
 
 ## What this phase is for
 
@@ -78,7 +78,7 @@ Not checked (this needs you):
 
 ## What you do now
 
-Follow [docs/deploy-guide.md](../deploy-guide.md) from the top. It takes about an hour. When you are done, tell me, and I will tick the remaining boxes in the plan.
+Follow [docs/guides/deploy.md](../guides/deploy.md) from the top. It takes about an hour. When you are done, tell me, and I will tick the remaining boxes in the plan.
 
 ## Decisions in plain words
 

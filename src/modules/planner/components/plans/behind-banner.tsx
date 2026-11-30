@@ -16,7 +16,7 @@ import { RescheduleSheet, type MenuPlan, type OpenTask } from "./plan-menu";
 import { useDismissedText } from "./use-dismissed";
 
 /**
- * The behind banner (docs/plans redesign 10l, 10m): only for a plan that is behind. A plain
+ * The behind banner (docs/design/screens/plans-redesign 10l, 10m): only for a plan that is behind. A plain
  * question and a preview in words; Move runs the existing reschedule by the suggested days, Not
  * now hides it until a new task becomes overdue (remembered per plan in this browser), and Other
  * ways opens the Reschedule sheet. Calm: the well colour, told by words and an icon.

@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 /**
- * POST /api/voice/transcribe (docs/voice-spec.md §5): multipart with one `audio` file, answers
+ * POST /api/voice/transcribe (docs/specs/voice.md §5): multipart with one `audio` file, answers
  * `{ ok: true, text }` or `{ ok: false, error }`. The audio is passed on to Groq and never stored.
  */
 export async function POST(request: Request) {

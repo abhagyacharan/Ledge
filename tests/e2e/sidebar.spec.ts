@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openJournal } from "./journal-pin";
 
 /**
- * The sidebar (docs/design.md §5e): a module's whole header row is one button that shows and
+ * The sidebar (docs/design/dashboard-design.md §5e): a module's whole header row is one button that shows and
  * hides its pages, without leaving the page you are on. Journal, a module with no sub-pages, is
  * a single link.
  */

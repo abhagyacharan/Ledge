@@ -15,5 +15,4 @@ tests/e2e/.auth
 skills-lock.json
 
 # Design exports from Claude Design (kept as exported)
-docs/*designs/
-docs/plans redesign/
+docs/design/screens/

@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
 export const E2E_JOURNAL_PIN = "2580";
 
 /**
- * Opens a journal URL. The lock is off by default (docs/journal-spec.md, "Journal lock"); if a
+ * Opens a journal URL. The lock is off by default (docs/specs/journal.md, "Journal lock"); if a
  * test left it on, this enters the PIN.
  */
 export async function openJournal(page: Page, url = "/journal") {

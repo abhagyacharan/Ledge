@@ -35,7 +35,7 @@ export const viewport: Viewport = { viewportFit: "cover" };
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: APP_DESCRIPTION,
-  // iPhone "Add to Home Screen": open full screen under the right name (docs/pwa-spec.md).
+  // iPhone "Add to Home Screen": open full screen under the right name (docs/specs/pwa.md).
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 

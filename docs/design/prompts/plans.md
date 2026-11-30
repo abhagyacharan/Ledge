@@ -1,10 +1,10 @@
 # Claude Design prompt: Plans module (screens 8a to 8l)
 
-Paste everything below the line into Claude Design, in the same project as `Ledge.dc.html` so it can reuse `LedgeSidebar`, `LedgeTabBar` and `LedgeTask`. Attach `docs/new_design.md` and `docs/plans-module-spec.md` if the project doesn't have them.
+Paste everything below the line into Claude Design, in the same project as `Ledge.dc.html` so it can reuse `LedgeSidebar`, `LedgeTabBar` and `LedgeTask`. Attach `docs/design/new-design.md` and `docs/specs/plans-module.md` if the project doesn't have them.
 
 ---
 
-Design a new module for Ledge, my personal life app. It's called **Plans**, and it turns a goal into a plan of tasks. It has to look like it was always part of Ledge: use the existing design in `Ledge.dc.html` and the rules in `new_design.md` exactly. Don't invent a new style.
+Design a new module for Ledge, my personal life app. It's called **Plans**, and it turns a goal into a plan of tasks. It has to look like it was always part of Ledge: use the existing design in `Ledge.dc.html` and the rules in `docs/design/new-design.md` exactly. Don't invent a new style.
 
 ## The Ledge look (keep all of this)
 

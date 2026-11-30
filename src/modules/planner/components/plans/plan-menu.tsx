@@ -84,7 +84,7 @@ const actionRing =
   "outline-none focus-visible:shadow-[0_0_0_2px_var(--dash-card),0_0_0_4px_var(--dash-ink)]";
 
 /**
- * The plan's ⋯ menu (docs/plans designs 8l). With a mouse it is a menu; on a phone a bottom sheet.
+ * The plan's ⋯ menu (docs/design/screens/plans 8l). With a mouse it is a menu; on a phone a bottom sheet.
  * Rename and Reschedule open a sheet; Delete is the one action that asks first, because it can
  * take tasks with it. Archive and the status changes need no confirmation and show Undo.
  */

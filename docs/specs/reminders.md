@@ -1,5 +1,7 @@
 # Task reminders spec (phone notifications)
 
+> **Status:** Built 2026-11-24 · Phase 16 · Not yet tried on a phone
+
 Status: **agreed with O on 2026-11-24** (every proposal in §12 accepted). Written 2026-11-23 after O asked for "reminders on phone as notifications for time limit". Built as **Phase 16** with the build-feature workflow (§13).
 
 This changes two lines in CLAUDE.md: §1 lists "push or email notifications" as a non-goal and §6.2 marks reminders as P2. O asking for it counts as OK under §17.3; it is logged in `docs/decisions.md`.
@@ -12,7 +14,7 @@ Not part of this: email or SMS reminders, reminders for expenses or EMIs, locati
 
 ## 2. How it works (Web Push)
 
-Ledge is already an installable web app (Phase 13, `docs/pwa-spec.md`) with a service worker (`public/sw.js`). Web Push is the standard way such an app gets notifications without a native app:
+Ledge is already an installable web app (Phase 13, `docs/specs/pwa.md`) with a service worker (`public/sw.js`). Web Push is the standard way such an app gets notifications without a native app:
 
 1. On a device, O turns on "Reminders on this device" in Settings. The browser asks for permission, then gives Ledge a **push subscription**: an address at the browser maker's push service (Google for Chrome on Android, Apple for iPhone, Mozilla for Firefox) plus two keys.
 2. Ledge stores the subscription for that user and that device.

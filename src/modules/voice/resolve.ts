@@ -11,7 +11,7 @@ import {
 } from "./schema";
 
 /**
- * Turns the model's reply into the plan the review sheet shows (docs/voice-spec.md §6, "the
+ * Turns the model's reply into the plan the review sheet shows (docs/specs/voice.md §6, "the
  * resolver"). Pure: the server passes in the user's lists and unpaid EMIs. The model never sees
  * ids; anything it returns that does not match the user's real data falls back to a default or
  * asks O to choose. Nothing here saves; `applyVoicePlanAction` checks everything again.

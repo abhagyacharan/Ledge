@@ -22,7 +22,7 @@ export type ReminderKind = (typeof REMINDER_KINDS)[number];
 export const REMINDER_OFFSETS = [5, 10, 15, 30, 60, 120, 1440] as const;
 
 /**
- * A task's reminder choice (docs/reminders-spec.md §3, §11). It stores what was chosen, not a
+ * A task's reminder choice (docs/specs/reminders.md §3, §11). It stores what was chosen, not a
  * moment: the scheduler works the moment out on every tick, so moving the due date moves it.
  */
 export const taskReminders = pgTable(

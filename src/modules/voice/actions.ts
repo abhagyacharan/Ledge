@@ -20,7 +20,7 @@ import {
 import { applyVoicePlanInput, type PlanItem, undoVoiceInput, type VoiceReceipt } from "./schema";
 
 /**
- * Saving a reviewed voice plan (docs/voice-spec.md §9). Everything is checked again here: lists
+ * Saving a reviewed voice plan (docs/specs/voice.md §9). Everything is checked again here: lists
  * and EMIs must be the user's own, categories and methods must be real. Then it is saved all or
  * nothing: if any step fails, what was already written is taken back before answering.
  */

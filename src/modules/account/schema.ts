@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { voiceLanguagesSchema } from "@/modules/voice/languages";
 
-/** What a person types to delete their account (docs/new_design.md screen 5f). */
+/** What a person types to delete their account (docs/design/new-design.md screen 5f). */
 export const DELETE_PHRASE = "delete my ledge";
 
 /** Whether `zone` is an IANA time zone this runtime knows ("Asia/Kolkata"). */

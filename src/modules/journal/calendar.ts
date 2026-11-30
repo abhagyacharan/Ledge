@@ -1,7 +1,7 @@
 import { addDaysIso, isIsoDate, isoWeekday, type IsoDate } from "@/lib/dates";
 
 /**
- * Pure date maths for the journal's day picker (docs/journal-spec.md). Days are floating
+ * Pure date maths for the journal's day picker (docs/specs/journal.md). Days are floating
  * `YYYY-MM-DD` strings, read in the user's timezone, like everywhere else in the app.
  */
 

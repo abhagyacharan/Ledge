@@ -70,7 +70,7 @@ const crumb =
   "inline-flex h-11 items-center rounded-full px-1.5 text-[13px] font-medium text-dash-ink-soft outline-none transition-colors duration-150 hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
- * A plan's page (docs/plans-redesign-spec.md §6, screens 10l, 10m, 10n, 10o, 10r, 10v). One page
+ * A plan's page (docs/specs/plans-redesign.md §6, screens 10l, 10m, 10n, 10o, 10r, 10v). One page
  * for two addresses: `/plans/[id]` and the plan's own list `/lists/[id]` (`variant`). From top to
  * bottom: the header with the status in words and the why line, the timeline, Up next today (or
  * the finish card), the behind banner, the phases, Add more tasks and the resources. From 1200px

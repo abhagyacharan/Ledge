@@ -80,7 +80,7 @@ import {
 } from "./schema";
 
 /**
- * The Plans module's server actions (docs/plans-module-spec.md §11). Every one goes through
+ * The Plans module's server actions (docs/specs/plans-module.md §11). Every one goes through
  * `guarded`: signed-in user, Zod, typed result (`{ ok: true, data } | { ok: false, error }`).
  * `refresh()` re-renders the app shell, which covers `/plans` and `/plans/[id]`.
  *
@@ -114,7 +114,7 @@ import {
  *   updateResourcesAction({ planId, resources })   -> { planId }              tick as used, remove, add with an optional pasted http(s) link
  *   planWhatsNextAction({ planId })                -> { planId }              a done plan: a new draft at the goal step, its goal prefilled
  *
- *  "Ask Ledge to change this" (docs/plans-redesign-spec.md §5)
+ *  "Ask Ledge to change this" (docs/specs/plans-redesign.md §5)
  *   suggestTaskChangeAction({ planId, kind, task, takenKeys? }) -> { tasks }  a review card (draft or Add more): 1 or 2 replacement DraftTasks, not saved
  *   changeSavedTaskAction({ planId, taskId, kind }) -> SavedChangeReceipt     a saved open task changed in place (split adds part two after it)
  *   undoChangeSavedTaskAction(receipt)             -> { taskId }              puts it back exactly
@@ -609,7 +609,7 @@ export async function updateResourcesAction(input: unknown) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Plan what's next (docs/plans-redesign-spec.md §6)
+// Plan what's next (docs/specs/plans-redesign.md §6)
 
 export async function planWhatsNextAction(input: unknown) {
   return guarded(planIdInput, input, async ({ planId }, userId) => {
@@ -630,7 +630,7 @@ export async function planWhatsNextAction(input: unknown) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// "Ask Ledge to change this" (docs/plans-redesign-spec.md §5, §7)
+// "Ask Ledge to change this" (docs/specs/plans-redesign.md §5, §7)
 
 /**
  * A review card's change (a draft at review, or Add more tasks on an active plan). Only that task,

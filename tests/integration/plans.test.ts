@@ -23,7 +23,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const actions = await import("@/modules/planner/actions");
 const { deletePlanForeverAction } = await import("@/modules/todos/actions/trash");
 
-/** The Plans module's actions and data functions in fake mode (docs/plans-module-spec.md). */
+/** The Plans module's actions and data functions in fake mode (docs/specs/plans-module.md). */
 
 let a: TestUser;
 let b: TestUser;

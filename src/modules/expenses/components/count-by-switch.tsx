@@ -11,7 +11,7 @@ const OPTIONS: { value: MoneyView; label: string }[] = [
 ];
 
 /**
- * "Count by: Month · Salary cycle" (docs/salary-cycle-spec.md §7): a two-part segmented control.
+ * "Count by: Month · Salary cycle" (docs/specs/salary-cycle.md §7): a two-part segmented control.
  * The chosen half is a raised pill that slides across (it jumps with reduced motion). It is a
  * radio group: arrow keys move and choose, only the chosen half is in the tab order, and the
  * chosen label is heavier and in full ink, so state is never colour alone.

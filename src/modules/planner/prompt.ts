@@ -23,7 +23,7 @@ import {
 } from "./schema";
 
 /**
- * What the language model is told (docs/plans-module-spec.md §3, §7). Pure, so it can be tested and
+ * What the language model is told (docs/specs/plans-module.md §3, §7). Pure, so it can be tested and
  * so the fixed system prompts stay byte-identical between requests (no per-request data in them).
  * Only the goal, the basics, the answers, today's date and the names of the user's lists are ever
  * sent; for "Add more tasks", also that one plan's task titles and whether each is done. Never

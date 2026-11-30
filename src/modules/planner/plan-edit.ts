@@ -4,7 +4,7 @@ import { GOAL_MAX, TITLE_MAX, type DraftPlan, type DraftTask, type PlanPhase } f
 
 /**
  * Edits to a draft in the review, and the prefilled goal of "Plan what's next"
- * (docs/plans-redesign-spec.md §5, §6). Pure, so they are unit tested.
+ * (docs/specs/plans-redesign.md §5, §6). Pure, so they are unit tested.
  */
 
 export type MoveResult = {

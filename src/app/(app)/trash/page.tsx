@@ -19,7 +19,7 @@ import { requireUser } from "@/server/session";
 export const metadata: Metadata = { title: "Trash" };
 
 /**
- * Trash (docs/new_design.md screen 5c): everything deleted, newest first. Each row says what it is,
+ * Trash (docs/design/new-design.md screen 5c): everything deleted, newest first. Each row says what it is,
  * where it came from, when it was deleted and when it goes for good.
  */
 export default async function TrashPage() {

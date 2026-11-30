@@ -28,7 +28,7 @@ const timeInput =
 
 /**
  * Settings › Notifications: reminders on this device, the devices that have them, a test, then the
- * default reminder, the morning time and quiet hours (docs/reminders-spec.md §5, §6). Each setting
+ * default reminder, the morning time and quiet hours (docs/specs/reminders.md §5, §6). Each setting
  * saves on its own with "Saved"; a failure puts the old value back with "Couldn't save".
  */
 export function NotificationsSection({

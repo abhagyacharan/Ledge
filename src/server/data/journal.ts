@@ -12,7 +12,7 @@ import {
 } from "@/server/db/schema";
 
 /**
- * Data functions for the journal (docs/journal-spec.md). Every function takes the authenticated
+ * Data functions for the journal (docs/specs/journal.md). Every function takes the authenticated
  * `userId` and filters by it (CLAUDE.md §5); another user's page looks like a page that does not
  * exist. Dates are floating days in the user's timezone.
  */

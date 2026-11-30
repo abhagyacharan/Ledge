@@ -2,7 +2,7 @@
 
 **Built 2026-11-23** from the screens O made with this brief, with O's changes: no tab bar on Settings on a phone, the Google button under the email form and black, the public-page link in the top right corner of desktop sign-in, and no "Unlock with my account password" switch. Details: `docs/decisions.md`, "Settings redesign".
 
-Paste everything below the line into Claude Design, in the same project as `Ledge.dc.html`, so it can reuse `LedgeSidebar`, `LedgeTabBar` and the existing cards. Attach `docs/new_design.md` if the project doesn't have it. Once the screens are final, they get built from this file and the canvas.
+Paste everything below the line into Claude Design, in the same project as `Ledge.dc.html`, so it can reuse `LedgeSidebar`, `LedgeTabBar` and the existing cards. Attach `docs/design/new-design.md` if the project doesn't have it. Once the screens are final, they get built from this file and the canvas.
 
 ---
 
@@ -13,7 +13,7 @@ I also need room for two new things:
 - **Sign in with Google**, which is being added.
 - **An optional profile picture.**
 
-Use the existing design in `Ledge.dc.html` and the rules in `new_design.md` exactly. Don't invent a new style.
+Use the existing design in `Ledge.dc.html` and the rules in `docs/design/new-design.md` exactly. Don't invent a new style.
 
 ## The Ledge look (keep all of this)
 

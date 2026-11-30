@@ -25,7 +25,7 @@ import { requireUser } from "@/server/session";
 export const metadata: Metadata = { title: "Expenses summary" };
 
 /**
- * The Summary (docs/new_design.md screens 3a and 3f). Phone: the period written as a sum, two
+ * The Summary (docs/design/new-design.md screens 3a and 3f). Phone: the period written as a sum, two
  * small figures for investing, where the money went, then the year's cash flow. Desktop: five
  * figures in a row, the cash flow chart with its table beside the breakdown.
  */

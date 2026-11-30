@@ -27,7 +27,7 @@ import {
 } from "./schema";
 
 /**
- * The journal lock (docs/journal-spec.md, "Journal lock", screens 7a to 7f): turn it on with a
+ * The journal lock (docs/specs/journal.md, "Journal lock", screens 7a to 7f): turn it on with a
  * PIN, unlock with the PIN or the account password, reset a forgotten PIN with the password, and
  * change the PIN or turn the lock off with the current PIN.
  */

@@ -68,13 +68,13 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* Motion curves (docs/design.md): a strong ease-out for UI, and the iOS sheet curve. */
+  /* Motion curves (docs/design/dashboard-design.md): a strong ease-out for UI, and the iOS sheet curve. */
   --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /*
- * Design tokens (CLAUDE.md §8, docs/design.md). One calm palette for the whole app: a soft grey
+ * Design tokens (CLAUDE.md §8, docs/design/dashboard-design.md). One calm palette for the whole app: a soft grey
  * canvas, white cards, near-black ink, grey wells, and one orange used sparingly (the dashboard
  * look). The sidebar is the same light canvas. Every pair is checked by the axe audit in the tests.
  */
@@ -164,7 +164,7 @@
 }
 
 /*
- * The dashboard tokens (docs/design.md §2). They now apply everywhere; the `.dash` class is kept
+ * The dashboard tokens (docs/design/dashboard-design.md §2). They now apply everywhere; the `.dash` class is kept
  * on screens built in this look so they read the same if the defaults ever change again.
  */
 :root,
@@ -194,7 +194,7 @@
   --dash-good-bg: #dcfce7;
   --dash-bad: #b42318;
   --dash-bad-bg: #fee4e2;
-  /* Delayed and medium priority (docs/new_design.md §2). */
+  /* Delayed and medium priority (docs/design/new-design.md §2). */
   --dash-warn: #92400e;
   --dash-warn-bg: #fef3c7;
 }
@@ -272,7 +272,7 @@
   input[type="file"]::file-selector-button {
     cursor: pointer;
   }
-  /* The text caret is orange in every field (docs/new_design.md §1). */
+  /* The text caret is orange in every field (docs/design/new-design.md §1). */
   input,
   textarea,
   [contenteditable="true"] {

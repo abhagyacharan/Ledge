@@ -108,7 +108,7 @@ It also builds the **frame** of the app (the side menu and the page layout) that
 
 ## Added later: Sign in with Google, and Forgot password (2026-11-23)
 
-You asked for two more ways through the front door. Both were built on 2026-11-23. The technical details are in `docs/auth-google-reset-spec.md`.
+You asked for two more ways through the front door. Both were built on 2026-11-23. The technical details are in `docs/specs/auth-google-reset.md`.
 
 ### Continue with Google
 

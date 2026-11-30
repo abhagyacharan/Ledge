@@ -1,7 +1,7 @@
 import { formatInr, formatUsd, microsToPaise } from "@/lib/ai-cost";
 
 /**
- * The words and groupings on the Plans screens (docs/plans designs, 8a to 8n). Pure, so they are
+ * The words and groupings on the Plans screens (docs/design/screens/plans, 8a to 8n). Pure, so they are
  * unit tested; the pages only lay them out. Types are structural so this file never imports server
  * code.
  */

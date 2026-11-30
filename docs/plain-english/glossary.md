@@ -6,7 +6,7 @@ Plain meanings of words that appear in this project. Terms are in alphabetical o
 
 **Accessible.** Usable by everyone, including people who use only a keyboard or a screen reader, or who have trouble seeing low-contrast text.
 
-**Agent (subagent).** A helper copy of Claude that a Claude session starts for one piece of work. It begins with an empty memory, knows only the project notes (CLAUDE.md) and the written brief it is given, does the piece, and reports back. Ledge has two: the implementer, which writes code, and the reviewer, which checks it (docs/agentic-workflow.md).
+**Agent (subagent).** A helper copy of Claude that a Claude session starts for one piece of work. It begins with an empty memory, knows only the project notes (CLAUDE.md) and the written brief it is given, does the piece, and reports back. Ledge has two: the implementer, which writes code, and the reviewer, which checks it (docs/guides/agentic-workflow.md).
 
 **API.** A doorway that programs use to talk to each other. A web address that returns data instead of a page.
 
@@ -22,7 +22,7 @@ Plain meanings of words that appear in this project. Terms are in alphabetical o
 
 **Bottom sheet.** A panel that slides up from the bottom of a phone screen, used here for the add and edit form. You can drag it down to close it.
 
-**Briefing (Work page).** A short daily list of links about a topic you chose, with a line about each. A proposal only (`docs/work-spec.md`); not built.
+**Briefing (Work page).** A short daily list of links about a topic you chose, with a line about each. A proposal only (`docs/specs/work.md`); not built.
 
 **Build.** Turning the code into the finished, optimised version that actually runs for daily use.
 

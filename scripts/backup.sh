@@ -9,7 +9,7 @@
 #
 # Files: /backups/daily/ledge-YYYY-MM-DD-HHMM.sql.gz (newest 14 kept, weekly on Sundays:
 # /backups/weekly/ledge-YYYY-Www.sql.gz, newest 8 kept). A backup on the same disk is NOT enough:
-# copy ./backups somewhere else (docs/deploy-guide.md, "Copy backups off the machine").
+# copy ./backups somewhere else (docs/guides/deploy.md, "Copy backups off the machine").
 #
 # Connection settings come from the standard PGHOST, PGUSER, PGPASSWORD and PGDATABASE variables.
 set -eu

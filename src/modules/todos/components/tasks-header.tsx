@@ -11,7 +11,7 @@ import { ListsMenu } from "./lists-menu";
 import { QUICK_ADD_EVENT } from "./quick-add-button";
 
 /**
- * The top of the Tasks overview (docs/new_design.md screen 2a): the title with Search, then the
+ * The top of the Tasks overview (docs/design/new-design.md screen 2a): the title with Search, then the
  * views as chips that double as sub-navigation ("Today 3" carries today's count). The other views
  * have their own title with a "‹ Tasks" link back here on phones; with a mouse the sidebar lists
  * them.

@@ -95,7 +95,7 @@ export async function setListViewSettingsAction(input: unknown) {
 }
 
 /**
- * Deletes a list but keeps its tasks (docs/new_design.md screen 2i): every open or done task in
+ * Deletes a list but keeps its tasks (docs/design/new-design.md screen 2i): every open or done task in
  * it, with its subtasks, moves to the end of General first, then the empty list goes to Trash.
  */
 export async function trashListKeepTasksAction(input: unknown) {

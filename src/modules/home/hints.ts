@@ -1,11 +1,11 @@
 import { daysBetween, isoWeekday } from "@/lib/dates";
 
-// Plans' row on Home (docs/plans designs 8n) is worded in the planner module, beside its tests.
+// Plans' row on Home (docs/design/screens/plans 8n) is worded in the planner module, beside its tests.
 export { plansHint, type PlansHint } from "@/modules/planner/plan-view";
 export { plansHealthHint, healthFromCounts, type HealthHintPlan } from "./health-hint";
 
 /**
- * The words on Home (docs/new_design.md §1, screens 1a and 1e): a greeting for the time of day, one
+ * The words on Home (docs/design/new-design.md §1, screens 1a and 1e): a greeting for the time of day, one
  * sentence about today's tasks, and one short live hint per module. Pure, so it is unit tested.
  */
 

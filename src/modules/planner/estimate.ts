@@ -1,7 +1,7 @@
 import { MAX_ESTIMATE, MIN_ESTIMATE } from "./schema";
 
 /**
- * The time estimate lives in a task's notes as a first line (docs/plans-module-spec.md §3), so a
+ * The time estimate lives in a task's notes as a first line (docs/specs/plans-module.md §3), so a
  * plan task stays an ordinary task. Format: "About 45 min", "About 1 hr", "About 1 hr 30 min",
  * "About 2 hr". `parseEstimateLine` reads it back; both are pure.
  */

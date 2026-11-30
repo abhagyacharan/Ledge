@@ -59,7 +59,7 @@ high for the orchestrator; normal for implementers.
 1. **Open a new session** in the Ledge folder. Pick **Opus**, effort **high** (extra high for something
    like the mobile app plan).
 2. **Start it:** `/build-feature <what you want>` and, if you have one, the spec:
-   `/build-feature task reminders docs/reminders-spec.md`. No spec? It writes one with you first and
+   `/build-feature task reminders docs/specs/reminders.md`. No spec? It writes one with you first and
    asks its open questions. Answer those; that is where your judgement matters most.
 3. **Stop point 1, the plan.** It shows a table of packages: id, name, model, what each depends on,
    which files each may touch. Check that:
@@ -89,7 +89,7 @@ high for the orchestrator; normal for implementers.
 
 ## Suggested next steps
 
-- **First run:** task reminders (`docs/reminders-spec.md`, a draft). It has a data part, a server part
+- **First run:** task reminders (`docs/specs/reminders.md`, a draft). It has a data part, a server part
   and UI parts: a good size to learn on.
 - **After it works:** change the "Protect main" ruleset so `main` only accepts pull requests that pass
   CI. Then agent work always goes through review.

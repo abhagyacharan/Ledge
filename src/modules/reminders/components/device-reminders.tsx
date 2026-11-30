@@ -59,7 +59,7 @@ function currentSupport(): PushSupport {
 }
 
 /**
- * "Reminders on this device" (docs/reminders-spec.md §2, §8): the switch that asks for permission
+ * "Reminders on this device" (docs/specs/reminders.md §2, §8): the switch that asks for permission
  * and subscribes this browser, the devices that have reminders on, and a test notification.
  */
 export function DeviceReminders({

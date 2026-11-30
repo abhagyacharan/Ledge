@@ -17,7 +17,7 @@ vi.mock("next/headers", async () => (await import("../helpers/action-session")).
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 /**
- * Reminders on tasks (docs/reminders-spec.md §3 to §5): the actions, ownership, duplicate and the
+ * Reminders on tasks (docs/specs/reminders.md §3 to §5): the actions, ownership, duplicate and the
  * bell (`hasReminder`) on view rows, with the Settings default and the "None" override.
  */
 

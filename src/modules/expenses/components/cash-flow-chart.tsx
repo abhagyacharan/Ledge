@@ -20,7 +20,7 @@ function niceCeiling(peakMinor: number): number {
 }
 
 /**
- * One bar per month, made of two rounded bars stacked in it with a small gap (docs/design.md):
+ * One bar per month, made of two rounded bars stacked in it with a small gap (docs/design/dashboard-design.md):
  * money in (solid, bottom) and money out, EMIs plus expenses (orange hatch, on top).
  *
  * Each month is a button: pointing at it shows its figures and fades the other months; choosing

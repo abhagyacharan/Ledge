@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Per-user limits for the voice routes (docs/voice-spec.md §9): 20 requests a minute and a daily
+ * Per-user limits for the voice routes (docs/specs/voice.md §9): 20 requests a minute and a daily
  * cap. Kept in memory: Ledge runs as one server process, and a restart only resets the counts.
  * The clock is a parameter so tests can move time.
  */

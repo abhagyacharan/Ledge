@@ -8,7 +8,7 @@ type Fmt = { currency: string; locale: string };
 /** A money figure whose digits roll to the new value when the period or filter changes. */
 export function MoneyFlow({ minor, fmt }: { minor: number; fmt: Fmt }) {
   const digits = minorDigits(fmt.currency);
-  // Whole rupees drop the paise, as everywhere in the new design (docs/new_design.md §1).
+  // Whole rupees drop the paise, as everywhere in the new design (docs/design/new-design.md §1).
   const shown = minor % 10 ** digits === 0 ? 0 : digits;
   return (
     <NumberFlow

@@ -3,7 +3,7 @@ import { Instrument_Serif } from "next/font/google";
 import { SitePage } from "@/modules/site/components/site-page";
 import "@/modules/site/site.css";
 
-// The site's one extra face: a serif italic for one word per headline (docs/site designs/design-system.md).
+// The site's one extra face: a serif italic for one word per headline (docs/design/screens/site/design-system.md).
 const instrumentSerif = Instrument_Serif({
   variable: "--font-serif",
   subsets: ["latin"],

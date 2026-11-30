@@ -1,5 +1,5 @@
 /**
- * Small text helpers for showing search results (docs/new_design.md screen 5a): which parts of a
+ * Small text helpers for showing search results (docs/design/new-design.md screen 5a): which parts of a
  * text match the search words, and a short piece of a long note around the first match. Pure.
  */
 

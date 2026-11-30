@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * The languages voice capture can expect (docs/voice-multilingual-spec.md). Pure, so Settings,
+ * The languages voice capture can expect (docs/specs/voice-multilingual.md). Pure, so Settings,
  * the server and the tests share one list.
  */
 

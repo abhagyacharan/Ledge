@@ -1,5 +1,7 @@
 # Google sign-in and forgot password
 
+> **Status:** Built 2026-11-23 · Extends CLAUDE.md §5
+
 Asked for by O on 2026-11-23 ("implement google sign in and forgot/reset password"). Built the same day. CLAUDE.md §5 is the parent spec; this file covers only what these two features add.
 
 ## Decisions (O, 2026-11-23)

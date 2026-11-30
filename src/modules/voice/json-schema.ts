@@ -3,7 +3,7 @@ import { ENTRY_KINDS_BY_VOICE, PRIORITY_WORDS, REPEAT_UNITS } from "./schema";
 
 /**
  * The JSON schema sent to Groq with `response_format: { type: "json_schema", strict: true }`
- * (docs/voice-spec.md §6). Strict mode needs every property listed in `required`,
+ * (docs/specs/voice.md §6). Strict mode needs every property listed in `required`,
  * `additionalProperties: false` on every object, and `null` unions for "not said". It mirrors
  * `modelReply` in schema.ts; json-schema.test.ts keeps the two in step.
  */

@@ -1,6 +1,6 @@
 # Claude Design prompt: public page update for Plans
 
-Paste everything below the line into the Claude Design chat that made the Ledge site (`Ledge Site 1.html` and `Ledge Site 2.html`). It asks for changes to that canvas, not a new site. Once the design is final, it gets built into `src/modules/site/`.
+Paste everything below the line into the Claude Design chat that made the Ledge site (`ledge-site-1.html` and `ledge-site-2.html`). It asks for changes to that canvas, not a new site. Once the design is final, it gets built into `src/modules/site/`.
 
 ---
 

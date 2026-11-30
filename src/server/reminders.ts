@@ -45,7 +45,7 @@ import {
 import { pushConfigured, sendToUser, type PushPayload } from "@/server/push";
 
 /**
- * The reminder scheduler (docs/reminders-spec.md §9). Every 30 seconds a tick works out each
+ * The reminder scheduler (docs/specs/reminders.md §9). Every 30 seconds a tick works out each
  * candidate reminder's moment from what was chosen, claims the round in the database so it is
  * sent once even with two processes or overlapping ticks, then sends it with Web Push.
  */

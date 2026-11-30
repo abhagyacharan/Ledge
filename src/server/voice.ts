@@ -21,7 +21,7 @@ import { completeJson, GroqError, transcribe } from "@/server/groq";
 import { takeVoiceRequest } from "@/server/voice-limit";
 
 /**
- * Voice capture on the server (docs/voice-spec.md §5, §6, §9): checks that voice is allowed for
+ * Voice capture on the server (docs/specs/voice.md §5, §6, §9): checks that voice is allowed for
  * this user, builds the context, calls Groq (or the fake), and resolves the reply into a plan.
  * Nothing here saves; nothing here logs audio or words.
  */

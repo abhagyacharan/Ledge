@@ -1,5 +1,5 @@
 /*
- * The public site (docs/site designs/design-system.md, built from O's Claude Design canvas "Ledge site").
+ * The public site (docs/design/screens/site/design-system.md, built from O's Claude Design canvas "Ledge site").
  * Everything is nested under .lg so none of these short class names reach the app. The page is light
  * only (O, 2026-11-21), whatever the app's theme; a section with data-theme="dark" is a dark panel.
  */

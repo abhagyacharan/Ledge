@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { E2E_JOURNAL_PIN, openJournal } from "./journal-pin";
 
 /**
- * The journal (docs/journal-spec.md), against the seeded demo account: the day's facts, folding
+ * The journal (docs/specs/journal.md), against the seeded demo account: the day's facts, folding
  * them away while you write, autosave, mood, the day picker and the links into Tasks and Expenses.
  * It writes on a day well in the past, so it never disturbs today's page.
  */

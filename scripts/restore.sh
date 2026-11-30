@@ -1,6 +1,6 @@
 #!/bin/sh
 # Restore a Ledge backup (CLAUDE.md §12). Run from the project folder on the server, where
-# docker-compose.yml and .env are. Full explanation: docs/deploy-guide.md, "Restore a backup".
+# docker-compose.yml and .env are. Full explanation: docs/guides/deploy.md, "Restore a backup".
 #
 #   sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz
 #       Safe practice run: loads the backup into a scratch database called ledge_restore_test and

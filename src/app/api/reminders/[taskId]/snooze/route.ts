@@ -4,7 +4,7 @@ import { snoozeReminder } from "@/server/reminders";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/reminders/<taskId>/snooze: the notification's Snooze button (docs/reminders-spec.md
+ * POST /api/reminders/<taskId>/snooze: the notification's Snooze button (docs/specs/reminders.md
  * §7). The same reminder rings again in ten minutes. Optional JSON body `{ round }`. 401 when
  * signed out, 403 from another site, 404 for a task that is not this user's open task, 409 for a
  * stale round.

@@ -32,7 +32,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const actions = await import("@/modules/planner/actions");
 
 /**
- * The Plans redesign's engine in fake mode (docs/plans-redesign-spec.md §9): basics with a start
+ * The Plans redesign's engine in fake mode (docs/specs/plans-redesign.md §9): basics with a start
  * date, the short draft title, "Ask Ledge to change this" for a review card and for a saved task
  * with Undo, Today across your plans, Plan what's next, and plan tags on task rows. Every one is
  * checked against another user.

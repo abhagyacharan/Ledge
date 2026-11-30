@@ -1,5 +1,5 @@
 /**
- * A plan's page while it loads (docs/plans redesign 10l, 10m): the title and status, the timeline
+ * A plan's page while it loads (docs/design/screens/plans-redesign 10l, 10m): the title and status, the timeline
  * card, Up next and phase cards at their real sizes, so nothing jumps when the page arrives. From
  * 1200px the summary column is drawn too.
  */

@@ -21,7 +21,7 @@ import { RepeatField } from "@/modules/todos/components/repeat-field";
 import type { EmiChoice, PlanItem } from "../schema";
 
 /**
- * The review sheet's cards (docs/voice-spec.md §4): one per action, every field editable, the
+ * The review sheet's cards (docs/specs/voice.md §4): one per action, every field editable, the
  * AI's own guesses marked, and a remove button. Changes go up through `onChange`.
  */
 

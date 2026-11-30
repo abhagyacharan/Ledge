@@ -8,22 +8,29 @@ Try it out here: https://ledge.abhagyacharan.xyz/
 
 ## What's in it
 
-| Module          | What it does                                                                                                                                                                       | Spec                                                             |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Tasks           | Overview, Today, Upcoming, All, Completed and your lists; subtasks, repeats, natural-language quick add, drag to reorder, Undo, Trash, search, keyboard shortcuts, command palette | [CLAUDE.md §6](CLAUDE.md)                                        |
-| Expense Tracker | Summary, income, EMIs and loans, expenses and investments by month or year; PDF reports                                                                                            | [docs/expenses-spec.md](docs/expenses-spec.md)                   |
-| Journal         | One private page per day with the day's facts and mood; optional PIN lock                                                                                                          | [docs/journal-spec.md](docs/journal-spec.md)                     |
-| Plans           | Describe a goal, answer a few questions, review the suggested tasks and add them as a plan                                                                                         | [docs/plans-module-spec.md](docs/plans-module-spec.md)           |
-| Voice capture   | Hold + and speak tasks and expenses, in eleven languages; always reviewed before saving                                                                                            | [docs/voice-spec.md](docs/voice-spec.md)                         |
-| Account         | Email and password or Google sign-in, forgot password, devices, export (JSON and CSV), delete account                                                                              | [docs/auth-google-reset-spec.md](docs/auth-google-reset-spec.md) |
+| Module          | What it does                                                                                                                                                                       | Spec                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Tasks           | Overview, Today, Upcoming, All, Completed and your lists; subtasks, repeats, natural-language quick add, drag to reorder, Undo, Trash, search, keyboard shortcuts, command palette | [CLAUDE.md §6](CLAUDE.md)                                          |
+| Expense Tracker | Summary, income, EMIs and loans, expenses and investments by month or year; PDF reports                                                                                            | [docs/specs/expenses.md](docs/specs/expenses.md)                   |
+| Journal         | One private page per day with the day's facts and mood; optional PIN lock                                                                                                          | [docs/specs/journal.md](docs/specs/journal.md)                     |
+| Plans           | Describe a goal, answer a few questions, review the suggested tasks and add them as a plan                                                                                         | [docs/specs/plans-module.md](docs/specs/plans-module.md)           |
+| Voice capture   | Hold + and speak tasks and expenses, in eleven languages; always reviewed before saving                                                                                            | [docs/specs/voice.md](docs/specs/voice.md)                         |
+| Account         | Email and password or Google sign-in, forgot password, devices, export (JSON and CSV), delete account                                                                              | [docs/specs/auth-google-reset.md](docs/specs/auth-google-reset.md) |
 
-It installs to a phone's home screen as an app ([docs/pwa-spec.md](docs/pwa-spec.md)). Plans and voice need a Groq API key; everything else works without outside services.
+It installs to a phone's home screen as an app ([docs/specs/pwa.md](docs/specs/pwa.md)). Plans and voice need a Groq API key; everything else works without outside services.
 
 **Status:** in daily use by its owner, being deployed to the home server. Phase-by-phase progress is in [CLAUDE.md §14](CLAUDE.md); decisions are in [docs/decisions.md](docs/decisions.md). New to this? Read the non-technical write-ups in [docs/plain-english](docs/plain-english/README.md).
 
 ## Repository layout
 
 The root holds only files that tools look for there: `package.json` and `pnpm-*` (packages), `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `.prettier*`, `vitest.config.mts`, `playwright.config.ts`, `drizzle.config.ts`, `components.json` (shadcn), `Dockerfile` and `docker-compose*.yml` (deploy; the `.dev` file only publishes the database port on your machine), `.env*.example` (settings templates), and `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md` (notes for coding agents). The app is in `src/`, tests in `tests/`, server scripts in `scripts/`, and specs in `docs/`.
+
+## Documentation
+
+- [docs/README.md](docs/README.md): a map of every doc (specs, design, guides, decisions, ideas).
+- [docs/guides/deploy.md](docs/guides/deploy.md): step-by-step deploy to a home server.
+- [docs/plain-english/](docs/plain-english/README.md): the whole project explained without jargon.
+- [CLAUDE.md](CLAUDE.md): working rules, stack, layout and current status.
 
 ## Setup
 
@@ -52,13 +59,13 @@ Copy `.env.example` to `.env` and fill it in.
 | `ALLOW_SIGNUP`                                      | `true` or `false`. Set to `false` on the server after creating the owner account     |
 | `TZ`                                                | Server timezone (`Asia/Kolkata`)                                                     |
 | `CLIENT_IP_HEADER` (optional)                       | Header a proxy sets to the visitor's address (`cf-connecting-ip` behind Cloudflare)  |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (opt.)   | Turn on "Continue with Google" (setup: docs/auth-google-reset-spec.md)               |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (opt.)   | Turn on "Continue with Google" (setup: docs/specs/auth-google-reset.md)              |
 | `RESEND_API_KEY`, `EMAIL_FROM` (optional)           | Send password-reset emails. Unset in development: the link prints in the console     |
-| `GROQ_API_KEY` (optional)                           | Turns voice capture on (docs/voice-spec.md). Empty: voice is off                     |
+| `GROQ_API_KEY` (optional)                           | Turns voice capture on (docs/specs/voice.md). Empty: voice is off                    |
 | `VOICE_FAKE` (optional)                             | `1` answers voice requests from built-in examples, without Groq (testing)            |
 | `GROQ_TRANSCRIBE_MODEL`, `GROQ_PARSE_MODEL` (opt.)  | Groq model ids; defaults `whisper-large-v3-turbo`, `openai/gpt-oss-120b`             |
 | `VOICE_DAILY_LIMIT` (optional)                      | Voice and planner requests per person per day (default 30, about 15 spoken commands) |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (optional)  | Task reminders as push notifications (docs/reminders-spec.md). `pnpm push:keys`      |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (optional)  | Task reminders as push notifications (docs/specs/reminders.md). `pnpm push:keys`     |
 | `VAPID_SUBJECT` (optional)                          | `mailto:` or `https:` contact for the push services. All three VAPID vars or none    |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Credentials for the Postgres container; must match `DATABASE_URL`                    |
 | `TEST_DATABASE_URL` (optional)                      | Overrides the integration-test database (default: `ledge_test` on the same server)   |
@@ -93,7 +100,7 @@ Unit and integration tests take about 15 seconds. Tests that only need a user us
 
 ## Deploy
 
-Ledge runs on a home server with Docker Compose and is reached over HTTPS through a Cloudflare Tunnel (no router ports are opened). **The full step-by-step guide is [docs/deploy-guide.md](docs/deploy-guide.md).** In short, on the server:
+Ledge runs on a home server with Docker Compose and is reached over HTTPS through a Cloudflare Tunnel (no router ports are opened). **The full step-by-step guide is [docs/guides/deploy.md](docs/guides/deploy.md).** In short, on the server:
 
 ```bash
 cp .env.production.example .env   # fill in the secrets and your https address
@@ -106,7 +113,7 @@ Then add Ledge as one more route on the server's existing Cloudflare tunnel (`le
 
 What is in the stack (`docker-compose.yml`): `db` (Postgres 18, named volume, port not published), `migrate` (one-shot: applies new migrations, then exits), `app` (the Next.js standalone server as a non-root user, port bound to 127.0.0.1 only), `cloudflared` (only with `--profile tunnel`), `backup` (nightly dump). The image is built by the multi-stage `Dockerfile`. A build needs internet access once (packages and fonts); the running app does not.
 
-Update later: `sh scripts/deploy.sh` (safety backup, `git pull --ff-only`, rebuild, health check, prune old images; migrations run automatically; see `docs/deploy-guide.md` §10). After creating your account, set `ALLOW_SIGNUP=false` in `.env` and run `docker compose up -d`.
+Update later: `sh scripts/deploy.sh` (safety backup, `git pull --ff-only`, rebuild, health check, prune old images; migrations run automatically; see `docs/guides/deploy.md` §10). After creating your account, set `ALLOW_SIGNUP=false` in `.env` and run `docker compose up -d`.
 
 ## Backup and restore
 

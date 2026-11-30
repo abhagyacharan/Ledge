@@ -71,7 +71,7 @@ export function ListMenu({ list, taskCount }: { list: List; taskCount: number })
     toast.success(`Moved the tasks to ${result.data.moved} and "${list.name}" to Trash`);
   }
 
-  // Only a list that still has tasks asks first (docs/new_design.md §1); an empty one goes
+  // Only a list that still has tasks asks first (docs/design/new-design.md §1); an empty one goes
   // straight to Trash with Undo.
   function askToDelete() {
     if (taskCount > 0) setConfirmingDelete(true);

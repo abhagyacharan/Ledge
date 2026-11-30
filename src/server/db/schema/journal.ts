@@ -8,7 +8,7 @@ import { user } from "./auth";
 export { MAX_JOURNAL_CHARS, MOOD_MAX, MOOD_MIN };
 
 /**
- * One journal page per day (docs/journal-spec.md). The date is floating, like task due dates:
+ * One journal page per day (docs/specs/journal.md). The date is floating, like task due dates:
  * it is the day in the user's own timezone. Writing in the morning and again in the evening edits
  * the same row. A page with no words and no mood is removed rather than kept empty.
  */

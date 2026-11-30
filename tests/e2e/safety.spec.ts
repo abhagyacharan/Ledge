@@ -224,7 +224,7 @@ test("quick add has every task field: date, priority, notes and repeat", async (
   await dialog.getByRole("button", { name: "More options" }).click();
 
   await dialog.getByRole("button", { name: /^Due date:/ }).click();
-  // A quick choice closes the date picker straight away (docs/new_design.md screen 2e).
+  // A quick choice closes the date picker straight away (docs/design/new-design.md screen 2e).
   await page.getByRole("button", { name: /^Tomorrow/ }).click();
   await dialog.getByRole("radio", { name: "High" }).check();
   await dialog.getByLabel("Notes").fill("Written in quick add");

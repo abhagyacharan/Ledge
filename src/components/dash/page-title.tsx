@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The top of a page in the new design (docs/new_design.md §2 and screens 2b, 2c, 3b): an optional
+ * The top of a page in the new design (docs/design/new-design.md §2 and screens 2b, 2c, 3b): an optional
  * "‹ Back" link (phones only unless `backAlways`, since the sidebar does that job with a mouse),
  * the title in Bricolage, an optional mono line under it and an action on the right.
  */
@@ -60,7 +60,7 @@ export function PageTitle({
 }
 
 /**
- * A card that holds one group of rows (docs/new_design.md §4 "Card"): a small heading line with
+ * A card that holds one group of rows (docs/design/new-design.md §4 "Card"): a small heading line with
  * an optional count or action on the right, then the rows. 16px corners, separate from its
  * neighbours, as in the Today and Upcoming screens.
  */

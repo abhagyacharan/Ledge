@@ -62,7 +62,7 @@ import { completeJson, GroqError } from "@/server/groq";
 import { takeVoiceRequest } from "@/server/voice-limit";
 
 /**
- * The AI planner on the server (docs/plans-module-spec.md, docs/planner-spec.md): checks the key
+ * The AI planner on the server (docs/specs/plans-module.md, docs/specs/planner.md): checks the key
  * and the shared voice rate limit, builds the context, calls Groq or the fake, resolves the reply,
  * and writes one `ai_usage` row per call (counts only). A rate limit from Groq is waited out once
  * inside `groq.ts` (its retry-after, up to 10 seconds, else 3) before it reaches here as
@@ -290,7 +290,7 @@ export async function moreTasksForUser(
 }
 
 /**
- * "Ask Ledge to change this" (docs/plans-redesign-spec.md §5, §7): one task rewritten as Easier,
+ * "Ask Ledge to change this" (docs/specs/plans-redesign.md §5, §7): one task rewritten as Easier,
  * Harder, Shorter or split in two. Only that task, the plan's basics and its goal are sent. Same
  * key, rate limit and retry as the rest of the planner; usage is recorded as `plan_change`.
  * Nothing is saved here.

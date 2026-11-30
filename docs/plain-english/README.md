@@ -57,7 +57,7 @@ The work is done in thirteen steps, called phases, always in the same order. A p
 - **Phase 6: Polish (done).** See [phase-6-polish.md](phase-6-polish.md).
 - **Phase 7: Expense tracker (done).** See [phase-7-expense-tracker.md](phase-7-expense-tracker.md).
 - **Phase 8: Frontend redesign (done).** See [phase-8-redesign.md](phase-8-redesign.md).
-- **Phase 9: Deploy and backup (built; you deploy it).** See [phase-9-deploy-and-backup.md](phase-9-deploy-and-backup.md) and the step-by-step [deploy guide](../deploy-guide.md).
+- **Phase 9: Deploy and backup (built; you deploy it).** See [phase-9-deploy-and-backup.md](phase-9-deploy-and-backup.md) and the step-by-step [deploy guide](../guides/deploy.md).
 - **Phase 10: Extra features, only if time remains (in progress).** See [phase-10-extra-features.md](phase-10-extra-features.md). Done so far: type tasks in plain sentences, search, and repeating tasks (a board view was built and then removed at your request). Still to come: export your data, and select many tasks at once.
 - **Phase 11: Journal (built; its browser tests have not run yet).** See [phase-11-journal.md](phase-11-journal.md). It was added at your request and built before the rest of Phase 10.
 - **Phase 12: Voice capture (built; waiting for your Groq key to be tried for real).** See [phase-12-voice.md](phase-12-voice.md). Hold + and speak to add tasks and money.

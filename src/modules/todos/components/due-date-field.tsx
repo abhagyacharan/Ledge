@@ -42,7 +42,7 @@ function parseTypedDate(text: string, today: string, locale: string): string | n
 }
 
 /**
- * The due date picker (docs/new_design.md screen 2e, CLAUDE.md §6.2): four quick choices (Today,
+ * The due date picker (docs/design/new-design.md screen 2e, CLAUDE.md §6.2): four quick choices (Today,
  * Tomorrow, Next week, No date) with the day they land on, a field that understands typed dates
  * ("16 nov", "next fri"), a month calendar (today has a ring, the chosen day is filled) and an
  * optional time. A quick choice or a calendar day closes it straight away.

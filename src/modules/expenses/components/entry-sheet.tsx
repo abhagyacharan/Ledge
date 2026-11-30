@@ -63,7 +63,7 @@ type Props = {
 };
 
 /**
- * The second row inside Transaction (docs/new_design.md screen 1c): the money kinds. Task and
+ * The second row inside Transaction (docs/design/new-design.md screen 1c): the money kinds. Task and
  * Plan sit in the type row above it (screen 10t).
  */
 const TYPES: EntryTypeOption[] = [
@@ -96,7 +96,7 @@ const field =
   "h-11 w-full rounded-xl border border-dash-edge bg-dash-card px-3.5 text-base text-dash-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-dash-ink-soft focus-visible:border-dash-ink/40 focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-dash-bad md:h-10 md:text-sm";
 
 /**
- * Add or edit one entry, in a sheet (docs/expenses-spec.md for the fields per kind). The amount
+ * Add or edit one entry, in a sheet (docs/specs/expenses.md for the fields per kind). The amount
  * comes first and large, because it is what you type most; choices are chips you tap, not menus.
  */
 export function EntrySheet({

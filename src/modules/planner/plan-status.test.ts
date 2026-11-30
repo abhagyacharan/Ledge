@@ -25,7 +25,7 @@ import {
 } from "./plan-status";
 import type { DraftPlan, DraftTask, PlanPhase } from "./schema";
 
-/** Plan status maths (docs/plans-redesign-spec.md §2). */
+/** Plan status maths (docs/specs/plans-redesign.md §2). */
 
 const start = "2026-11-23"; // a Monday
 const end = "2026-12-20"; // a Sunday: 28 days, 4 weeks

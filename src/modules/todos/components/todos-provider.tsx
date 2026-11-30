@@ -15,7 +15,7 @@ type TodosData = {
   weekStartsOn: number;
   /** The planner is on (the server has an AI key): quick add's goal hint and the Plan type show. */
   planner: boolean;
-  /** Task reminders (docs/reminders-spec.md): off without push keys; the Settings default for new tasks with a time. */
+  /** Task reminders (docs/specs/reminders.md): off without push keys; the Settings default for new tasks with a time. */
   reminders: {
     available: boolean;
     morningTime: string;

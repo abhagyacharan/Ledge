@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export type PillTab = { label: string; href: string; icon: LucideIcon; current: boolean };
 
 /**
- * A module's views as one pill bar (docs/design.md §5c), used by the Expense Tracker and Tasks.
+ * A module's views as one pill bar (docs/design/dashboard-design.md §5c), used by the Expense Tracker and Tasks.
  * The current view is a raised pill that slides to the next one. On a phone each tab is a line
  * icon (the name is still read out) and the cells share the full width; wider screens show names.
  */

@@ -19,7 +19,7 @@ export const journalMonthSchema = z.object({
 
 export type SaveJournalInput = z.infer<typeof saveJournalSchema>;
 
-/** The journal PIN: 4 or 6 digits (docs/journal-spec.md, "Journal lock"). */
+/** The journal PIN: 4 or 6 digits (docs/specs/journal.md, "Journal lock"). */
 export const journalPin = z.string().regex(/^(\d{4}|\d{6})$/, "Use 4 or 6 digits");
 
 const matching = <T extends { pin: string; confirm: string }>(v: T) => v.pin === v.confirm;

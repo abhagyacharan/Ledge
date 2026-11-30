@@ -1,7 +1,7 @@
 import { highlightParts } from "@/lib/search-text";
 
 /**
- * Text with the search words marked (docs/new_design.md §4 "Command palette", screen 5a): weight
+ * Text with the search words marked (docs/design/new-design.md §4 "Command palette", screen 5a): weight
  * 600 and a 2px orange underline, so a match never rests on colour alone.
  */
 export function Highlight({ text, words }: { text: string; words: string[] }) {

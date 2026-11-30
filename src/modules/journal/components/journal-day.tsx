@@ -35,7 +35,7 @@ const AUTOSAVE_MS = 800;
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 /**
- * One journal day (docs/journal-spec.md): the day's facts first, then mood and the page. The facts
+ * One journal day (docs/specs/journal.md): the day's facts first, then mood and the page. The facts
  * fold into one line as soon as you start writing (or with "Fold away"); tap the line to open
  * them again. Everything saves by itself, a moment after you stop typing and when you leave.
  */
@@ -139,7 +139,7 @@ export function JournalDay({
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
-      {/* Which day this is in words, and the save status (docs/new_design.md screens 4a, 4d). */}
+      {/* Which day this is in words, and the save status (docs/design/new-design.md screens 4a, 4d). */}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="font-mono text-xs font-medium text-dash-ink-soft">{relativeLabel}</p>
@@ -331,7 +331,7 @@ function FactRow({ fact }: { fact: ShownFact }) {
 }
 
 /**
- * Mood as a five-step segmented control in words (docs/new_design.md §5 "Journal page"): the
+ * Mood as a five-step segmented control in words (docs/design/new-design.md §5 "Journal page"): the
  * chosen one is raised with a check; choosing it again clears it, as does "Clear".
  */
 function MoodPicker({

@@ -19,7 +19,7 @@ import {
 import { PinPad } from "./pin-pad";
 
 /**
- * The journal lock on screen (docs/journal-spec.md, "Journal lock"; docs/new_design.md screens
+ * The journal lock on screen (docs/specs/journal.md, "Journal lock"; docs/design/new-design.md screens
  * 7a to 7e, 7h).
  *
  * - `JournalLockScreen`: choose a PIN (7a), locked (7b, 7h), wrong PIN (7c), paused (7d), and

@@ -16,7 +16,7 @@ import { useRecorder } from "./use-recorder";
 import { VOICE_EVENT, VoiceAvailable, type VoiceCommand } from "./voice-events";
 
 /**
- * Voice capture (docs/voice-spec.md §3, §4): one sheet that listens, shows the words, then the
+ * Voice capture (docs/specs/voice.md §3, §4): one sheet that listens, shows the words, then the
  * cards to check. Nothing is saved until Add all. Mounted once in the app layout, it answers the
  * round + button's long press, the desktop mic button and `v`.
  */

@@ -29,7 +29,7 @@ export const auth = betterAuth({
     minPasswordLength: PASSWORD_MIN_LENGTH,
     maxPasswordLength: PASSWORD_MAX_LENGTH,
     autoSignIn: true,
-    // Forgot password (docs/auth-google-reset-spec.md). The link opens /reset-password?token=...
+    // Forgot password (docs/specs/auth-google-reset.md). The link opens /reset-password?token=...
     // An account that only has Google gets its first password this way too.
     resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,
     // Whoever asked for the reset may be locking someone else out: end every other sign-in.

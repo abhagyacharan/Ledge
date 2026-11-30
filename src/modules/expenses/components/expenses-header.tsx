@@ -31,7 +31,7 @@ const title =
   "font-display text-[32px] leading-[1.1] font-semibold tracking-[-0.015em] md:text-[40px] md:tracking-[-0.02em]";
 
 /**
- * The top of every Expense Tracker page (docs/new_design.md screens 3a, 3b, 3f). Summary: the
+ * The top of every Expense Tracker page (docs/design/new-design.md screens 3a, 3b, 3f). Summary: the
  * module title, the period with arrows, and the five areas as chips (phones; the sidebar lists
  * them with a mouse). An entry area: "‹ Summary" with the period as a compact pill on phones, then
  * the area's name. With a mouse the period sits on the right with a Log button.

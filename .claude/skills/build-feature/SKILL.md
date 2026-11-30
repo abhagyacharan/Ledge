@@ -7,9 +7,9 @@ description: Plan a big Ledge feature or fix with Opus, build it with Sonnet imp
 
 You are the **orchestrator**: an Opus session at high effort. You think, plan, brief, check and
 integrate. The `implementer` agents (Sonnet) write the code; the `reviewer` agent (Opus, read-only)
-checks it. O decides at the two stop points. The full guide for O is `docs/agentic-workflow.md`.
+checks it. O decides at the two stop points. The full guide for O is `docs/guides/agentic-workflow.md`.
 
-Arguments: what to build, and optionally a spec path (`/build-feature reminders docs/reminders-spec.md`).
+Arguments: what to build, and optionally a spec path (`/build-feature reminders docs/specs/reminders.md`).
 
 ## 0. Is this the right tool?
 
@@ -22,7 +22,7 @@ session. Five small UI fixes are one session, done one after another, not five a
 - CLAUDE.md is loaded. Read `docs/decisions.md` and the spec if there is one. Read the code the feature
   touches; for wide searches use the Explore agent so file dumps stay out of your context.
 - If the feature changes §1 scope, §5 auth, §6 priorities or another rule that needs O's OK (§17.3),
-  or if there is no spec yet: write or finish the spec in `docs/<feature>-spec.md`, list the open
+  or if there is no spec yet: write or finish the spec in `docs/specs/<feature>.md`, list the open
   questions, and ask O. Do not plan packages on open questions.
 
 ## 2. Plan the packages (orchestrator)
@@ -64,7 +64,7 @@ order. Wait for O's go-ahead or changes. Do not spawn agents before that.
 
   ```
   Package: wp<N> <name>   (use wp<N> for the test database name)
-  Feature and spec: <one paragraph of what the feature is> — spec: docs/<feature>-spec.md §<sections>
+  Feature and spec: <one paragraph of what the feature is> — spec: docs/specs/<feature>.md §<sections>
   Already in place: <what earlier packages built: files, function names, schema columns>
   Do: <from the plan>
   Files you may touch: <from the plan>
@@ -102,4 +102,4 @@ repo's template). CI must pass. O merges.
 
 Finish with: the PR link, the packages and who built them, the checks and CI result, the review
 verdict, and what is still unchecked (phone, real Groq key, e2e). Note any lesson for this workflow in
-`docs/agentic-workflow.md` ("Lessons" section) so the next run is better.
+`docs/guides/agentic-workflow.md` ("Lessons" section) so the next run is better.

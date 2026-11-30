@@ -156,7 +156,7 @@ function FadeLine({ text, className }: { text: string; className?: string }) {
 }
 
 /**
- * "When does your salary come?" (docs/salary-cycle-spec.md §7): the setup sheet opened the first
+ * "When does your salary come?" (docs/specs/salary-cycle.md §7): the setup sheet opened the first
  * time someone counts by salary cycle. Standalone, so the period picker opens it. Saving stores
  * the payday, switches the view and refreshes the page in place (no reload).
  */

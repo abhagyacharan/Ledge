@@ -9,7 +9,7 @@ You will use Ledge mostly on your phone. Once it runs on your home server, you c
 ## The order
 
 1. **Fix small bugs** you notice while using it.
-2. **Put it on the home server by hand**, following the [deploy guide](../deploy-guide.md), and check it works.
+2. **Put it on the home server by hand**, following the [deploy guide](../guides/deploy.md), and check it works.
 3. **Automatic updates.** After this, saving a change to GitHub is enough: the server fetches it and restarts the app by itself.
 4. **The glass look.** A new appearance. No new functions.
 5. **Smarter search.**
@@ -111,7 +111,7 @@ Letting other people have accounts on your server is a bigger step. It needs ema
 
 ## A new idea: the Work page (14 November 2026)
 
-**Not built. It is a written proposal only**, in [`docs/work-spec.md`](../work-spec.md).
+**Not built. It is a written proposal only**, in [`docs/specs/work.md`](../specs/work.md).
 
 The idea is yours. You tell the app what you are working on, for example "System design", and whether you want things to learn from, news, or both. Each morning at a time you pick, a short briefing is waiting: three to five real links, each with a line saying what it is and why it suits you. If one interests you, one tap turns it into a task. The task has no due date unless you give it one; the app does not guess.
 
@@ -149,4 +149,4 @@ How it would work, in plain words:
 - Your recording and the words are not kept anywhere in Ledge. Groq's own rules decide what Groq keeps, so read those before switching it on.
 - It costs very little: speech-to-text is about a hundredth of a rupee per command, and the language model a similar tiny amount.
 
-The full plan, with every screen, rule and step, is in `docs/voice-spec.md`. It would be built as Phase 12 in about four to five days of work, but only after you approve the plan and create a Groq account and key.
+The full plan, with every screen, rule and step, is in `docs/specs/voice.md`. It would be built as Phase 12 in about four to five days of work, but only after you approve the plan and create a Groq account and key.

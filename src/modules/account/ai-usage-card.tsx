@@ -18,7 +18,7 @@ export type UsageMonth = {
 const nf = new Intl.NumberFormat("en-US");
 
 /**
- * Settings, "AI usage" (docs/plans designs 8m): what Voice and the Planner used this month and last,
+ * Settings, "AI usage" (docs/design/screens/plans 8m): what Voice and the Planner used this month and last,
  * and what that would cost on Groq's paid plan. Always an estimate, worked out from token counts;
  * on the free plan nothing is charged. With a mouse both months sit side by side with a table; a
  * phone switches months with a segmented control.

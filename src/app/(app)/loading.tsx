@@ -1,5 +1,5 @@
 /**
- * Shown while a view loads (docs/new_design.md screen 2i, "Loading"): a title, a mono line and a
+ * Shown while a view loads (docs/design/new-design.md screen 2i, "Loading"): a title, a mono line and a
  * card of task rows at their real sizes, so nothing jumps when the page arrives.
  */
 export default function Loading() {

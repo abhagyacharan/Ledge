@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * A progress ring (docs/plans designs 8a, 8b): a conic gradient with the percent in the middle.
+ * A progress ring (docs/design/screens/plans 8a, 8b): a conic gradient with the percent in the middle.
  * Only the most recently touched plan's ring is orange; the others are ink (`accent` false).
  * The percent is also in the accessible name, so the colour never carries it alone.
  */

@@ -21,7 +21,7 @@ export const PLAN_STEPS = ["goal", "basics", "questions", "followups", "making",
 export type PlanStep = (typeof PLAN_STEPS)[number];
 
 /**
- * A plan (docs/plans-module-spec.md §6): the goal, the answers, its phases and resources, and the
+ * A plan (docs/specs/plans-module.md §6): the goal, the answers, its phases and resources, and the
  * link to the list its tasks live in. The jsonb columns are validated with Zod when read
  * (src/server/data/plans.ts), so a bad row can never crash a page.
  */

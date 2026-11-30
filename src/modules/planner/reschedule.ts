@@ -1,7 +1,7 @@
 import { addDaysIso, daysBetween } from "@/lib/dates";
 
 /**
- * Rescheduling a plan (docs/plans-module-spec.md §2d): done by code, never by the AI. Both modes
+ * Rescheduling a plan (docs/specs/plans-module.md §2d): done by code, never by the AI. Both modes
  * are one date mapping applied to every open task's due date and repeat end, and to the phases.
  * Nothing ever lands before today. Pure, so it is unit tested.
  */

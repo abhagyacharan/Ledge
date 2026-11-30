@@ -23,7 +23,7 @@ import { createUser, resetAuthData, type TestUser } from "../helpers/fast-users"
 import { sendNotification } from "../helpers/web-push-mock";
 
 /**
- * Reminder data and the push sender (docs/reminders-spec.md). User B must not read, set or clear
+ * Reminder data and the push sender (docs/specs/reminders.md). User B must not read, set or clear
  * A's reminders, nor delete A's subscriptions. Web Push itself is mocked.
  */
 

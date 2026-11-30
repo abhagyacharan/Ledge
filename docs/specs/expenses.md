@@ -1,5 +1,7 @@
 # Expense tracker spec (Phase 7)
 
+> **Status:** Built 2026-11-11 · Phase 7
+
 Written 2026-11-10 from O's description and a screenshot of O's Google Sheet. O asked for the same functionality as the sheet, with the design left to us and "better where we can". Where O left a choice open, the choice below is ours and is logged in `docs/decisions.md`.
 
 ## Where it lives
@@ -31,7 +33,7 @@ One table, `finance_entries`, holds all four kinds. Common columns, plus a few c
 | `amount_minor`                                            | integer paise, greater than 0                                                                                                            |
 | `notes`                                                   | optional, up to 1000 characters                                                                                                          |
 | `payment_method`                                          | expenses only                                                                                                                            |
-| `spend_label`                                             | expenses only, optional: `need` or `want` (2026-11-12, for the journal; see `docs/journal-spec.md`)                                      |
+| `spend_label`                                             | expenses only, optional: `need` or `want` (2026-11-12, for the journal; see `docs/specs/journal.md`)                                     |
 | `lender`, `emi_type`, `status`, `paid_on`                 | EMIs only. `status` is `scheduled`, `paid` or `delayed`; `paid_on` is set only when paid                                                 |
 | `platform`                                                | investments only (the broker or app)                                                                                                     |
 
@@ -91,7 +93,7 @@ Deleting moves an entry to **Trash** (the same Trash screen, 30 days, restore or
 
 ## Salary cycle (2026-11-30)
 
-Optional: count money from one payday to the day before the next instead of by calendar month. The URL, month grid and arrows keep their shape; `m` then means the cycle named for that month. Spec: `docs/salary-cycle-spec.md`.
+Optional: count money from one payday to the day before the next instead of by calendar month. The URL, month grid and arrows keep their shape; `m` then means the cycle named for that month. Spec: `docs/specs/salary-cycle.md`.
 
 ## Seed data
 

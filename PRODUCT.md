@@ -1,6 +1,6 @@
 # Product
 
-Read by design tooling (the `impeccable` skill). Facts come from `CLAUDE.md` and `docs/design.md`; when they disagree, those files win.
+Read by design tooling (the `impeccable` skill). Facts come from `CLAUDE.md` and `docs/design/dashboard-design.md`; when they disagree, those files win.
 
 ## Register
 

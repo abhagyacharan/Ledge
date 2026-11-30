@@ -15,7 +15,7 @@ const button =
   "h-12 w-full rounded-full text-[15px] font-semibold md:h-11 md:text-sm focus-visible:shadow-[0_0_0_2px_var(--dash-card),0_0_0_4px_var(--dash-ink)]";
 
 /**
- * Confirmation before something that is hard to undo (docs/new_design.md screen 2i): the
+ * Confirmation before something that is hard to undo (docs/design/new-design.md screen 2i): the
  * destructive choice as a red pill, an optional gentler alternative under it, then Cancel.
  */
 export function ConfirmDialog({

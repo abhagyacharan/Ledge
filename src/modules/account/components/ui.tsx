@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { initials, shownAvatar } from "../avatar";
 
 /**
- * The pieces every Settings section is built from (docs/settings-design-prompt.md, screens 9a to
+ * The pieces every Settings section is built from (docs/design/prompts/settings.md, screens 9a to
  * 9p): white cards of 14px rows, small group labels, switches with a written On or Off, choice
  * rows with an ink tick, pills, and the "Saved" mark that fades after 2 seconds.
  */

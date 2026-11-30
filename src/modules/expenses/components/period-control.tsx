@@ -38,7 +38,7 @@ function RoundButton({
 }
 
 /**
- * Month or salary cycle (docs/salary-cycle-spec.md §7). With it, the popover gets the "Count by"
+ * Month or salary cycle (docs/specs/salary-cycle.md §7). With it, the popover gets the "Count by"
  * switch, the pill names cycles ("Dec cycle") and the calendar shows the chosen cycle's dates.
  */
 export type CycleControl = {
@@ -76,7 +76,7 @@ export function PeriodControl({
   onChange: (next: Period) => void;
   yearOnly?: boolean;
   label?: string;
-  /** Only the pill ("Nov 2026"), for the entry tabs' top bar (docs/new_design.md screen 3b). */
+  /** Only the pill ("Nov 2026"), for the entry tabs' top bar (docs/design/new-design.md screen 3b). */
   compact?: boolean;
   cycle?: CycleControl;
   /** The pill that opens the calendar, for a sheet that should hand focus back to it. */

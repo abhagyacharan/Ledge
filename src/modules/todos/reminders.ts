@@ -9,7 +9,7 @@ import type { ReminderChoice } from "@/modules/reminders/schema";
 export { rowToChoice, type ReminderRowLike };
 
 /**
- * Pure helpers for a task's reminder in the task screens (docs/reminders-spec.md §3, §5): the
+ * Pure helpers for a task's reminder in the task screens (docs/specs/reminders.md §3, §5): the
  * words for each choice, whether the Settings default applies to a task, and whether a row gets
  * its bell. Shared by the server (bell on rows) and the drawer and quick add (the field).
  */

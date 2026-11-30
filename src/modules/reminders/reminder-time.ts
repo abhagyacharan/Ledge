@@ -11,7 +11,7 @@ import {
 import { parseReminderDefault, type ReminderChoice } from "./schema";
 
 /**
- * When a reminder goes out (docs/reminders-spec.md §3 to §7, §9, §10). Pure: no server imports,
+ * When a reminder goes out (docs/specs/reminders.md §3 to §7, §9, §10). Pure: no server imports,
  * no clock of its own. The scheduler works the moment out on every tick from what was chosen, the
  * task's floating due date and time, and the user's timezone, so moving a due date, a repeat
  * moving to its next round, or a timezone change all move the reminder with no extra step.

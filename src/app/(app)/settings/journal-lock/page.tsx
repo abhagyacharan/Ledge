@@ -8,7 +8,7 @@ import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Journal lock" };
 
-/** Settings › Journal lock (screen 9l, which replaced 7f; docs/journal-spec.md). */
+/** Settings › Journal lock (screen 9l, which replaced 7f; docs/specs/journal.md). */
 export default async function JournalLockPage() {
   const { userId } = await requireUser();
   const [lock, settings, methods] = await Promise.all([

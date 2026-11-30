@@ -1,5 +1,7 @@
 # Salary cycle (Expense Tracker)
 
+> **Status:** Built 2026-11-30, merged (PR #8) · Phase 17 · Light mode and a real phone not yet checked
+
 Status: **built, 2026-11-30** (branch `feat/salary-cycle`, not yet tried by O on local dev). O asked for it ("Salary cycle to be added…", parked in `docs/ideas.md` the same day) and to spec, plan and build it with the build-feature workflow. O approved every **Proposed** answer as written at stop point 1. Two rules were refined while building, with the reviewer's agreement: the weekend rule in §3 and the naming rule in §5 (both logged in `docs/decisions.md`).
 
 ## 1. The problem

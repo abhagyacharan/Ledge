@@ -48,7 +48,7 @@ describe("proxy without a session cookie", () => {
   });
 });
 
-describe("service worker privacy rule (docs/pwa-spec.md)", () => {
+describe("service worker privacy rule (docs/specs/pwa.md)", () => {
   const source = readFileSync(join(process.cwd(), "public", "sw.js"), "utf8");
 
   it("only handles navigations and static files", () => {

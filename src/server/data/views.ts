@@ -146,7 +146,7 @@ export function getOpenRepeatingTasks(userId: string): Promise<ViewTask[]> {
 }
 
 /**
- * "Today across your plans" (docs/plans-redesign-spec.md §3): open top-level tasks of the given
+ * "Today across your plans" (docs/specs/plans-redesign.md §3): open top-level tasks of the given
  * plans due on or before `today` (overdue first), finished copies of repeats left out.
  */
 export function getPlansDueByTasks(

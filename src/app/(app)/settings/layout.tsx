@@ -3,7 +3,7 @@ import { pushConfigured } from "@/server/push";
 import { APP_VERSION } from "@/server/version";
 
 /**
- * Settings (docs/settings-design-prompt.md, screens 9a to 9p): one section at a time. With a mouse
+ * Settings (docs/design/prompts/settings.md, screens 9a to 9p): one section at a time. With a mouse
  * the settings column sits beside the content; on a phone the settings home lists the sections
  * and each opens as its own screen, with no tab bar (O, 2026-11-23).
  */

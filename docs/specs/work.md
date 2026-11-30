@@ -1,5 +1,7 @@
 # Work spec (daily briefings)
 
+> **Status:** Proposal, not built · Drafted 2026-11-14 · No phase
+
 Drafted for O on 2026-11-14 from his description in chat. **Status: proposal. Nothing here is built, and it is not a phase in CLAUDE.md §14 yet.** It needs O's answers to the open questions at the end, and his go-ahead, before any code. It is the first feature that uses AI, which CLAUDE.md §1 lists as a non-goal until O picks a provider.
 
 ## What it is
@@ -60,7 +62,7 @@ Added and dismissed items from the last 30 days are fed back into the next brief
 
 ## The page
 
-Uses the dashboard look (`docs/design.md`).
+Uses the dashboard look (`docs/design/dashboard-design.md`).
 
 - **Route:** `/work`. One entry in the sidebar, after Journal, from the module registry. It shows a small dot when there is an unread briefing.
 - **Phones:** the tab bar is full at five tabs, so Work sits in the More sheet, above Trash (open question 3).

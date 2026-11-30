@@ -5,7 +5,7 @@ import { plans, tasks } from "@/server/db/schema";
 import { getPlan, type PlanRecord } from "./plans";
 
 /**
- * Reads for a plan's page that the plan data functions do not cover (docs/plans-redesign-spec.md
+ * Reads for a plan's page that the plan data functions do not cover (docs/specs/plans-redesign.md
  * §1, §6). Every function takes the authenticated `userId` and filters by it (CLAUDE.md §5).
  */
 

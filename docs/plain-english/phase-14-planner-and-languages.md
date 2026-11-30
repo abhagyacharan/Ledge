@@ -35,7 +35,7 @@ You can change any task (its words, date, priority or repeat), remove one, or ad
 - **"Write titles in"**: English (the default, so your lists stay in one language) or "As I said them", which keeps your own words in their own script.
 - The words Ledge heard show in their own script on the review sheet, and Urdu reads right to left.
 
-**Why no new service.** A speech service made for Indian languages could hear Telugu or Odia better, but it would mean a second company, a second key and a second bill. This first step uses only Groq. If some languages are heard badly, that is the next step (`docs/voice-multilingual-spec.md` lists the choices).
+**Why no new service.** A speech service made for Indian languages could hear Telugu or Odia better, but it would mean a second company, a second key and a second bill. This first step uses only Groq. If some languages are heard badly, that is the next step (`docs/specs/voice-multilingual.md` lists the choices).
 
 **What was checked.** Automatic tests for the language rules, the instructions to the AI, the new settings and the practice mode. In the browser, turning Telugu on in Settings was saved and still on after reloading.
 

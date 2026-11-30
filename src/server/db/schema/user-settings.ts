@@ -22,11 +22,11 @@ export type VoiceTitleLanguage = (typeof VOICE_TITLE_LANGUAGES)[number];
 export const JOURNAL_RELOCK = ["leave", "1m", "5m", "close"] as const;
 export type JournalRelock = (typeof JOURNAL_RELOCK)[number];
 
-/** How the Expense Tracker counts money: calendar months or salary cycles (docs/salary-cycle-spec.md). */
+/** How the Expense Tracker counts money: calendar months or salary cycles (docs/specs/salary-cycle.md). */
 export const MONEY_VIEWS = ["month", "cycle"] as const;
 export type MoneyView = (typeof MONEY_VIEWS)[number];
 
-/** When salary comes (docs/salary-cycle-spec.md §3). */
+/** When salary comes (docs/specs/salary-cycle.md §3). */
 export const SALARY_PAYDAYS = ["last_working", "second_last_working", "fixed"] as const;
 export type SalaryPayday = (typeof SALARY_PAYDAYS)[number];
 
@@ -43,9 +43,9 @@ export const userSettings = pgTable(
     /** ISO 4217 currency code. */
     currency: text("currency").notNull().default("INR"),
     locale: text("locale").notNull().default("en-IN"),
-    /** Voice capture on or off (docs/voice-spec.md §9); it also needs GROQ_API_KEY on the server. */
+    /** Voice capture on or off (docs/specs/voice.md §9); it also needs GROQ_API_KEY on the server. */
     voiceEnabled: boolean("voice_enabled").notNull().default(true),
-    /** Languages the person speaks to voice capture (ISO 639-1 codes; docs/voice-multilingual-spec.md). */
+    /** Languages the person speaks to voice capture (ISO 639-1 codes; docs/specs/voice-multilingual.md). */
     voiceLanguages: text("voice_languages")
       .array()
       .notNull()
@@ -54,7 +54,7 @@ export const userSettings = pgTable(
     voiceTitleLanguage: text("voice_title_language", { enum: VOICE_TITLE_LANGUAGES })
       .notNull()
       .default("english"),
-    /** The journal lock (docs/journal-spec.md, "PIN lock"): a scrypt hash of the 4-digit PIN, or null. */
+    /** The journal lock (docs/specs/journal.md, "PIN lock"): a scrypt hash of the 4-digit PIN, or null. */
     journalPinHash: text("journal_pin_hash"),
     /** Wrong PINs in a row; five lock the PIN for a while. */
     journalPinFailures: smallint("journal_pin_failures").notNull().default(0),
@@ -65,9 +65,9 @@ export const userSettings = pgTable(
     journalPinLockouts: smallint("journal_pin_lockouts").notNull().default(0),
     /** When the journal locks again: leaving it, 1 or 5 minutes away, or closing Ledge. */
     journalRelock: text("journal_relock", { enum: JOURNAL_RELOCK }).notNull().default("leave"),
-    /** Paise per US dollar, for showing AI costs in rupees (docs/plans-module-spec.md §5). */
+    /** Paise per US dollar, for showing AI costs in rupees (docs/specs/plans-module.md §5). */
     usdToInr: integer("usd_to_inr").notNull().default(8500),
-    /** Default reminder for tasks that get a time: none, at_due or before:<minutes> (docs/reminders-spec.md §5). */
+    /** Default reminder for tasks that get a time: none, at_due or before:<minutes> (docs/specs/reminders.md §5). */
     reminderDefault: text("reminder_default").notNull().default("none"),
     /** When the default last changed; it applies only to tasks created after this. */
     reminderDefaultSince: timestamp("reminder_default_since", { withTimezone: true }),

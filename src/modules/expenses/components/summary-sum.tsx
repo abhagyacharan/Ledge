@@ -9,7 +9,7 @@ import type { BreakdownRow, EmiProgress, PeriodTotals } from "../summary";
 type Fmt = { currency: string; locale: string };
 
 /**
- * Money as the new design writes it (docs/new_design.md §1): Plex Mono, lakh grouping, no paise
+ * Money as the new design writes it (docs/design/new-design.md §1): Plex Mono, lakh grouping, no paise
  * when the amount is whole rupees, and a true minus sign for money going out ("−₹3,642").
  */
 export function money(minor: number, fmt: Fmt, sign: "minus" | "auto" = "auto"): string {
@@ -62,7 +62,7 @@ function Change({
 }
 
 /**
- * The phone Summary as a sum (docs/new_design.md §5 "Summary as a sum", screen 3a): Inflows, minus
+ * The phone Summary as a sum (docs/design/new-design.md §5 "Summary as a sum", screen 3a): Inflows, minus
  * EMIs and loans, minus living expenses, a double rule, then Net savings (or "Overspent" with a
  * minus) with the savings rate and the change against the month before.
  */

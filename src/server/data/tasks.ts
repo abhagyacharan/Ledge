@@ -26,7 +26,7 @@ import { getUserSettings } from "./settings";
 
 /**
  * A task as the screens show it. `hasReminder` is set by the list and view queries (the bell).
- * The plan tag (docs/plans-redesign-spec.md §1, "Start freelancing · Week 2") comes from
+ * The plan tag (docs/specs/plans-redesign.md §1, "Start freelancing · Week 2") comes from
  * `withPlanTags`: `planTitle` is set only when the task's plan is active or done and not in Trash
  * (the task's own `planId` and `planPhase` columns say which plan and phase id).
  */
@@ -241,7 +241,7 @@ export type NewTaskInput = {
   recurrenceRule?: string | null;
   recurrenceMode?: RecurrenceMode;
   recurrenceUntil?: string | null;
-  /** The plan this task belongs to (docs/plans-module-spec.md) and the phase of it. Top-level tasks only. */
+  /** The plan this task belongs to (docs/specs/plans-module.md) and the phase of it. Top-level tasks only. */
   planId?: string | null;
   planPhase?: string | null;
 };
@@ -730,7 +730,7 @@ export async function duplicateTask(userId: string, taskId: string): Promise<Tas
 }
 
 /**
- * Deletes a list but keeps its tasks (docs/new_design.md screen 2i): every task in it, with its
+ * Deletes a list but keeps its tasks (docs/design/new-design.md screen 2i): every task in it, with its
  * subtasks, moves to the end of `targetListId` first, then the empty list goes to Trash. Returns
  * false when either list is not the user's, they are the same list, or the list is General.
  */
@@ -752,7 +752,7 @@ export async function trashListKeepingTasks(
 }
 
 /**
- * Restores a task from Trash where it can be seen (docs/new_design.md screen 6i): if its list is
+ * Restores a task from Trash where it can be seen (docs/design/new-design.md screen 6i): if its list is
  * still in Trash, a top-level task moves to General. Returns the list it ended up in, or null when
  * the task was not in the user's Trash.
  */

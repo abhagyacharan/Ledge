@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * A small pill that says how a number changed: an arrow, a percentage, and muted context. Green
  * or red says whether the change is good (more income is good, more spending is not); the arrow
- * and the words say up or down, so colour is never the only signal (docs/design.md).
+ * and the words say up or down, so colour is never the only signal (docs/design/dashboard-design.md).
  */
 export function DeltaPill({
   change,

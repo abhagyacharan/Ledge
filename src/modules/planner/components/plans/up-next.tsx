@@ -9,7 +9,7 @@ import { useTaskLinks } from "@/modules/todos/components/use-task-links";
 import type { TaskRow as TaskRowData } from "@/server/data/tasks";
 
 /**
- * "Up next today" (docs/plans redesign 10l, 10v): this plan's tasks for today and the overdue
+ * "Up next today" (docs/design/screens/plans-redesign 10l, 10v): this plan's tasks for today and the overdue
  * ones as the app's real task rows, with the time line under the heading. The 4px orange edge is
  * the screen's one orange. With no estimates it says Ledge cannot check today against the time,
  * and "Add estimates" opens the first task that has none. Nothing due says so and names the next.

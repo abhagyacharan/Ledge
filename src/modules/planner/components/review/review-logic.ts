@@ -10,7 +10,7 @@ import {
 } from "../../schema";
 
 /**
- * Pure logic of the plan review (docs/plans-module-spec.md §2c): the order of the cards, the cut
+ * Pure logic of the plan review (docs/specs/plans-module.md §2c): the order of the cards, the cut
  * mark, the summary and its wording, the swipe thresholds and the checks that run before Add plan.
  */
 
@@ -284,7 +284,7 @@ export function estimateWording(minutes: number): string {
 export const ESTIMATE_CHOICES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240] as const;
 
 // ---------------------------------------------------------------------------------------------
-// The header and the outline (docs/plans-redesign-spec.md §5)
+// The header and the outline (docs/specs/plans-redesign.md §5)
 
 /** "18 tasks · 4 weeks · 2 milestones · about 2 h 30 a week" (the weekly part needs the basics). */
 export function countsLine(input: {

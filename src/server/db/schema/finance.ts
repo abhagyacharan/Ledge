@@ -17,7 +17,7 @@ export type SpendLabel = (typeof SPEND_LABELS)[number];
 export const MAX_AMOUNT_MINOR = 100_000_000_000;
 
 /**
- * Every money entry in one table (docs/expenses-spec.md): income, EMIs and loans, expenses and
+ * Every money entry in one table (docs/specs/expenses.md): income, EMIs and loans, expenses and
  * investments. A few columns belong to one kind only; the CHECK constraints below make a row of
  * the wrong shape impossible. Amounts are integer minor units (paise), never decimals.
  */

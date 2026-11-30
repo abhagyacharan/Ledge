@@ -1,5 +1,5 @@
 /**
- * Journal limits and choices (docs/journal-spec.md). Plain constants with no imports, so both the
+ * Journal limits and choices (docs/specs/journal.md). Plain constants with no imports, so both the
  * database schema and the browser can use them.
  */
 

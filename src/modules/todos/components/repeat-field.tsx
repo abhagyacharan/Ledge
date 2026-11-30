@@ -110,7 +110,7 @@ function Chip({
 const sub = "text-[12px] font-medium text-dash-ink-soft";
 
 /**
- * The Repeat editor (docs/new_design.md screen 2f, CLAUDE.md §6.2): a sentence that restates the
+ * The Repeat editor (docs/design/new-design.md screen 2f, CLAUDE.md §6.2): a sentence that restates the
  * rule, then chips for how often (tap the chosen one again to stop repeating), the weekdays,
  * whether the next date follows the schedule or counts from when you finish it, and when it ends.
  * "Every N…" swaps in a number and a days/weeks/months choice. Every change saves at once.
@@ -148,7 +148,7 @@ export function RepeatField({
   }
 
   function choose(value: Preset) {
-    // Tapping the chosen chip again stops the repeat (docs/new_design.md §4).
+    // Tapping the chosen chip again stops the repeat (docs/design/new-design.md §4).
     if (value === preset) return onChange({ recurrenceRule: null });
     if (value === "custom") {
       return apply(ruleFor(rule?.freq ?? "daily", base, Math.max(2, rule?.interval ?? 2)));

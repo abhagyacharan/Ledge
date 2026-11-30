@@ -6,7 +6,7 @@ import { getUserSettings, updateUserSettings } from "@/server/data/settings";
 import { moneyViewSchema, salaryPaydaySchema } from "./cycle-schema";
 
 /**
- * Salary cycle settings (docs/salary-cycle-spec.md §7, §9). Both save on the user's own settings
+ * Salary cycle settings (docs/specs/salary-cycle.md §7, §9). Both save on the user's own settings
  * row and re-render the Expense Tracker, Home and Settings.
  */
 

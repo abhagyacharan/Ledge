@@ -5,7 +5,7 @@ import { OPEN_PALETTE_EVENT } from "@/modules/todos/components/shortcuts";
 
 /**
  * The round Search button at the top right of the Tasks and Expense Tracker headers. Shown on
- * phones too, since the tab bar has no Search tab (docs/new_design.md §3). It opens the same
+ * phones too, since the tab bar has no Search tab (docs/design/new-design.md §3). It opens the same
  * palette as Ctrl K and the sidebar's Search row; Enter there searches everything.
  */
 export function SearchButton() {

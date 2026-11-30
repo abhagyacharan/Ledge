@@ -8,7 +8,7 @@ import { breakdownPdf, cashFlowPdf, cycleDates, cycleTitle, reportFileName } fro
 import { annualTrend, expenseBreakdown } from "./summary";
 
 /**
- * The PDF downloads behind the Summary cards' download buttons and Settings (docs/expenses-spec.md).
+ * The PDF downloads behind the Summary cards' download buttons and Settings (docs/specs/expenses.md).
  * Each takes the signed-in user's id and reads only that user's entries.
  */
 

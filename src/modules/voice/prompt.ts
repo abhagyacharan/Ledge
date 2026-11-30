@@ -7,7 +7,7 @@ import {
 import { nativeWords } from "./languages";
 
 /**
- * What the language model is told (docs/voice-spec.md §6). Pure, so it can be tested and so the
+ * What the language model is told (docs/specs/voice.md §6). Pure, so it can be tested and so the
  * fixed system prompt stays byte-identical between requests.
  */
 

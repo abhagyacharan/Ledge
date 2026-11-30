@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * A soft, grainy green-and-orange gradient (docs/design.md §5g), used behind the sign-in and
+ * A soft, grainy green-and-orange gradient (docs/design/dashboard-design.md §5g), used behind the sign-in and
  * sign-up forms. The layout calls `randomGradient()` on the server for every visit, so each page
  * load gets a new arrangement; this component only draws it. Decoration only (hidden from
  * screen readers).

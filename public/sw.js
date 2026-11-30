@@ -1,9 +1,9 @@
-/* Ledge service worker (docs/pwa-spec.md).
+/* Ledge service worker (docs/specs/pwa.md).
  *
  * Three jobs only:
  *  1. Keep hashed static files (/_next/static, icons) so the app opens faster.
  *  2. Show /offline.html when a page cannot be loaded because the network is down.
- *  3. Show task reminders pushed by the server (docs/reminders-spec.md) and handle their buttons.
+ *  3. Show task reminders pushed by the server (docs/specs/reminders.md) and handle their buttons.
  *
  * It NEVER stores pages, Server Action calls, /api responses or anything from the database. Ledge holds
  * finances and a private journal; a cached page would outlive signing out. Bump CACHE_VERSION to drop
@@ -85,7 +85,7 @@ self.addEventListener("fetch", (event) => {
   // Everything else (api, actions, data, other files) is left to the browser untouched.
 });
 
-/* ---- Reminders (docs/reminders-spec.md §7). Nothing about a task is stored here. ---- */
+/* ---- Reminders (docs/specs/reminders.md §7). Nothing about a task is stored here. ---- */
 
 const ICON = "/icons/ledge-192.png";
 

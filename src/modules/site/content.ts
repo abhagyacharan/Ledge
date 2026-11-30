@@ -1,6 +1,6 @@
 /**
  * Copy and links for the public site (src/app/(site)/welcome). Kept in one place so wording can change
- * without touching the layout. Every product fact here must stay true to the app (docs/site designs/).
+ * without touching the layout. Every product fact here must stay true to the app (docs/design/screens/site/).
  */
 
 export const SITE_LINKS = {

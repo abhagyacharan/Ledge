@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { VoiceConfig } from "@/server/env";
 
 /**
- * A tiny client for Groq's OpenAI-compatible API (docs/voice-spec.md §5, §6), with plain fetch
+ * A tiny client for Groq's OpenAI-compatible API (docs/specs/voice.md §5, §6), with plain fetch
  * and Zod instead of an SDK (CLAUDE.md §2 item 5). It never logs audio, words or keys.
  */
 

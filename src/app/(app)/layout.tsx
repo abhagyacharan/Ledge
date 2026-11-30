@@ -22,7 +22,7 @@ import { listActivePlanLinks } from "@/server/data/plans";
 import { plannerAvailable } from "@/server/planner";
 
 /**
- * The signed-in shell (docs/new_design.md §3): the sidebar from tablet width up, the bottom tab bar
+ * The signed-in shell (docs/design/new-design.md §3): the sidebar from tablet width up, the bottom tab bar
  * on phones, and each module's always-mounted UI (the round + button, shortcuts, palette).
  */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -60,7 +60,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         },
       }}
     >
-      {/* Voice capture (docs/voice-spec.md): hold + to speak. Off without a Groq key. */}
+      {/* Voice capture (docs/specs/voice.md): hold + to speak. Off without a Groq key. */}
       <VoiceRoot available={voice} currency={settings.currency} locale={settings.locale}>
         <PlansNavProvider plans={activePlans}>
           <SidebarProvider>
@@ -82,7 +82,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               </TransactionLauncher>
             </SidebarInset>
             <MobileTabBar />
-            {/* Locks the journal whenever the app or tab is hidden (docs/journal-spec.md). */}
+            {/* Locks the journal whenever the app or tab is hidden (docs/specs/journal.md). */}
             <JournalAutoLock
               on={journal.state !== "off"}
               relock={journal.state === "off" ? "leave" : journal.relock}

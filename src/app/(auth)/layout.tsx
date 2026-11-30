@@ -86,7 +86,7 @@ function SiteLink({ className }: { className: string }) {
 }
 
 /**
- * Sign in and sign up (docs/design.md §5g). Wide screens: the cover of the book on the left (always
+ * Sign in and sign up (docs/design/dashboard-design.md §5g). Wide screens: the cover of the book on the left (always
  * the dark green-black, in both themes): the logo, what Ledge is, and its contents page. On the
  * right, the form on a card over a grainy green and orange gradient that is different on every
  * visit. Phones: the gradient fills the screen.

@@ -14,7 +14,7 @@ const clearReminderSchema = z.object({ taskId: id });
 
 const NOT_SET_UP = "Reminders are not set up on this server.";
 
-/** Sets or changes a task's reminder (docs/reminders-spec.md §3). "None" keeps a row on purpose: it switches the Settings default off for this task. */
+/** Sets or changes a task's reminder (docs/specs/reminders.md §3). "None" keeps a row on purpose: it switches the Settings default off for this task. */
 export async function setTaskReminderAction(input: unknown) {
   return guarded(setReminderSchema, input, async ({ taskId, choice }, userId) => {
     if (!getPushConfig()) return fail(NOT_SET_UP);

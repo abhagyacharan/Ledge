@@ -1,5 +1,5 @@
 #!/bin/sh
-# Update Ledge on the server in one go (docs/deploy-guide.md §10):
+# Update Ledge on the server in one go (docs/guides/deploy.md §10):
 #   1. a safety backup (stops here if it fails, so nothing changes without one)
 #   2. git pull (fast-forward only: never makes a merge on the server)
 #   3. rebuild and restart (migrations run on their own as the `migrate` step)

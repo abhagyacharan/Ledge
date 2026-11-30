@@ -65,7 +65,7 @@ const solid =
   "inline-flex h-11 items-center gap-1.5 rounded-full bg-dash-ink px-3.5 text-[13px] font-semibold text-dash-card outline-none transition-[transform,background-color] duration-150 ease-snap hover:bg-dash-ink/85 focus-visible:shadow-[0_0_0_2px_var(--dash-card),0_0_0_4px_var(--dash-ink)] active:scale-[0.97] md:h-9";
 
 /**
- * The Trash (docs/new_design.md screens 5c and 6i): chips to show one kind, then every item with
+ * The Trash (docs/design/new-design.md screens 5c and 6i): chips to show one kind, then every item with
  * what it is, where it came from and when it goes for good. Phones: rows that open to Restore and
  * Delete forever. With a mouse: a table with both buttons on every row. Restoring says where the
  * item went, with a View link.

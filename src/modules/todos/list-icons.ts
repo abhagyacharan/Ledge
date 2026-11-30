@@ -21,7 +21,7 @@ import {
 import { createElement, type SVGProps } from "react";
 
 /**
- * List icons (docs/design.md §8): minimal black-and-white line icons, never colour emojis. A list
+ * List icons (docs/design/dashboard-design.md §8): minimal black-and-white line icons, never colour emojis. A list
  * stores the icon's key ("house"); anything else (an old emoji, nothing) shows the plain list icon.
  */
 export const LIST_ICONS: { key: string; label: string; icon: LucideIcon }[] = [

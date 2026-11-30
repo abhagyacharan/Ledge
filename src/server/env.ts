@@ -24,7 +24,7 @@ const schema = z
       .string()
       .optional()
       .transform((value) => value?.trim().toLowerCase() || undefined),
-    // Web Push for task reminders (docs/reminders-spec.md §11): all three set, or none.
+    // Web Push for task reminders (docs/specs/reminders.md §11): all three set, or none.
     VAPID_PUBLIC_KEY: optionalText,
     VAPID_PRIVATE_KEY: optionalText,
     VAPID_SUBJECT: optionalText,
@@ -45,7 +45,7 @@ const schema = z
 
 export type Env = z.infer<typeof schema>;
 
-/** Voice capture settings (docs/voice-spec.md §9). Read fresh, like ALLOW_SIGNUP. */
+/** Voice capture settings (docs/specs/voice.md §9). Read fresh, like ALLOW_SIGNUP. */
 export type VoiceConfig = {
   /** No key and no fake mode: voice is off everywhere. */
   enabled: boolean;
@@ -86,7 +86,7 @@ export function getPushConfig(): { publicKey: string; privateKey: string; subjec
   return publicKey && privateKey && subject ? { publicKey, privateKey, subject } : null;
 }
 
-/** "Continue with Google" (docs/auth-google-reset-spec.md). Both values set, or the button is hidden. */
+/** "Continue with Google" (docs/specs/auth-google-reset.md). Both values set, or the button is hidden. */
 export function getGoogleConfig(): { clientId: string; clientSecret: string } | null {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
