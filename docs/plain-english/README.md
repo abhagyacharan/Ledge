@@ -41,6 +41,7 @@ The work is done in thirteen steps, called phases, always in the same order. A p
 
 ## Other pages
 
+- [Salary cycle](salary-cycle.md): count money from one payday to the next instead of by calendar month, set up once, with your logged salary moving the start (30 November 2026).
 - [The new Settings](settings.md): one section at a time, the profile picture, devices, change password, the Google button under the form, and no tab bar on Settings on a phone (23 November 2026).
 - [The public page](public-site.md): what signed-out visitors now see at Ledge's address, built from your own design (21 November 2026).
 - [How the tests work](how-tests-work.md): where test data comes from, why tests were slow, and how they were sped up.

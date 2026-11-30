@@ -874,3 +874,14 @@ From O's review on his phone:
 - **Quick add's More and Fewer options** open and close by height (Motion, 240 ms; a fade with reduced motion), so the sheet grows and shrinks smoothly.
 - **The tab bar and + slide away while the page scrolls**, in either direction, and come back once it has been still for 250 ms (`data-scrolling` on `<html>`, set in `mobile-tab-bar.tsx`; the CSS is in `globals.css`; with reduced motion they fade). A soft blur under them keeps them readable over the page.
 - **The locked Journal keeps the tab bar and +** (screen 7b had hidden them, which felt abrupt); the lock screen's height now fits above them.
+
+## 2026-11-30: Salary cycle in the Expense Tracker
+
+O asked for money to be counted by salary cycle (salary on the second-last working day). Spec: `docs/salary-cycle-spec.md`, approved as written; built with the build-feature workflow (wp1 data and maths on Opus, wp2 pages and reports and wp3 switch, setup sheet and Settings › Money on Sonnet, then an Opus review and a fix package).
+
+- **A cycle is a different date range for the same month.** `?y=&m=` keeps its shape and means the cycle named for that month, so the month grid, arrows, links and PDFs keep working; only ranges, labels and monthly buckets change (`money-period.ts`). Month view is unchanged.
+- **The choice is saved on the account** (`user_settings.money_view`, `salary_payday`, `salary_day`, migration 0020), not in the URL, so every tab, the Home hint and PDFs follow it on every device. Cycle view with no payday reads as month view.
+- **Logged salary wins:** a Salary income within ±7 days of the expected payday starts the cycle on that day (bank holidays, early or late salary). Expected paydays are at least 27 days apart, so windows never overlap.
+- **Naming by rule, not "the cycle containing the 15th"** (changed while building): a fixed day up to the 15th starts its own month's cycle; later fixed days and both working-day rules start the next month's cycle. The literal 15th rule gave a cycle two names or none when a weekend or logged salary moved a payday across the 15th. A property test over every rule, random logged salaries and every month 2024 to 2030 found no gaps, overlaps or missing months.
+- **Weekend rule generalised:** a fixed date on a weekend moves to the Friday before, unless that leaves the month (the 1st, or a 2nd on a Sunday), when it moves to the Monday after.
+- **Links follow the view:** Search, Journal, Trash and Tasks links into the expense tabs use the cycle that contains the date (`periodOf`), found by the review.
