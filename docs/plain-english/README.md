@@ -37,9 +37,11 @@ The work is done in thirteen steps, called phases, always in the same order. A p
 | 13    | Installable app (PWA)         | Built (2026-11-21), not tried on a phone yet           | [phase-13-installable-app.md](phase-13-installable-app.md)             |
 | 14    | Goal planner, more languages  | Built (2026-11-22), other languages not spoken yet     | [phase-14-planner-and-languages.md](phase-14-planner-and-languages.md) |
 | 15    | Plans                         | Built (2026-11-23), phone polish to come               | [phase-15-plans.md](phase-15-plans.md)                                 |
+| 16    | Task reminders                | Built (2026-11-24), not tried on a phone yet           | [phase-16-reminders.md](phase-16-reminders.md)                         |
 
 ## Other pages
 
+- [Salary cycle](salary-cycle.md): count money from one payday to the next instead of by calendar month, set up once, with your logged salary moving the start (30 November 2026).
 - [The new Settings](settings.md): one section at a time, the profile picture, devices, change password, the Google button under the form, and no tab bar on Settings on a phone (23 November 2026).
 - [The public page](public-site.md): what signed-out visitors now see at Ledge's address, built from your own design (21 November 2026).
 - [How the tests work](how-tests-work.md): where test data comes from, why tests were slow, and how they were sped up.

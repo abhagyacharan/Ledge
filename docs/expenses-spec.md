@@ -89,6 +89,10 @@ Fields:
 
 Deleting moves an entry to **Trash** (the same Trash screen, 30 days, restore or delete forever, clean-up included).
 
+## Salary cycle (2026-11-30)
+
+Optional: count money from one payday to the day before the next instead of by calendar month. The URL, month grid and arrows keep their shape; `m` then means the cycle named for that month. Spec: `docs/salary-cycle-spec.md`.
+
 ## Seed data
 
 `pnpm db:seed` also creates finance data for the demo user: this month matches O's sheet (salary and bonus ₹28,000; EMIs ₹10,142 across a few loans, some paid; expenses ₹4,000 transport and ₹600 subscriptions), plus a few earlier months so the annual trend is not empty, and some investments. Groceries and transport are labelled Need, dining out and subscriptions Want.

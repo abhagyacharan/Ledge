@@ -11,7 +11,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { motion, useReducedMotion, type Transition } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, type Transition } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { DashButton } from "@/components/dash/dash-button";
@@ -32,6 +32,8 @@ import { timeNowIn, todayIn } from "@/lib/dates";
 import type { RecurrenceMode } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import { LOG_TRANSACTION_EVENT } from "@/modules/expenses/components/transaction-launcher";
+import type { ReminderChoice } from "@/modules/reminders/schema";
+import { setTaskReminderAction } from "../actions/reminders";
 import { createTaskAction, trashTaskAction } from "../actions/tasks";
 import { deleteTaskForeverAction } from "../actions/trash";
 import {
@@ -42,6 +44,7 @@ import {
 } from "../quick-add-parser";
 import { DueDateField } from "./due-date-field";
 import { QUICK_ADD_EVENT, type QuickAddPrefill } from "./quick-add-button";
+import { ReminderField } from "./reminder-field";
 import { RepeatField, type RepeatChange } from "./repeat-field";
 import { ListGlyph } from "../list-icons";
 import { run, undoToast } from "./run-action";
@@ -198,7 +201,7 @@ function QuickAddForm({
   /** The title field: the sheet focuses it on open, and Enter puts the caret back in it. */
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
-  const { lists, timeZone, locale, weekStartsOn } = useTodos();
+  const { lists, timeZone, locale, weekStartsOn, reminders } = useTodos();
   const [dateCtx] = useState<DateContext>(() => {
     const now = new Date();
     return {
@@ -225,6 +228,8 @@ function QuickAddForm({
   const [repeatRule, setRepeatRule] = useState<string | null>(null);
   const [repeatMode, setRepeatMode] = useState<RecurrenceMode>("fixed");
   const [repeatUntil, setRepeatUntil] = useState<string | null>(null);
+  // The reminder picked here, kept until the task is saved; null means none picked.
+  const [reminder, setReminder] = useState<ReminderChoice | null>(null);
   const [pending, startTransition] = useTransition();
   // Opened from somewhere that already chose things (the inline field's "More options"): show all.
   const [more, setMore] = useState(Boolean(prefill.expanded));
@@ -251,6 +256,7 @@ function QuickAddForm({
     if (next.dueDate === null) {
       setRepeatRule(null); // nothing to repeat from
       setRepeatUntil(null);
+      setReminder(null); // nothing to remind about without a date
     }
   }
 
@@ -272,7 +278,7 @@ function QuickAddForm({
     inputRef.current?.focus();
   }
 
-  // Which footer button was pressed: Save task closes the sheet, Save and add another keeps it.
+  // Which footer button was pressed: Save closes the sheet, Save and add another keeps it.
   const another = useRef(true);
 
   function onSubmit(event: FormEvent) {
@@ -302,6 +308,11 @@ function QuickAddForm({
         }),
       );
       if (result.ok) {
+        // The reminder is saved right after the task exists. If it fails the task stays and a
+        // toast says why; the reminder can be set again in the task's details.
+        if (reminder && due.dueDate && reminders.available) {
+          await run(setTaskReminderAction({ taskId: result.data.id, choice: reminder }));
+        }
         const date = parsed.tokens.find((t) => t.kind === "date");
         const where = lists.find((l) => l.id === effectiveListId)?.name ?? "list";
         const message = `Added "${value}" to ${where}${date ? `, due ${date.label.toLowerCase()}` : ""}`;
@@ -325,6 +336,7 @@ function QuickAddForm({
         setRepeatRule(null);
         setRepeatMode("fixed");
         setRepeatUntil(null);
+        setReminder(null);
       }
       inputRef.current?.focus();
     });
@@ -461,109 +473,144 @@ function QuickAddForm({
             />
           </button>
 
-          {more ? (
-            <div id="quick-add-more" className="flex flex-col gap-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <span className={label}>Due</span>
-                  <DueDateField value={due} ctx={dateCtx} onChange={changeDue} />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="quick-add-list" className={label}>
-                    List
-                  </label>
-                  <Select
-                    value={effectiveListId}
-                    onValueChange={setListId}
-                    disabled={parsed.listId !== null}
-                  >
-                    <SelectTrigger id="quick-add-list" className="h-11 w-full rounded-xl md:h-10">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {lists.map((l) => (
-                        <SelectItem key={l.id} value={l.id}>
-                          <ListGlyph icon={l.icon} className="size-4" />
-                          {l.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div
-                role="radiogroup"
-                aria-labelledby="quick-add-priority-label"
-                className="flex flex-col gap-1.5"
+          <AnimatePresence initial={false}>
+            {more ? (
+              <motion.div
+                key="more"
+                // Opens and closes by height, so the sheet grows and shrinks smoothly (O, 2026-11-30).
+                initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="-mx-1 overflow-hidden px-1"
               >
-                <span id="quick-add-priority-label" className={label}>
-                  Priority
-                </span>
-                <div className="grid grid-cols-4 gap-1 rounded-full bg-dash-well p-1">
-                  {PRIORITY_LABELS.map((name, i) => (
-                    <label
-                      key={name}
-                      className={cn(
-                        "relative z-0 inline-flex h-11 cursor-pointer items-center justify-center gap-1 rounded-full text-[13px] font-medium transition-colors duration-150 select-none has-focus-visible:ring-3 has-focus-visible:ring-ring/50 md:h-9",
-                        priority === i
-                          ? "font-semibold text-dash-ink"
-                          : "text-dash-ink-soft hover:text-dash-ink",
-                      )}
-                    >
-                      {/* The raised pill slides to the chosen priority (O, 2026-11-12). */}
-                      {priority === i ? (
-                        <motion.span
-                          aria-hidden
-                          layoutId="quick-add-priority-pill"
-                          transition={reduceMotion ? { duration: 0 } : PILL_SPRING}
-                          className="absolute inset-0 -z-10 rounded-full bg-dash-raised shadow-(--dash-lift)"
-                        />
-                      ) : null}
-                      <input
-                        type="radio"
-                        name="quick-add-priority"
-                        value={i}
-                        checked={priority === i}
-                        onChange={() => setManualPriority(i)}
-                        className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-full opacity-0"
+                <div id="quick-add-more" className="flex flex-col gap-5 pb-1">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                      <span className={label}>Due</span>
+                      <DueDateField value={due} ctx={dateCtx} onChange={changeDue} />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="quick-add-list" className={label}>
+                        List
+                      </label>
+                      <Select
+                        value={effectiveListId}
+                        onValueChange={setListId}
+                        disabled={parsed.listId !== null}
+                      >
+                        <SelectTrigger
+                          id="quick-add-list"
+                          className="h-11 w-full rounded-xl md:h-10"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {lists.map((l) => (
+                            <SelectItem key={l.id} value={l.id}>
+                              <ListGlyph icon={l.icon} className="size-4" />
+                              {l.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="quick-add-priority-label"
+                    className="flex flex-col gap-1.5"
+                  >
+                    <span id="quick-add-priority-label" className={label}>
+                      Priority
+                    </span>
+                    <div className="grid grid-cols-4 gap-1 rounded-full bg-dash-well p-1">
+                      {PRIORITY_LABELS.map((name, i) => (
+                        <label
+                          key={name}
+                          className={cn(
+                            "relative z-0 inline-flex h-11 cursor-pointer items-center justify-center gap-1 rounded-full text-[13px] font-medium transition-colors duration-150 select-none has-focus-visible:ring-3 has-focus-visible:ring-ring/50 md:h-9",
+                            priority === i
+                              ? "font-semibold text-dash-ink"
+                              : "text-dash-ink-soft hover:text-dash-ink",
+                          )}
+                        >
+                          {/* The raised pill slides to the chosen priority (O, 2026-11-12). */}
+                          {priority === i ? (
+                            <motion.span
+                              aria-hidden
+                              layoutId="quick-add-priority-pill"
+                              transition={reduceMotion ? { duration: 0 } : PILL_SPRING}
+                              className="absolute inset-0 -z-10 rounded-full bg-dash-raised shadow-(--dash-lift)"
+                            />
+                          ) : null}
+                          <input
+                            type="radio"
+                            name="quick-add-priority"
+                            value={i}
+                            checked={priority === i}
+                            onChange={() => setManualPriority(i)}
+                            className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-full opacity-0"
+                          />
+                          {priority === i ? <Check aria-hidden className="size-3.5" /> : null}
+                          {name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className={label}>Repeat</span>
+                    <RepeatField
+                      rule={repeatRule}
+                      mode={repeatMode}
+                      until={repeatUntil}
+                      dueDate={due.dueDate}
+                      today={dateCtx.today}
+                      locale={dateCtx.locale}
+                      onChange={changeRepeat}
+                    />
+                  </div>
+
+                  {reminders.available ? (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className={label}>Reminder</span>
+                      <ReminderField
+                        value={reminder}
+                        defaultChoice={due.dueTime ? reminders.defaultChoice : null}
+                        hasDate={Boolean(due.dueDate)}
+                        hasTime={Boolean(due.dueTime)}
+                        dueDate={due.dueDate}
+                        dueTime={due.dueTime}
+                        morningTime={reminders.morningTime}
+                        today={dateCtx.today}
+                        timeZone={timeZone}
+                        locale={dateCtx.locale}
+                        onChange={setReminder}
+                        triggerClassName="inline-flex min-h-11 min-w-0 items-center justify-end gap-1 rounded-full px-3 text-right text-[14px] font-medium text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50"
                       />
-                      {priority === i ? <Check aria-hidden className="size-3.5" /> : null}
-                      {name}
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="quick-add-notes" className={label}>
+                      Notes
                     </label>
-                  ))}
+                    <Textarea
+                      id="quick-add-notes"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      rows={3}
+                      maxLength={10000}
+                      placeholder="Plain text. Add details, links, or steps."
+                      className="rounded-xl"
+                    />
+                  </div>
                 </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className={label}>Repeat</span>
-                <RepeatField
-                  rule={repeatRule}
-                  mode={repeatMode}
-                  until={repeatUntil}
-                  dueDate={due.dueDate}
-                  today={dateCtx.today}
-                  locale={dateCtx.locale}
-                  onChange={changeRepeat}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="quick-add-notes" className={label}>
-                  Notes
-                </label>
-                <Textarea
-                  id="quick-add-notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={3}
-                  maxLength={10000}
-                  placeholder="Plain text. Add details, links, or steps."
-                  className="rounded-xl"
-                />
-              </div>
-            </div>
-          ) : null}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
       </SheetBody>
       <SheetFooter>
@@ -575,7 +622,7 @@ function QuickAddForm({
           className="h-12! font-semibold max-md:flex-1 md:h-10!"
           disabled={pending || !parsed.title}
         >
-          {pending ? "Saving…" : "Save task"}
+          {pending ? "Saving…" : "Save"}
         </DashButton>
         <DashButton
           type="submit"

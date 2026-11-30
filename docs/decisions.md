@@ -842,3 +842,46 @@ O drew the new Settings in Claude Design (`docs/settings-design-prompt.md`, the 
 - **Delete account** now asks for proof besides the phrase: the password, or for an account with only Google a fresh Google sign-in ("Confirm with Google", accepted for 10 minutes after it). A sign-out failure no longer stops the delete.
 - **Saving**: every row autosaves and shows "Saved" for 2 seconds; a failure puts the old value back with "Couldn't save" and Try again. Sheets are the only places with a button to save.
 - The canvas showed each section's address in mono above the title on desktop; that was left out, as a note to the reader rather than part of the screen.
+
+## 2026-11-24: Task reminders as push notifications (Phase 16)
+
+O asked for task reminders on his phone (2026-11-23) and accepted every proposal in `docs/reminders-spec.md` §12 (2026-11-24). This lifts "push notifications" from the non-goals and reminders from P2 for tasks only (O's request counts as OK, CLAUDE.md §17.3). Choices:
+
+- **Web Push through the existing service worker**, no native app. iPhone needs the app on the Home Screen (iOS 16.4+); its notifications have no buttons.
+- **`web-push` 4.0.0** for the VAPID signature and the RFC 8291 encryption: hand-written crypto fails silently when wrong. Version 4 is ESM with named exports only (`import { sendNotification }`); a default import crashes at run time, which a mocked test hid.
+- **Scheduler inside the app** (`src/instrumentation.ts`, every 30 s, Node runtime only, not in tests or builds), over a sidecar container or a cron hitting a secret route: no new service or shared secret. Rows are **claimed** with a conditional update (`sent_key IS DISTINCT FROM` the round key), so two processes or overlapping ticks never send twice.
+- **The moment is worked out on every tick**, not stored: the row keeps the choice; the tick reads the floating due date, the user's timezone, quiet hours and the offset. Moving a date, a repeat's next round, voice, planner, restore or a timezone change all re-arm the reminder with no hook in any write path.
+- **The default** applies only to tasks with a time created after the default last changed (`reminder_default_since`), so turning it on does not make every old task ring; a `none` row turns it off for one task.
+- **Subscriptions belong to the sign-in session** (foreign key, cascade): signing a device out stops its notifications.
+- **Push hosts allowlisted** (Google FCM, Apple, Mozilla, Microsoft): with open sign-up, an arbitrary https endpoint would let any account make the server probe the home network.
+- **Service-worker routes** (`/api/reminders/...`) are outside the proxy so a signed-out call gets 401 JSON, not a redirect the worker would mistake for success; they check the session, `Sec-Fetch-Site: same-origin` (or the Origin), ownership, and the round the notification was for (409 when stale), so a sibling site on the same domain or an old notification cannot tick a task.
+- A snooze remembers its round and is dropped if the round changed; it also waits for quiet hours.
+- Saving a subscription moves an existing endpoint to the caller. Endpoints are unguessable and a push without the device's own secret cannot be read, so the worst case is a device dropping off its owner's list; accepted. The device list no longer sends endpoints to the page.
+- Built with the build-feature workflow: four packages (data, scheduler, Settings and worker, task UI), an Opus review that found three must-fixes (a snooze swallowing the next round, Custom saving and ringing before the time was typed, the open endpoint), fixed in two follow-up packages.
+
+## 2026-11-25: Voice capture understands repeating tasks
+
+O said "take vitamin D3 every day from today" by voice and the task came back without a repeat. Voice v1 had left recurring tasks out on purpose (docs/voice-spec.md, "Not in v1"), so the model had no field for it and the words were dropped. O asked for it to be fixed, which counts as the go-ahead. The model now returns `repeatEvery` (none, day, week, month, year), `repeatInterval`, `repeatDays` (MO to SU) and `repeatUntil` on every `create_task`; `repeatFrom` in `src/modules/voice/resolve.ts` turns them into the stored rule (src/lib/recurrence.ts), always "follows the schedule". "Every day on Wednesday" counts as weekly on Wednesday. A repeat needs a date: when none was said, the model leaves `dueDate` null and Ledge starts it today, or on the first named weekday from today (the model alone put "every Wednesday" said on a Wednesday on the next week's). An end before the start is dropped. The review card shows the same Repeat editor as quick add, and the save passes rule, mode and end to `createTask`, which checks them again.
+
+## 2026-11-30: Phone fixes for the capture sheets and the tab bar
+
+From O's review on his phone:
+
+- **One "Save" label.** The money sheet said "Save EMI or loan payment" (and "Save expense" and so on), which pushed "Save and add another" off a phone screen; quick add said "Save task". Both now say **Save**, beside **Save and add another**.
+- **Save and add another starts clean.** It used to clear only the amount, name and notes, keeping category, date, status, lender, type, platform and Need or Want. Now everything goes back to a fresh form of the same type; only the payment method stays (usually the same card or UPI). A new sheet still opens on the last category used, as before.
+- **The money sheet keeps one height on phones** (`tall` on `Sheet`), so switching Expense, Income, EMI or loan and Investment no longer jumps the sheet up and down; the body scrolls.
+- **The chosen type stays in view.** Switching type builds a fresh form, so the type row reset to the left and hid Investment; the chosen chip is scrolled into view before paint.
+- **Quick add's More and Fewer options** open and close by height (Motion, 240 ms; a fade with reduced motion), so the sheet grows and shrinks smoothly.
+- **The tab bar and + slide away while the page scrolls**, in either direction, and come back once it has been still for 250 ms (`data-scrolling` on `<html>`, set in `mobile-tab-bar.tsx`; the CSS is in `globals.css`; with reduced motion they fade). A soft blur under them keeps them readable over the page.
+- **The locked Journal keeps the tab bar and +** (screen 7b had hidden them, which felt abrupt); the lock screen's height now fits above them.
+
+## 2026-11-30: Salary cycle in the Expense Tracker
+
+O asked for money to be counted by salary cycle (salary on the second-last working day). Spec: `docs/salary-cycle-spec.md`, approved as written; built with the build-feature workflow (wp1 data and maths on Opus, wp2 pages and reports and wp3 switch, setup sheet and Settings › Money on Sonnet, then an Opus review and a fix package).
+
+- **A cycle is a different date range for the same month.** `?y=&m=` keeps its shape and means the cycle named for that month, so the month grid, arrows, links and PDFs keep working; only ranges, labels and monthly buckets change (`money-period.ts`). Month view is unchanged.
+- **The choice is saved on the account** (`user_settings.money_view`, `salary_payday`, `salary_day`, migration 0020), not in the URL, so every tab, the Home hint and PDFs follow it on every device. Cycle view with no payday reads as month view.
+- **Logged salary wins:** a Salary income within ±7 days of the expected payday starts the cycle on that day (bank holidays, early or late salary). Expected paydays are at least 27 days apart, so windows never overlap.
+- **Naming by rule, not "the cycle containing the 15th"** (changed while building): a fixed day up to the 15th starts its own month's cycle; later fixed days and both working-day rules start the next month's cycle. The literal 15th rule gave a cycle two names or none when a weekend or logged salary moved a payday across the 15th. A property test over every rule, random logged salaries and every month 2024 to 2030 found no gaps, overlaps or missing months.
+- **Weekend rule generalised:** a fixed date on a weekend moves to the Friday before, unless that leaves the month (the 1st, or a 2nd on a Sunday), when it moves to the Monday after.
+- **Links follow the view:** Search, Journal, Trash and Tasks links into the expense tabs use the cycle that contains the date (`periodOf`), found by the review.

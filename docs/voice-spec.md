@@ -134,7 +134,7 @@ Pure, tested code in `src/modules/voice/resolve.ts`:
 
 **In v1:** new tasks (title, list, due date and time, priority, notes), new lists, expenses, income, investments, marking an existing unpaid EMI as paid, several actions in one command, review and edit, Undo, Type instead, desktop button and `v` shortcut, Settings switch.
 
-**Not in v1** (parked in `docs/ideas.md`, each needs O's go-ahead): completing, editing, moving or deleting existing tasks by voice; adding new EMIs or EMI series; recurring tasks; journal dictation; questions ("how much did I spend on food?"); auto-saving without review; Hindi or Hinglish tuning; running Whisper on the home server; voice on the lock screen or as a phone shortcut (needs the PWA).
+**Not in v1** (parked in `docs/ideas.md`, each needs O's go-ahead): completing, editing, moving or deleting existing tasks by voice; adding new EMIs or EMI series; journal dictation; questions ("how much did I spend on food?"); auto-saving without review; Hindi or Hinglish tuning; running Whisper on the home server; voice on the lock screen or as a phone shortcut (needs the PWA).
 
 ## 9. Technical design
 
@@ -246,7 +246,7 @@ Exit: §15 definition of done holds; O has used it on his phone for a day.
 
 ### 12.6 Later (not v1, each needs O's go-ahead)
 
-Voice for existing tasks (complete, reschedule, move), new EMIs and series, recurring tasks, journal dictation, spoken questions about spending, auto-save for simple single entries once the eval shows it is safe, Hinglish, Whisper on the home server.
+Voice for existing tasks (complete, reschedule, move), new EMIs and series, journal dictation, spoken questions about spending, auto-save for simple single entries once the eval shows it is safe, Hinglish, Whisper on the home server.
 
 ## 13. Open questions for O
 

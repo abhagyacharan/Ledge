@@ -1,4 +1,5 @@
-import { addDaysIso, isIsoDate, isIsoTime } from "@/lib/dates";
+import { addDaysIso, isIsoDate, isIsoTime, isoWeekday } from "@/lib/dates";
+import { formatRule, MAX_INTERVAL, ruleFor, WEEKDAYS, type Freq } from "@/lib/recurrence";
 import { formatMoney, parseMoney } from "@/lib/money";
 import { CATEGORIES_BY_KIND, PAYMENT_METHODS } from "@/modules/expenses/categories";
 import {
@@ -73,6 +74,53 @@ function currencySymbol(currency: string, locale: string): string {
 
 const RUPEE_WORDS = new Set(["rupee", "rupees", "rs", "inr", "₹", "rupaye", "rupiya"]);
 
+type ModelTask = Extract<ModelAction, { type: "create_task" }>;
+
+const FREQ_OF: Record<Exclude<ModelTask["repeatEvery"], "none">, Freq> = {
+  day: "daily",
+  week: "weekly",
+  month: "monthly",
+  year: "yearly",
+};
+
+/**
+ * A spoken repeat ("every day", "every Wednesday", "every 2 weeks until 31 Dec") as the stored
+ * rule. A repeat needs a date: without one it starts today, or on the first of the named weekdays
+ * from today. An end before the start is dropped. Exported for tests.
+ */
+export function repeatFrom(
+  action: Pick<ModelTask, "repeatEvery" | "repeatInterval" | "repeatDays" | "repeatUntil">,
+  dueDate: string | null,
+  today: string,
+): { dueDate: string; rule: string; until: string | null } | null {
+  if (action.repeatEvery === "none") return null;
+  const days = WEEKDAYS.filter((d) => action.repeatDays.includes(d));
+  // "Every Wednesday" sometimes comes back as every day on Wednesday: that is a weekly repeat.
+  const freq: Freq =
+    days.length > 0 && action.repeatEvery === "day" ? "weekly" : FREQ_OF[action.repeatEvery];
+  const interval = Math.min(MAX_INTERVAL, Math.max(1, Math.round(action.repeatInterval ?? 1)));
+  let start = dueDate;
+  if (!start) {
+    start = today;
+    if (freq === "weekly" && days.length > 0) {
+      for (let n = 0; n < 7; n++) {
+        const day = addDaysIso(today, n);
+        if (days.includes(WEEKDAYS[isoWeekday(day) - 1])) {
+          start = day;
+          break;
+        }
+      }
+    }
+  }
+  const rule = ruleFor(freq, start, interval);
+  if (freq === "weekly" && days.length > 0) rule.byDay = days;
+  const until =
+    action.repeatUntil && isIsoDate(action.repeatUntil) && action.repeatUntil >= start
+      ? action.repeatUntil
+      : null;
+  return { dueDate: start, rule: formatRule(rule), until };
+}
+
 export function resolvePlan(reply: ModelReply, context: ResolveContext): PlanItem[] {
   const items: PlanItem[] = [];
   let counter = 0;
@@ -127,6 +175,8 @@ export function resolvePlan(reply: ModelReply, context: ResolveContext): PlanIte
         let dueDate = dateWithin(action.dueDate, context.today);
         const dueTime = hhmm(action.dueTime);
         if (dueTime && !dueDate) dueDate = context.today;
+        const repeat = repeatFrom(action, dueDate, context.today);
+        if (repeat) dueDate = repeat.dueDate;
         items.push({
           type: "task",
           key: nextKey(),
@@ -137,6 +187,9 @@ export function resolvePlan(reply: ModelReply, context: ResolveContext): PlanIte
           dueTime: dueDate ? dueTime : null,
           priority: Math.max(0, PRIORITY_WORDS.indexOf(action.priority)),
           notes: action.notes?.trim() || null,
+          recurrenceRule: repeat?.rule ?? null,
+          recurrenceMode: "fixed",
+          recurrenceUntil: repeat?.until ?? null,
         });
         break;
       }

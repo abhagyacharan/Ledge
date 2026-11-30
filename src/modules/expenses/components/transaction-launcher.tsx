@@ -9,7 +9,9 @@ import { useOpenOnArrival } from "@/hooks/use-open-on-arrival";
 import { cn } from "@/lib/utils";
 import type { EntryKind } from "@/server/db/schema";
 import { KIND_ROUTES } from "../categories";
+import type { CycleSettings } from "../money-period";
 import { dateInPeriod, parsePeriod, periodFromToday } from "../periods";
+import { cycleOfDate, cyclePeriodRange } from "../salary-cycle";
 import { EntrySheet } from "./entry-sheet";
 
 /**
@@ -42,6 +44,7 @@ function kindForPath(pathname: string): EntryKind {
 export function TransactionLauncher({
   currency,
   today,
+  cycle = null,
   button = true,
   listen = false,
   children,
@@ -50,6 +53,8 @@ export function TransactionLauncher({
   listen?: boolean;
   currency: string;
   today: string;
+  /** Salary cycle view (docs/salary-cycle-spec.md): the saved payday and salary dates; null counts by month. */
+  cycle?: CycleSettings | null;
   /** The round + button and its menu. Home leaves it out: its own + adds a task. */
   button?: boolean;
   children: ReactNode;
@@ -89,11 +94,27 @@ export function TransactionLauncher({
   }, [listen, open]);
 
   /** "View" in the Added toast, unless the new entry is already on screen. */
-  function addedAction(entryDate: string) {
+  function addedAction(entryDate: string, category: string) {
     const route = KIND_ROUTES[sheet.kind];
-    const shown = parsePeriod(Object.fromEntries(search.entries()), periodFromToday(today));
-    if (pathname === route && dateInPeriod(entryDate, shown)) return undefined;
-    const query = `?y=${entryDate.slice(0, 4)}&m=${Number(entryDate.slice(5, 7))}`;
+    const rule = cycle?.rule ?? null;
+    // A Salary income just saved can move the cycle boundary: count its date too.
+    const saved = cycle?.salaryDates ?? [];
+    const dates =
+      sheet.kind === "income" && category === "Salary" && !saved.includes(entryDate)
+        ? [...saved, entryDate].sort()
+        : saved;
+    const fallback = rule ? cycleOfDate(today, rule, dates) : periodFromToday(today);
+    const shown = parsePeriod(Object.fromEntries(search.entries()), fallback);
+    const onScreen = rule
+      ? entryDate >= cyclePeriodRange(shown, rule, dates).from &&
+        entryDate <= cyclePeriodRange(shown, rule, dates).to
+      : dateInPeriod(entryDate, shown);
+    if (pathname === route && onScreen) return undefined;
+    // The period the entry belongs to: its calendar month, or the cycle holding its date.
+    const target = rule
+      ? cycleOfDate(entryDate, rule, dates)
+      : { year: Number(entryDate.slice(0, 4)), month: Number(entryDate.slice(5, 7)) };
+    const query = `?y=${target.year}&m=${target.month}`;
     return { label: "View", onClick: () => router.push(`${route}${query}`) };
   }
 

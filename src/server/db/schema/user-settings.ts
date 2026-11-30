@@ -6,6 +6,7 @@ import {
   pgTable,
   smallint,
   text,
+  time,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -20,6 +21,14 @@ export type VoiceTitleLanguage = (typeof VOICE_TITLE_LANGUAGES)[number];
 
 export const JOURNAL_RELOCK = ["leave", "1m", "5m", "close"] as const;
 export type JournalRelock = (typeof JOURNAL_RELOCK)[number];
+
+/** How the Expense Tracker counts money: calendar months or salary cycles (docs/salary-cycle-spec.md). */
+export const MONEY_VIEWS = ["month", "cycle"] as const;
+export type MoneyView = (typeof MONEY_VIEWS)[number];
+
+/** When salary comes (docs/salary-cycle-spec.md §3). */
+export const SALARY_PAYDAYS = ["last_working", "second_last_working", "fixed"] as const;
+export type SalaryPayday = (typeof SALARY_PAYDAYS)[number];
 
 export const userSettings = pgTable(
   "user_settings",
@@ -58,10 +67,33 @@ export const userSettings = pgTable(
     journalRelock: text("journal_relock", { enum: JOURNAL_RELOCK }).notNull().default("leave"),
     /** Paise per US dollar, for showing AI costs in rupees (docs/plans-module-spec.md §5). */
     usdToInr: integer("usd_to_inr").notNull().default(8500),
+    /** Default reminder for tasks that get a time: none, at_due or before:<minutes> (docs/reminders-spec.md §5). */
+    reminderDefault: text("reminder_default").notNull().default("none"),
+    /** When the default last changed; it applies only to tasks created after this. */
+    reminderDefaultSince: timestamp("reminder_default_since", { withTimezone: true }),
+    /** Time of day a reminder for a task with a date but no time goes out. */
+    reminderMorningTime: time("reminder_morning_time").notNull().default("09:00"),
+    /** Quiet hours in the user's timezone: both set or both null. */
+    quietStart: time("quiet_start"),
+    quietEnd: time("quiet_end"),
+    /** Count money by month or by salary cycle; cycle with no payday saved reads as month. */
+    moneyView: text("money_view", { enum: MONEY_VIEWS }).notNull().default("month"),
+    /** The payday rule, or null when salary cycles were never set up. */
+    salaryPayday: text("salary_payday", { enum: SALARY_PAYDAYS }),
+    /** Day of the month (1 to 31) for the fixed-date rule; null for the other rules. */
+    salaryDay: smallint("salary_day"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check(
+      "user_settings_reminder_default_check",
+      sql`${t.reminderDefault} ~ '^(none|at_due|before:(5|10|15|30|60|120|1440))$'`,
+    ),
+    check(
+      "user_settings_quiet_hours_check",
+      sql`(${t.quietStart} is null) = (${t.quietEnd} is null)`,
+    ),
     check("user_settings_usd_to_inr_check", sql`${t.usdToInr} between 100 and 100000`),
     check("user_settings_week_starts_on_check", sql`${t.weekStartsOn} between 1 and 7`),
     check("user_settings_theme_check", sql`${t.theme} in ('system', 'light', 'dark')`),
@@ -70,6 +102,15 @@ export const userSettings = pgTable(
       sql`${t.voiceTitleLanguage} in ('english', 'as_spoken')`,
     ),
     check("user_settings_currency_check", sql`${t.currency} ~ '^[A-Z]{3}$'`),
+    check("user_settings_money_view_check", sql`${t.moneyView} in ('month', 'cycle')`),
+    check(
+      "user_settings_salary_payday_check",
+      sql`${t.salaryPayday} is null or ${t.salaryPayday} in ('last_working', 'second_last_working', 'fixed')`,
+    ),
+    check(
+      "user_settings_salary_day_check",
+      sql`case when ${t.salaryPayday} = 'fixed' then ${t.salaryDay} is not null and ${t.salaryDay} between 1 and 31 else ${t.salaryDay} is null end`,
+    ),
   ],
 );
 

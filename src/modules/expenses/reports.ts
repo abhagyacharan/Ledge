@@ -1,10 +1,10 @@
 import "server-only";
 import { z } from "zod";
 import { formatDate } from "@/lib/dates";
-import { categoryTotals, monthlyTotals } from "@/server/data/finance";
-import { loadMoneyContext } from "./context";
-import { MAX_YEAR, MIN_YEAR, periodLabel, periodRange, type Period } from "./periods";
-import { breakdownPdf, cashFlowPdf, reportFileName } from "./report-pdf";
+import { categoryTotals } from "@/server/data/finance";
+import { loadMoneyPeriods } from "./money-period";
+import { MAX_YEAR, MIN_YEAR, type Period } from "./periods";
+import { breakdownPdf, cashFlowPdf, cycleDates, cycleTitle, reportFileName } from "./report-pdf";
 import { annualTrend, expenseBreakdown } from "./summary";
 
 /**
@@ -26,30 +26,43 @@ export const cashFlowQuery = z.object({ y: year });
 export type PdfFile = { bytes: Uint8Array; fileName: string };
 
 export async function breakdownReport(userId: string, period: Period): Promise<PdfFile> {
-  const money = await loadMoneyContext(userId);
-  const rows = await categoryTotals(userId, "expense", periodRange(period));
+  const money = await loadMoneyPeriods(userId);
+  const range = money.rangeFor(period);
+  const cycle = money.view === "cycle";
+  const rows = await categoryTotals(userId, "expense", range);
   const { rows: breakdown, total } = expenseBreakdown(rows);
   const bytes = breakdownPdf({
-    periodLabel: periodLabel(period),
+    periodLabel: cycle
+      ? cycleTitle(money.labelFor(period), range, money.locale)
+      : money.labelFor(period),
     rows: breakdown,
     total,
     fmt: { currency: money.currency, locale: money.locale },
     madeOn: formatDate(money.today, money.locale),
   });
-  return { bytes, fileName: reportFileName("expense-breakdown", period.year, period.month) };
+  return {
+    bytes,
+    fileName: reportFileName("expense-breakdown", period.year, period.month, cycle),
+  };
 }
 
 export async function cashFlowReport(userId: string, forYear: number): Promise<PdfFile> {
-  const money = await loadMoneyContext(userId);
-  const { months, total } = annualTrend(await monthlyTotals(userId, forYear));
+  const money = await loadMoneyPeriods(userId);
+  const cycle = money.view === "cycle";
+  const { months, total } = annualTrend(await money.monthTotalsFor(forYear));
   const bytes = cashFlowPdf({
     year: forYear,
+    cycle: cycle
+      ? {
+          dates: cycleDates(money.rangeFor({ year: forYear, month: "all" }), money.locale),
+        }
+      : null,
     months,
     total,
     fmt: { currency: money.currency, locale: money.locale },
     madeOn: formatDate(money.today, money.locale),
   });
-  return { bytes, fileName: reportFileName("cash-flow", forYear) };
+  return { bytes, fileName: reportFileName("cash-flow", forYear, undefined, cycle) };
 }
 
 /** A PDF as a download, never cached (it is personal and changes with every new entry). */

@@ -16,6 +16,7 @@ import { QuickAddButton } from "@/modules/todos/components/quick-add-button";
 import { TaskDrawerHost } from "@/modules/todos/components/task-drawer-host";
 import { TaskList } from "@/modules/todos/components/task-groups";
 import { TasksHeader } from "@/modules/todos/components/tasks-header";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { loadDateContext } from "@/modules/todos/date-context";
 import { countCompletedOn, groupUpcoming, splitToday, weekDates } from "@/modules/todos/day-views";
 import { loadUpcomingDays } from "@/modules/todos/upcoming.server";
@@ -54,7 +55,7 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
   const { userId } = await requireUser();
   const [{ ctx, timeZone }, { task }] = await Promise.all([loadDateContext(userId), searchParams]);
   const week = weekDates(ctx.today, ctx.weekStartsOn);
-  const [due, soon, completed, lists, progress, gridDays, emis] = await Promise.all([
+  const [due, soon, completed, lists, progress, gridDays, emis, money] = await Promise.all([
     getDueByTasks(userId, ctx.today),
     getDueBetweenTasks(userId, addDaysIso(ctx.today, 1), addDaysIso(ctx.today, STRIP_DAYS)),
     getCompletedTasks(userId, 500),
@@ -62,6 +63,7 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
     getListProgress(userId),
     loadUpcomingDays(userId, ctx, GRID_DAYS),
     emisDueBetween(userId, addDaysIso(ctx.today, 1), addDaysIso(ctx.today, GRID_DAYS)),
+    loadMoneyPeriods(userId),
   ]);
 
   const { overdue, today } = splitToday(due, ctx);
@@ -115,7 +117,7 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
             key: `e-${e.id}`,
             kind: "emi" as const,
             title: `${e.title} due`,
-            href: `/expenses/emis?y=${date.slice(0, 4)}&m=${Number(date.slice(5, 7))}`,
+            href: `/expenses/emis?y=${money.periodOf(date).year}&m=${money.periodOf(date).month}`,
           })),
       ],
     };

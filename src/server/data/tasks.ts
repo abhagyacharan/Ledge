@@ -1,10 +1,16 @@
 import "server-only";
-import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { positionAtEnd, positionBetween } from "@/lib/ordering";
 import { nextDueDate, parseRule, type RecurrenceMode } from "@/lib/recurrence";
+import { todayIn } from "@/lib/dates";
+import { rowToChoice } from "@/modules/reminders/reminder-time";
+import { hasActiveReminder } from "@/modules/todos/reminders";
 import { db } from "@/server/db/client";
-import { lists, plans, tasks, type Task } from "@/server/db/schema";
+import { lists, plans, taskReminders, tasks, type Task } from "@/server/db/schema";
+import { getPushConfig } from "@/server/env";
 import { getInbox, getList, trashList } from "./lists";
+import { getReminderSettings, getTaskReminder, setTaskReminder } from "./reminders";
+import { getUserSettings } from "./settings";
 
 /**
  * Data functions for tasks. Every function takes the authenticated `userId` and filters by it
@@ -15,7 +21,48 @@ import { getInbox, getList, trashList } from "./lists";
  * restoring brings back exactly the rows that were trashed together.
  */
 
-export type TaskRow = Task;
+/** A task as the screens show it. `hasReminder` is set by the list and view queries (the bell). */
+export type TaskRow = Task & { hasReminder?: boolean };
+
+/**
+ * Adds `hasReminder` to rows: an open task with a reminder (its own, or the Settings default for
+ * a task with a time created after the default last changed) for a date that has not passed.
+ * Always false when push is not set up. One query for the user's reminder rows, none per task.
+ */
+export async function withReminderFlags<T extends Task>(
+  userId: string,
+  rows: T[],
+): Promise<(T & { hasReminder: boolean })[]> {
+  if (rows.length === 0 || !getPushConfig()) {
+    return rows.map((r) => ({ ...r, hasReminder: false }));
+  }
+  const [reminders, reminderSettings, settings] = await Promise.all([
+    db
+      .select()
+      .from(taskReminders)
+      .where(
+        and(
+          eq(taskReminders.userId, userId),
+          inArray(
+            taskReminders.taskId,
+            rows.map((r) => r.id),
+          ),
+        ),
+      ),
+    getReminderSettings(userId),
+    getUserSettings(userId),
+  ]);
+  const byTask = new Map(reminders.map((r) => [r.taskId, r]));
+  const defaults = {
+    reminderDefault: reminderSettings?.reminderDefault ?? "none",
+    reminderDefaultSince: reminderSettings?.reminderDefaultSince ?? null,
+  };
+  const today = todayIn(settings.timezone);
+  return rows.map((r) => ({
+    ...r,
+    hasReminder: hasActiveReminder(r, byTask.get(r.id) ?? null, defaults, today),
+  }));
+}
 
 export type TaskPatch = {
   title?: string;
@@ -53,7 +100,7 @@ export async function listTasksInList(userId: string, listId: string): Promise<T
 }
 
 export async function getListTasks(userId: string, listId: string): Promise<TaskRow[]> {
-  return listTasksInList(userId, listId);
+  return withReminderFlags(userId, await listTasksInList(userId, listId));
 }
 
 export async function getTask(userId: string, taskId: string): Promise<Task | null> {
@@ -66,8 +113,9 @@ export async function getTaskDetail(
   userId: string,
   taskId: string,
 ): Promise<{ task: TaskRow; subtasks: TaskRow[] } | null> {
-  const task = await getTask(userId, taskId);
-  if (!task) return null;
+  const found = await getTask(userId, taskId);
+  if (!found) return null;
+  const [task] = await withReminderFlags(userId, [found]);
   const subtasks = await db
     .select()
     .from(tasks)
@@ -234,16 +282,29 @@ export type RecurringCompletion = {
   reopenedSubtaskIds: string[];
 };
 
+/** Thrown by `completeRecurringTask` with `exclusive` when another call finished the round first. */
+export class RecurringRoundTaken extends Error {
+  constructor() {
+    super("This round was already finished");
+    this.name = "RecurringRoundTaken";
+  }
+}
+
 /**
  * Completing a repeating task (CLAUDE.md §6.2): a finished copy ("snapshot", pointing back at the
  * task through `recurrence_origin_id`) is added to Completed, and the task itself stays open with
  * its due date moved to the next date. Its done subtasks are reopened. Returns null when the task is not the user's, is not a repeating open task, or the rule is
  * not understood (then the caller completes it like any other task).
+ *
+ * With `exclusive` (the notification's Done) the due date only moves if it is still the one read
+ * here, so two presses at once finish one round: the second throws `RecurringRoundTaken` and its
+ * copy is rolled back.
  */
 export async function completeRecurringTask(
   userId: string,
   taskId: string,
   completedOn: string,
+  options: { exclusive?: boolean } = {},
 ): Promise<RecurringCompletion | null> {
   const task = await getTask(userId, taskId);
   if (!task || task.status !== "open" || task.parentId || !task.recurrenceRule) return null;
@@ -289,10 +350,24 @@ export async function completeRecurringTask(
       )
       .returning({ id: tasks.id });
 
-    await tx
+    const advanced = await tx
       .update(tasks)
       .set({ dueDate: nextDue })
-      .where(and(eq(tasks.userId, userId), eq(tasks.id, task.id)));
+      .where(
+        and(
+          eq(tasks.userId, userId),
+          eq(tasks.id, task.id),
+          options.exclusive
+            ? and(
+                eq(tasks.status, "open"),
+                sql`${tasks.dueDate} is not distinct from ${task.dueDate}`,
+              )
+            : undefined,
+        ),
+      )
+      .returning({ id: tasks.id });
+    // Someone else finished this round first: take back the copy made here.
+    if (options.exclusive && advanced.length === 0) throw new RecurringRoundTaken();
 
     return {
       snapshotId: snapshot.id,
@@ -549,6 +624,11 @@ export async function duplicateTask(userId: string, taskId: string): Promise<Tas
     recurrenceUntil: source.recurrenceUntil,
   });
   if (!copy) return null;
+  // The reminder comes along, "None" included (it may be switching the default off).
+  const reminder = await getTaskReminder(userId, source.id);
+  if (reminder) {
+    await setTaskReminder(userId, copy.id, rowToChoice(reminder));
+  }
   if (!source.parentId) {
     for (const sub of subtasks) {
       await createTask(userId, {

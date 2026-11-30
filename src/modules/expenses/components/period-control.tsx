@@ -3,9 +3,14 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Popover } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type Ref } from "react";
+import type { IsoDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import type { MoneyView } from "@/server/db/schema";
+import { periodDatesText } from "../cycle-text";
 import { MAX_YEAR, MIN_YEAR, MONTH_NAMES, periodLabel, shiftPeriod, type Period } from "../periods";
+import { cycleShortLabel, type SalaryRule } from "../salary-cycle";
+import { CountBySwitch } from "./count-by-switch";
 
 function RoundButton({
   label,
@@ -32,6 +37,23 @@ function RoundButton({
 }
 
 /**
+ * Month or salary cycle (docs/salary-cycle-spec.md §7). With it, the popover gets the "Count by"
+ * switch, the pill names cycles ("Dec cycle") and the calendar shows the chosen cycle's dates.
+ */
+export type CycleControl = {
+  view: MoneyView;
+  /** The saved payday; null until salary cycles were set up. */
+  rule: SalaryRule | null;
+  salaryDates: IsoDate[];
+  locale: string;
+  /**
+   * Choosing a view. Choosing the cycle with no payday saved should open the setup sheet. Left
+   * out, the popover has no "Count by" switch (a picker that only follows the chosen view).
+   */
+  onViewChange?: (next: MoneyView) => void;
+};
+
+/**
  * The period control: one pill with "previous" and "next" either side of the chosen month.
  * Tapping the month opens a small calendar of months with a year stepper, "Whole year" and
  * "This month". `yearOnly` steps whole years and has no calendar (reports that cover a year).
@@ -44,6 +66,8 @@ export function PeriodControl({
   yearOnly = false,
   label: groupLabel = "Period",
   compact = false,
+  cycle,
+  triggerRef,
 }: {
   period: Period;
   /** The current month: marked in the calendar and used by "This month". */
@@ -53,22 +77,47 @@ export function PeriodControl({
   label?: string;
   /** Only the pill ("Nov 2026"), for the entry tabs' top bar (docs/new_design.md screen 3b). */
   compact?: boolean;
+  cycle?: CycleControl;
+  /** The pill that opens the calendar, for a sheet that should hand focus back to it. */
+  triggerRef?: Ref<HTMLButtonElement>;
 }) {
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(period.year);
+  // Set while the popover closes to hand over to the setup sheet, so focus is not pulled back.
+  const handOver = useRef(false);
+  const cycleRule = cycle?.view === "cycle" ? cycle.rule : null;
+
+  function chooseView(next: MoneyView) {
+    if (!cycle?.onViewChange || next === cycle.view) return;
+    if (next === "cycle" && !cycle.rule) {
+      handOver.current = true;
+      setOpen(false);
+    }
+    cycle.onViewChange(next);
+  }
 
   function go(next: Period) {
     setOpen(false);
     onChange(next);
   }
 
-  const stepLabel = yearOnly || period.month === "all" ? "year" : "month";
+  const stepLabel = yearOnly || period.month === "all" ? "year" : cycleRule ? "cycle" : "month";
   const label = yearOnly
     ? String(period.year)
-    : compact && period.month !== "all"
-      ? `${MONTH_NAMES[period.month - 1]?.slice(0, 3)} ${period.year}`
-      : periodLabel(period);
+    : cycleRule
+      ? cycleShortLabel(period)
+      : compact && period.month !== "all"
+        ? `${MONTH_NAMES[period.month - 1]?.slice(0, 3)} ${period.year}`
+        : periodLabel(period);
   const isThisMonth = period.year === fallback.year && period.month === fallback.month;
+  const dates =
+    cycleRule && cycle ? periodDatesText(period, cycleRule, cycle.salaryDates, cycle.locale) : null;
+  // "Dec cycle · 27 Nov – 29 Dec" in the calendar; a whole year is already named by the dates.
+  const datesLine = dates
+    ? period.month === "all"
+      ? dates
+      : `${cycleShortLabel(period)} · ${dates}`
+    : null;
 
   return (
     <div
@@ -104,13 +153,37 @@ export function PeriodControl({
           }}
         >
           <Popover.Trigger
+            ref={triggerRef}
             className={cn(
               "group flex h-11 min-w-0 items-center justify-center gap-2 rounded-full border border-dash-edge bg-dash-card px-4 text-[15px] font-semibold text-dash-ink shadow-(--dash-card-shadow) outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-dash-well md:h-10 md:text-sm",
-              compact ? "flex-none" : "flex-1 sm:min-w-52 sm:flex-none",
+              // The width is fixed per kind, so "Nov 2026" and "Nov cycle" never move the header.
+              compact
+                ? cycle
+                  ? "min-w-36 flex-none"
+                  : "flex-none"
+                : "flex-1 sm:min-w-52 sm:flex-none",
             )}
           >
             <span className="sr-only">Choose period: </span>
-            <span className="truncate tabular-nums">{label}</span>
+            <span className="flex min-w-0 flex-col items-center gap-0.5">
+              <span
+                key={cycleRule ? "cycle" : "month"}
+                className={cn(
+                  "max-w-full truncate tabular-nums",
+                  cycle && "animate-in duration-150 fade-in-0",
+                )}
+              >
+                {label}
+              </span>
+              {period.month !== "all" && dates ? (
+                <span
+                  aria-hidden
+                  className="hidden max-w-full truncate font-mono text-[10px] leading-none font-medium text-dash-ink-soft md:block"
+                >
+                  {dates}
+                </span>
+              ) : null}
+            </span>
             <ChevronDown
               aria-hidden
               className="size-4 text-dash-ink-soft transition-transform duration-200 ease-snap group-data-[state=open]:rotate-180"
@@ -122,8 +195,18 @@ export function PeriodControl({
               sideOffset={8}
               collisionPadding={16}
               aria-label="Choose a period"
+              onCloseAutoFocus={(event) => {
+                if (handOver.current) {
+                  handOver.current = false;
+                  event.preventDefault();
+                }
+              }}
               className="dash z-50 w-[min(21rem,calc(100vw-2rem))] origin-(--radix-popover-content-transform-origin) rounded-2xl border border-dash-edge bg-dash-card p-3 text-dash-ink shadow-[0_24px_48px_-16px_rgb(0_0_0/0.3)] outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:duration-100 data-[state=open]:duration-150"
             >
+              {cycle?.onViewChange ? (
+                <CountBySwitch value={cycle.view} onChange={chooseView} className="mb-2" />
+              ) : null}
+
               <div className="flex items-center justify-between">
                 <RoundButton
                   label="Previous year"
@@ -182,7 +265,7 @@ export function PeriodControl({
                       <span aria-hidden>{name.slice(0, 3)}</span>
                       <span className="sr-only">
                         {name} {viewYear}
-                        {current ? " (this month)" : ""}
+                        {current ? (cycleRule ? " (this cycle)" : " (this month)") : ""}
                       </span>
                       {current ? (
                         <span
@@ -198,13 +281,26 @@ export function PeriodControl({
                 })}
               </div>
 
+              {cycle ? (
+                // The line's room is always kept, so the popover never changes height.
+                <p
+                  aria-live="polite"
+                  className={cn(
+                    "mt-2 flex h-5 items-center justify-center font-mono text-[12px] font-medium text-dash-ink-soft transition-opacity duration-150",
+                    datesLine ? "opacity-100" : "opacity-0",
+                  )}
+                >
+                  {datesLine}
+                </p>
+              ) : null}
+
               <button
                 type="button"
                 disabled={isThisMonth}
                 onClick={() => go(fallback)}
                 className="mt-2 h-11 w-full rounded-full text-sm font-semibold text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-45"
               >
-                Back to this month
+                {cycleRule ? "Back to this cycle" : "Back to this month"}
               </button>
             </Popover.Content>
           </Popover.Portal>

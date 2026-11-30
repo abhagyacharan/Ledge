@@ -9,8 +9,11 @@ import { TodosProvider } from "@/modules/todos/components/todos-provider";
 import { getInbox, listLists } from "@/server/data/lists";
 import { getUserSettings } from "@/server/data/settings";
 import { maybePurgeTrash } from "@/server/data/trash";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { requireUser } from "@/server/session";
 import { voiceAvailable } from "@/server/voice";
+import { pushConfigured } from "@/server/push";
+import { parseReminderDefault } from "@/modules/reminders/schema";
 import { VoiceRoot } from "@/modules/voice/components/voice-sheet";
 import { JournalAutoLock } from "@/modules/journal/components/journal-lock";
 import { journalLock } from "@/server/journal-lock";
@@ -24,15 +27,20 @@ import { listActivePlanLinks } from "@/server/data/plans";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Real auth check (the proxy only looks for a cookie).
   const { userId, user } = await requireUser();
-  const [inbox, lists, settings, voice, journal, activePlans] = await Promise.all([
+  const [inbox, lists, [settings, money], voice, journal, activePlans] = await Promise.all([
     // Erases items that have been in Trash for 30 days (at most once an hour per user).
     maybePurgeTrash(userId).then(() => getInbox(userId)),
     listLists(userId),
-    getUserSettings(userId),
+    // Salary cycle view only: the launcher's "View" offer needs the cycle's dates (month view
+    // makes no extra query).
+    getUserSettings(userId).then(
+      async (s) => [s, s.moneyView === "cycle" ? await loadMoneyPeriods(userId) : null] as const,
+    ),
     voiceAvailable(userId),
     journalLock(userId),
     listActivePlanLinks(userId),
   ]);
+  const defaultReminder = parseReminderDefault(settings.reminderDefault);
   const account = { name: user.name, email: user.email, image: user.image };
 
   return (
@@ -43,6 +51,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         timeZone: settings.timezone,
         locale: settings.locale,
         weekStartsOn: settings.weekStartsOn,
+        reminders: {
+          available: pushConfigured(),
+          morningTime: settings.reminderMorningTime.slice(0, 5),
+          defaultChoice: defaultReminder.kind === "none" ? null : defaultReminder,
+        },
       }}
     >
       {/* Voice capture (docs/voice-spec.md): hold + to speak. Off without a Groq key. */}
@@ -60,6 +73,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <TransactionLauncher
                 currency={settings.currency}
                 today={todayIn(settings.timezone)}
+                cycle={money?.view === "cycle" ? money.cycle : null}
                 button={false}
                 listen
               >

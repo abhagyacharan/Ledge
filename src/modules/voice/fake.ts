@@ -1,4 +1,5 @@
 import { addDaysIso } from "@/lib/dates";
+import type { Weekday } from "@/lib/recurrence";
 import type { ModelAction, ModelReply } from "./schema";
 import type { PromptEmi } from "./prompt";
 
@@ -36,16 +37,69 @@ const tidy = (text: string) =>
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+const WEEKDAY_WORDS: [RegExp, Weekday][] = [
+  [/\bmondays?\b/i, "MO"],
+  [/\btuesdays?\b/i, "TU"],
+  [/\bwednesdays?\b/i, "WE"],
+  [/\bthursdays?\b/i, "TH"],
+  [/\bfridays?\b/i, "FR"],
+  [/\bsaturdays?\b/i, "SA"],
+  [/\bsundays?\b/i, "SU"],
+];
+const WORKDAYS: Weekday[] = ["MO", "TU", "WE", "TH", "FR"];
+const REPEAT_WORDS =
+  /\b(?:every|each)\s+(?:(\d+)\s+)?(days?|mornings?|nights?|weekdays?|weeks?|months?|years?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?)\b(?:\s+on\s+\w+days?\b)?|\b(daily|weekly|monthly|yearly)\b/i;
+
+type Repeat = Pick<
+  Extract<ModelAction, { type: "create_task" }>,
+  "repeatEvery" | "repeatInterval" | "repeatDays" | "repeatUntil"
+>;
+
+/** "every day", "every Wednesday", "every 2 weeks", "daily": the repeat, and the words left over. */
+function repeatOf(text: string): { rest: string; repeat: Repeat } {
+  const match = REPEAT_WORDS.exec(text);
+  if (!match) {
+    return {
+      rest: text,
+      repeat: { repeatEvery: "none", repeatInterval: null, repeatDays: [], repeatUntil: null },
+    };
+  }
+  const word = (match[2] ?? match[3] ?? "").toLowerCase();
+  const weekday = /^weekday/.test(word);
+  const days = weekday
+    ? WORKDAYS
+    : WEEKDAY_WORDS.filter(([pattern]) => pattern.test(match[0])).map(([, d]) => d);
+  const repeatEvery: Repeat["repeatEvery"] =
+    days.length > 0 || /^week/.test(word)
+      ? "week"
+      : /^month/.test(word)
+        ? "month"
+        : /^year/.test(word)
+          ? "year"
+          : "day";
+  return {
+    rest: text.replace(match[0], " ").replace(/\bfrom\b(?=\s*(today|tomorrow|$))/i, " "),
+    repeat: {
+      repeatEvery,
+      repeatInterval: match[1] ? Number(match[1]) : null,
+      repeatDays: days,
+      repeatUntil: null,
+    },
+  };
+}
+
 function task(title: string, today: string, listRef: string | null = null): ModelAction {
+  const { rest, repeat } = repeatOf(title);
   return {
     type: "create_task",
-    title: capital(tidy(title)),
+    title: capital(tidy(rest)),
     list: null,
     listRef,
     dueDate: dayFrom(title, today),
     dueTime: null,
     priority: "none",
     notes: null,
+    ...repeat,
   };
 }
 
@@ -141,6 +195,10 @@ function indianReply(text: string, today: string): ModelAction[] | null {
       dueTime: null,
       priority: "none",
       notes: null,
+      repeatEvery: "none",
+      repeatInterval: null,
+      repeatDays: [],
+      repeatUntil: null,
     });
   }
   if (spent) {

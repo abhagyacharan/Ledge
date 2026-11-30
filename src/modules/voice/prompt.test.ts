@@ -124,6 +124,24 @@ describe("fake mode replies", () => {
     expect(actions[1]).toMatchObject({ title: "Make blueberry cheesecake" });
   });
 
+  it("hears a repeat and keeps it out of the title", () => {
+    const daily = reply("Add a task to take vitamin D3 every day from today").actions[0];
+    expect(daily).toMatchObject({
+      type: "create_task",
+      title: "Take vitamin D3",
+      dueDate: "2026-11-15",
+      repeatEvery: "day",
+      repeatDays: [],
+    });
+    const weekly = reply("Add a task to take supplements every day on Wednesday").actions[0];
+    expect(weekly).toMatchObject({
+      title: "Take supplements",
+      repeatEvery: "week",
+      repeatDays: ["WE"],
+    });
+    expect(reply("Add a task to call mom").actions[0]).toMatchObject({ repeatEvery: "none" });
+  });
+
   it("marks an EMI paid", () => {
     const { actions } = reply("Had to pay the EMI of bike loan of 7,000 rupees today");
     expect(actions[0]).toMatchObject({ type: "mark_emi_paid", emi: "E1" });
