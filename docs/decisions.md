@@ -899,3 +899,9 @@ O asked for money to be counted by salary cycle (salary on the second-last worki
 - **Naming by rule, not "the cycle containing the 15th"** (changed while building): a fixed day up to the 15th starts its own month's cycle; later fixed days and both working-day rules start the next month's cycle. The literal 15th rule gave a cycle two names or none when a weekend or logged salary moved a payday across the 15th. A property test over every rule, random logged salaries and every month 2024 to 2030 found no gaps, overlaps or missing months.
 - **Weekend rule generalised:** a fixed date on a weekend moves to the Friday before, unless that leaves the month (the 1st, or a 2nd on a Sunday), when it moves to the Monday after.
 - **Links follow the view:** Search, Journal, Trash and Tasks links into the expense tabs use the cycle that contains the date (`periodOf`), found by the review.
+
+## 2026-12-01: No pull request for small changes
+
+- Small fixes are tested (`pnpm typecheck && pnpm lint && pnpm test`), committed straight to `main` and pushed. No feature branch, no PR.
+- A PR is opened only for a big change where one is needed, such as a `/build-feature` run.
+- **Why:** O is the only developer and reviewer, so a PR for every small thing is overhead.

@@ -310,6 +310,7 @@ Full spec: **`docs/expenses-spec.md`**. In short:
 - IDs are UUIDs. Never expose sequential ids.
 - Small files, small functions, named exports. Colocate tests as `*.test.ts`.
 - Commits follow **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`). One logical change per commit. **No `Co-Authored-By` or other attribution lines** in commit messages (O's explicit preference).
+- **No pull request for small changes** (O, 2026-12-01: he is the only developer and reviewer). Run `pnpm typecheck && pnpm lint && pnpm test`, then commit to `main` and push. Open a PR only for a big change where one is needed (for example a `/build-feature` run).
 - Lint and format with ESLint and Prettier (or Biome if chosen; log it in `docs/decisions.md`).
 
 ---
