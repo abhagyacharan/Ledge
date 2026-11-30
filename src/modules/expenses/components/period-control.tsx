@@ -4,6 +4,7 @@ import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-rea
 
 import { Popover } from "radix-ui";
 import { useRef, useState, type ReactNode, type Ref } from "react";
+import { createPortal } from "react-dom";
 import type { IsoDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { MoneyView } from "@/server/db/schema";
@@ -306,6 +307,17 @@ export function PeriodControl({
           </Popover.Portal>
         </Popover.Root>
       )}
+      {/* Blur the page behind the open picker, like the transaction sheet (O, 2026-12-01). The
+          picker sits above it; tapping the blur closes the picker as any outside tap does. */}
+      {open && !yearOnly && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              aria-hidden
+              className="fixed inset-0 z-40 bg-black/15 backdrop-blur-[6px] animate-in fade-in-0 duration-200 dark:bg-black/35"
+            />,
+            document.body,
+          )
+        : null}
 
       {compact ? null : (
         <RoundButton
