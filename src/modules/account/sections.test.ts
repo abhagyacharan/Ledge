@@ -6,6 +6,7 @@ describe("currentSection", () => {
     expect(currentSection("/settings")).toBe("account");
     expect(currentSection("/settings/security")).toBe("security");
     expect(currentSection("/settings/journal-lock")).toBe("journal-lock");
+    expect(currentSection("/settings/money")).toBe("money");
     expect(currentSection("/settings/about")).toBe("about");
     expect(currentSection("/settings/nope")).toBeNull();
   });

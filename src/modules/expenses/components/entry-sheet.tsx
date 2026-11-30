@@ -19,6 +19,7 @@ import { minorToInput } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { EntryKind, FinanceEntry, SpendLabel } from "@/server/db/schema";
 import { createEntryAction, updateEntryAction } from "../actions";
+import { EntryTypeRow, type EntryTypeOption, type TypeHandoff } from "./entry-type-row";
 import {
   CATEGORIES_BY_KIND,
   CATEGORY_LABELS,
@@ -48,8 +49,11 @@ type Props = {
   context: EntryFormContext;
   onDelete?: (entry: FinanceEntry) => void;
   onMarkPaid?: (entry: FinanceEntry) => void;
-  /** A button for the "Added" toast (such as "View" when the entry lands elsewhere), given its date. */
-  addedAction?: (entryDate: string) => { label: string; onClick: () => void } | undefined;
+  /** A button for the "Added" toast (such as "View" when the entry lands elsewhere), given its date and category. */
+  addedAction?: (
+    entryDate: string,
+    category: string,
+  ) => { label: string; onClick: () => void } | undefined;
   /** Changes whenever the form should start over (a new entry, or another entry to edit). */
   formKey: string;
   /** New entries: the type row at the top switches kind, or hands over to quick add (Task). */
@@ -58,8 +62,11 @@ type Props = {
   defaultDate?: string;
 };
 
-/** The second row inside Transaction (docs/new_design.md screen 1c): the money kinds. */
-const TYPES: { value: EntryKind; label: string }[] = [
+/**
+ * The second row inside Transaction (docs/new_design.md screen 1c): the money kinds. Task and
+ * Plan sit in the type row above it (screen 10t).
+ */
+const TYPES: EntryTypeOption[] = [
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
   { value: "emi", label: "EMI or loan" },
@@ -106,10 +113,18 @@ export function EntrySheet({
   defaultDate,
 }: Props) {
   const amountRef = useRef<HTMLInputElement>(null);
+  const [typeHandoff, setTypeHandoff] = useState<TypeHandoff | null>(null);
   const editing = Boolean(entry);
   const label = KIND_LABELS[kind].singular;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} initialFocus={editing ? true : amountRef}>
+    // A new entry keeps one tall sheet on phones, so switching type in the row doesn't jump the
+    // sheet up and down (O, 2026-11-30); the body scrolls instead.
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      initialFocus={editing ? true : amountRef}
+      tall={!editing}
+    >
       <EntryForm
         key={formKey}
         kind={kind}
@@ -122,6 +137,8 @@ export function EntrySheet({
         onMarkPaid={onMarkPaid}
         addedAction={addedAction}
         onKindChange={editing ? undefined : onKindChange}
+        typeHandoff={typeHandoff}
+        onTypeHandoff={setTypeHandoff}
         defaultDate={defaultDate}
       />
     </Sheet>
@@ -139,9 +156,13 @@ function EntryForm({
   onMarkPaid,
   addedAction,
   onKindChange,
+  typeHandoff,
+  onTypeHandoff,
   defaultDate,
 }: {
   onKindChange?: (kind: EntryKind) => void;
+  typeHandoff: TypeHandoff | null;
+  onTypeHandoff: (next: TypeHandoff | null) => void;
   defaultDate?: string;
   kind: EntryKind;
   entry?: FinanceEntry;
@@ -151,7 +172,10 @@ function EntryForm({
   title: string;
   onDelete?: (entry: FinanceEntry) => void;
   onMarkPaid?: (entry: FinanceEntry) => void;
-  addedAction?: (entryDate: string) => { label: string; onClick: () => void } | undefined;
+  addedAction?: (
+    entryDate: string,
+    category: string,
+  ) => { label: string; onClick: () => void } | undefined;
 }) {
   const editing = Boolean(entry);
   const [entryDate, setEntryDate] = useState(entry?.entryDate ?? defaultDate ?? context.today);
@@ -178,7 +202,6 @@ function EntryForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const label = KIND_LABELS[kind].singular;
   const symbol = context.currency === "INR" ? "₹" : context.currency;
 
   function payload() {
@@ -224,14 +247,25 @@ function EntryForm({
             : created > 1
               ? `Added ${created} ${KIND_LABELS.emi.plural}`
               : `Added "${title.trim()}"`,
-          entry || !addedAction ? undefined : { action: addedAction(entryDate) },
+          entry || !addedAction ? undefined : { action: addedAction(entryDate, category) },
         );
         if (!entry && another.current) {
-          // Ready for the next one: keep the type, category, method and date.
+          // Ready for the next one: a clean form of the same type (O, 2026-11-30). Only the
+          // payment method stays, since it is usually the same card or UPI.
           another.current = false;
           setAmount("");
           setTitle("");
           setNotes("");
+          setShowNotes(false);
+          setCategory("");
+          setEntryDate(defaultDate ?? context.today);
+          setSpendLabel("");
+          setLender("");
+          setEmiType("");
+          setStatus("scheduled");
+          setPaidOn("");
+          setPlatform("");
+          setRepeat("0");
           setErrors({});
           amountRef.current?.focus();
           return;
@@ -251,7 +285,6 @@ function EntryForm({
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
       <SheetHeader
         title={sheetTitle}
-        description={kind === "emi" ? "Its due date decides which month it belongs to." : undefined}
         action={editing ? undefined : <MicButton onBeforeStart={close} />}
       />
 
@@ -273,35 +306,19 @@ function EntryForm({
                 }}
               />
               {/* Transaction's own second row: which kind of money entry. */}
-              <div
-                role="radiogroup"
-                aria-label="Kind of transaction"
-                className="no-scrollbar -mx-4 -mt-2 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
-              >
-                {TYPES.map((t) => {
-                  const on = t.value === kind;
-                  return (
-                    <button
-                      key={t.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() => {
-                        if (!on) onKindChange(t.value);
-                      }}
-                      className={cn(
-                        "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-[13px]",
-                        on
-                          ? "bg-dash-ink font-semibold text-dash-card"
-                          : "bg-dash-well text-dash-ink hover:bg-dash-edge",
-                      )}
-                    >
-                      {on ? <Check aria-hidden className="size-3.5" strokeWidth={2.5} /> : null}
-                      {t.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <EntryTypeRow
+                kind={kind}
+                types={TYPES}
+                label="Kind of transaction"
+                handoff={typeHandoff}
+                onHandoff={onTypeHandoff}
+                onChoose={(value) => {
+                  if (value === "task") {
+                    close();
+                    window.dispatchEvent(new Event(QUICK_ADD_EVENT));
+                  } else onKindChange(value);
+                }}
+              />
             </>
           ) : null}
 
@@ -572,7 +589,7 @@ function EntryForm({
           onClick={() => (another.current = false)}
           className="h-12! font-semibold max-md:flex-1 md:h-10!"
         >
-          {pending ? "Saving…" : editing ? "Save" : `Save ${label}`}
+          {pending ? "Saving…" : "Save"}
         </DashButton>
         {editing ? null : (
           <DashButton

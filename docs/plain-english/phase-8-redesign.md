@@ -262,3 +262,17 @@ Checked: the tick stays filled while the row leaves, a leaving row is skipped by
 Changing between light and dark used to flip the whole screen in one instant, which is a jolt for your eyes. Now the new colours spread out as a growing circle, starting from the exact button you pressed, until the whole screen has changed (about two thirds of a second). It works from the round theme button at the bottom of the side menu and from the Theme choice in Settings. The "Switch theme" action in the Ctrl K menu does the same from the middle of the screen, since there is no button to start from. If you have "reduce motion" turned on, or your browser is too old to do this, the colours just change at once, like before. While the circle spreads (a fraction of a second), the screen does not react to clicks; that is how the browser's feature works.
 
 Checked on a computer in the test browser: the circle starts at the button pressed (bottom left for the side menu button, the right of the Settings row for its selector) and the chosen theme is kept after a reload. Not checked: on a phone, and by eye in real time (the test browser draws only when asked).
+
+## Phone fixes for adding things and the tab bar (2026-11-30)
+
+After using Ledge on his phone, O asked for these:
+
+- **Shorter Save button.** The sheet for adding money said "Save EMI or loan payment", which pushed "Save and add another" off the edge of a phone screen. Every add sheet now just says **Save**, next to **Save and add another**.
+- **Save and add another gives a clean form.** Before, it emptied only the amount and the name, so the next entry quietly kept the last one's category, date, status, lender and type. Now everything is cleared except how you paid (usually the same card or UPI), so you can't save a wrong category by accident.
+- **The sheet doesn't jump.** On a phone, the add-money sheet now stays one height when you switch between Expense, Income, EMI or loan and Investment. What doesn't fit scrolls inside it.
+- **You can see the type you picked.** If you scrolled the type row and picked Investment, the row used to jump back to the start and hide it. Now the type you picked is always in view.
+- **More options opens smoothly.** In the Add a task sheet, More options and Fewer options now slide open and closed instead of snapping.
+- **The tab bar steps aside while you scroll.** The bar at the bottom and the round + slide down out of the way while the page moves, up or down, and slide back a quarter of a second after it stops. A soft blur sits behind them so they're easy to read over whatever is underneath. If your phone is set to reduce motion, they fade instead of sliding.
+- **The locked Journal keeps the tab bar.** It used to vanish suddenly on the PIN screen. Now it stays, just like on the open Journal, and the keypad fits above it.
+
+Checked in the test browser at phone size, in dark mode. A real phone hasn't been tried yet, and light mode wasn't looked at.

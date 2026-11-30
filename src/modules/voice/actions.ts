@@ -121,6 +121,9 @@ export async function applyVoicePlanAction(input: unknown) {
             priority: item.priority,
             dueDate: item.dueDate,
             dueTime: item.dueDate ? item.dueTime : null,
+            recurrenceRule: item.dueDate ? item.recurrenceRule : null,
+            recurrenceMode: item.recurrenceMode,
+            recurrenceUntil: item.dueDate && item.recurrenceRule ? item.recurrenceUntil : null,
           });
           if (!task) throw new Error("task not created");
           receipt.taskIds.push(task.id);

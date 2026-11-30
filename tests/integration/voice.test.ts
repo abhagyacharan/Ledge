@@ -53,6 +53,9 @@ function plan(generalId: string, emiId: string): PlanItem[] {
       dueTime: null,
       priority: 0,
       notes: null,
+      recurrenceRule: null,
+      recurrenceMode: "fixed",
+      recurrenceUntil: null,
     },
     {
       type: "task",
@@ -64,6 +67,9 @@ function plan(generalId: string, emiId: string): PlanItem[] {
       dueTime: null,
       priority: 2,
       notes: null,
+      recurrenceRule: null,
+      recurrenceMode: "fixed",
+      recurrenceUntil: null,
     },
     {
       type: "entry",
@@ -119,6 +125,36 @@ describe("applyVoicePlanAction", () => {
     const entries = await db.select().from(financeEntries).where(eq(financeEntries.userId, a.id));
     expect(entries.map((e) => e.title)).toEqual(["Bike loan"]);
     expect(entries[0]).toMatchObject({ status: "scheduled", paidOn: null });
+  });
+
+  it("saves a spoken repeat with its rule and end, and refuses a repeat with no date", async () => {
+    const general = await getInbox(a.id);
+    const vitamin: PlanItem = {
+      type: "task",
+      key: "r1",
+      title: "Take vitamin D3",
+      listId: general.id,
+      listKey: null,
+      dueDate: "2026-11-15",
+      dueTime: null,
+      priority: 0,
+      notes: null,
+      recurrenceRule: "FREQ=DAILY",
+      recurrenceMode: "fixed",
+      recurrenceUntil: "2026-12-15",
+    };
+    expect((await applyVoicePlanAction({ items: [vitamin] })).ok).toBe(true);
+    const [saved] = await db.select().from(tasks).where(eq(tasks.userId, a.id));
+    expect(saved).toMatchObject({
+      recurrenceRule: "FREQ=DAILY",
+      recurrenceMode: "fixed",
+      recurrenceUntil: "2026-12-15",
+    });
+
+    const noDate = await applyVoicePlanAction({
+      items: [{ ...vitamin, key: "r2", dueDate: null, recurrenceUntil: null }],
+    });
+    expect(noDate.ok).toBe(false);
   });
 
   it("refuses another user's list or EMI, and saves nothing", async () => {

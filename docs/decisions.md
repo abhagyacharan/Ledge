@@ -868,7 +868,34 @@ O asked for task reminders on his phone (2026-11-23) and accepted every proposal
 - **Status in words:** Behind by n (overdue top-level open tasks, a repeat counted once), Ends today, On track; pure maths in `plan-status.ts`.
 - **Basics:** `startDate` and `weekdaysOnly` live in the `basics` jsonb (no column). One-off tasks move off weekends when Weekdays only is on.
 - **Estimates stay in the notes' first line** (no column), read for Up next and the weekly load.
-- **Ask Ledge to change this** (Easier, Harder, Split in two, Shorter): one AI request per tap; only that task, the goal and the basics are sent; usage feature `plan_change` (migration 0020 widens the `ai_usage` CHECK). It works in review and on saved plan tasks (changed in place, with Undo). A repeating task can't be split. O chose both places.
-- **Branch:** built on `feat/reminders` (not yet merged), because both touch task rows, quick add and migration numbers. O chose this. Merge reminders first.
+- **Ask Ledge to change this** (Easier, Harder, Split in two, Shorter): one AI request per tap; only that task, the goal and the basics are sent; usage feature `plan_change` (migration 0021 widens the `ai_usage` CHECK; it was 0020 until main gained the salary-cycle 0020). It works in review and on saved plan tasks (changed in place, with Undo). A repeating task can't be split. O chose both places.
+- **Branch:** built on `feat/reminders` (O chose this, since both touch task rows, quick add and migration numbers), then merged with main once reminders (PR #9) and the salary cycle were in. The money kinds in the capture sheet use main's animated type row, under the Task, Transaction and Plan row.
 - **Delete keeps today's behaviour:** deleting with its tasks also trashes done tasks (restore brings them back). Screen 10n said done tasks stay in Completed; that would need a change to `trashPlan` and the list-trash path, so the wording says what really happens.
 - **Timeline names only the next milestone** under the bar; several long names overlapped. The rest are in the description and the milestones list.
+
+## 2026-11-25: Voice capture understands repeating tasks
+
+O said "take vitamin D3 every day from today" by voice and the task came back without a repeat. Voice v1 had left recurring tasks out on purpose (docs/voice-spec.md, "Not in v1"), so the model had no field for it and the words were dropped. O asked for it to be fixed, which counts as the go-ahead. The model now returns `repeatEvery` (none, day, week, month, year), `repeatInterval`, `repeatDays` (MO to SU) and `repeatUntil` on every `create_task`; `repeatFrom` in `src/modules/voice/resolve.ts` turns them into the stored rule (src/lib/recurrence.ts), always "follows the schedule". "Every day on Wednesday" counts as weekly on Wednesday. A repeat needs a date: when none was said, the model leaves `dueDate` null and Ledge starts it today, or on the first named weekday from today (the model alone put "every Wednesday" said on a Wednesday on the next week's). An end before the start is dropped. The review card shows the same Repeat editor as quick add, and the save passes rule, mode and end to `createTask`, which checks them again.
+
+## 2026-11-30: Phone fixes for the capture sheets and the tab bar
+
+From O's review on his phone:
+
+- **One "Save" label.** The money sheet said "Save EMI or loan payment" (and "Save expense" and so on), which pushed "Save and add another" off a phone screen; quick add said "Save task". Both now say **Save**, beside **Save and add another**.
+- **Save and add another starts clean.** It used to clear only the amount, name and notes, keeping category, date, status, lender, type, platform and Need or Want. Now everything goes back to a fresh form of the same type; only the payment method stays (usually the same card or UPI). A new sheet still opens on the last category used, as before.
+- **The money sheet keeps one height on phones** (`tall` on `Sheet`), so switching Expense, Income, EMI or loan and Investment no longer jumps the sheet up and down; the body scrolls.
+- **The chosen type stays in view.** Switching type builds a fresh form, so the type row reset to the left and hid Investment; the chosen chip is scrolled into view before paint.
+- **Quick add's More and Fewer options** open and close by height (Motion, 240 ms; a fade with reduced motion), so the sheet grows and shrinks smoothly.
+- **The tab bar and + slide away while the page scrolls**, in either direction, and come back once it has been still for 250 ms (`data-scrolling` on `<html>`, set in `mobile-tab-bar.tsx`; the CSS is in `globals.css`; with reduced motion they fade). A soft blur under them keeps them readable over the page.
+- **The locked Journal keeps the tab bar and +** (screen 7b had hidden them, which felt abrupt); the lock screen's height now fits above them.
+
+## 2026-11-30: Salary cycle in the Expense Tracker
+
+O asked for money to be counted by salary cycle (salary on the second-last working day). Spec: `docs/salary-cycle-spec.md`, approved as written; built with the build-feature workflow (wp1 data and maths on Opus, wp2 pages and reports and wp3 switch, setup sheet and Settings › Money on Sonnet, then an Opus review and a fix package).
+
+- **A cycle is a different date range for the same month.** `?y=&m=` keeps its shape and means the cycle named for that month, so the month grid, arrows, links and PDFs keep working; only ranges, labels and monthly buckets change (`money-period.ts`). Month view is unchanged.
+- **The choice is saved on the account** (`user_settings.money_view`, `salary_payday`, `salary_day`, migration 0020), not in the URL, so every tab, the Home hint and PDFs follow it on every device. Cycle view with no payday reads as month view.
+- **Logged salary wins:** a Salary income within ±7 days of the expected payday starts the cycle on that day (bank holidays, early or late salary). Expected paydays are at least 27 days apart, so windows never overlap.
+- **Naming by rule, not "the cycle containing the 15th"** (changed while building): a fixed day up to the 15th starts its own month's cycle; later fixed days and both working-day rules start the next month's cycle. The literal 15th rule gave a cycle two names or none when a weekend or logged salary moved a payday across the 15th. A property test over every rule, random logged salaries and every month 2024 to 2030 found no gaps, overlaps or missing months.
+- **Weekend rule generalised:** a fixed date on a weekend moves to the Friday before, unless that leaves the month (the 1st, or a 2nd on a Sunday), when it moves to the Monday after.
+- **Links follow the view:** Search, Journal, Trash and Tasks links into the expense tabs use the cycle that contains the date (`periodOf`), found by the review.

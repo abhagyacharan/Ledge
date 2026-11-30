@@ -9,6 +9,7 @@ import {
   SunMoon,
   Trash2,
   UserRound,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -43,6 +44,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: SunMoon,
     group: "App",
   },
+  { id: "money", href: "/settings/money", label: "Money", icon: Wallet, group: "App" },
   { id: "voice", href: "/settings/voice", label: "Voice & AI", icon: Mic, group: "App" },
   {
     id: "journal-lock",

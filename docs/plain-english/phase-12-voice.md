@@ -18,6 +18,8 @@ Typing everything in is the main reason people give up on apps like this. Voice 
 4. **You check the cards.** The sheet shows one card for each thing: a task, a new list, an expense, income, an investment, or "EMI paid". Every field can be changed. Things the AI decided by itself, like the category or Need or Want, carry a small **guessed** mark, so you know what to glance at. Remove anything with ×. Anything it could not understand appears as a "Not understood" card, with a button to add those words as a task instead.
 5. **Nothing is saved until you tap Add.** The button says how many things it will add. They are all saved together, or none at all if anything fails. A message at the bottom says what was added ("Added 2 tasks and 1 expense") with **Undo**, which takes the whole thing back, including putting an EMI back to unpaid.
 
+**Repeating tasks** (added 25 November 2026). Say how often, and the task card shows it under **Repeat**, with the same choices as quick add: "take vitamin D3 every day from today", "take supplements every Wednesday", "water the plants every 2 days", "pay rent every month". You can change or turn off the repeat on the card before adding. If you do not say when it starts, it starts today, or on the first matching weekday from today ("every Wednesday" said on a Monday starts on Wednesday). Until this date voice capture left repeats out on purpose (the first version kept it simple), so "every day" was silently dropped and the task was saved once.
+
 When you do not say something, the usual default is used: tasks go to General with no date, money is dated today, the payment method is the one you used last (or UPI), and the category is the AI's best guess (Miscellaneous if it has none).
 
 ## Switching it on

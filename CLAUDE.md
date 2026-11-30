@@ -6,13 +6,13 @@
 
 _Updated by Claude per §17. If this block disagrees with the repo (git log, file tree, `package.json`), the repo wins: fix this block and tell O._
 
-- **Last updated:** 2026-11-26
-- **Current phase:** **Phase 10: P1 items** (Phases 0 to 8 done; Phase 9 built and verified locally, O began deploying by hand on 2026-11-12 (Ledge route added to his existing Cloudflare tunnel; HTTPS check, account creation and step 9 backups still to do); Phase 11 Journal built, its e2e run still pending (pnpm runs again as of 2026-11-24); Phase 12 Voice capture built 2026-11-15; Phase 14 goal planner and multilingual voice built 2026-11-22, planner tried with the real Groq key, other languages not yet spoken; Phase 15 Plans module built 2026-11-23 from O's Claude Design screens, tried end to end with the real Groq key on desktop, phone polish to come; Settings redesign (screens 9a to 9p) built 2026-11-23; Phase 16 task reminders built 2026-11-24 on `feat/reminders`, not yet tried on a phone; Plans redesigned 2026-11-26 from O's screens 10a to 10v on `feat/plans-redesign`, built on `feat/reminders`)
+- **Last updated:** 2026-12-01
+- **Current phase:** **Phase 10: P1 items** (Phases 0 to 8 done; Phase 9 built and verified locally, O began deploying by hand on 2026-11-12 (Ledge route added to his existing Cloudflare tunnel; HTTPS check, account creation and step 9 backups still to do); Phase 11 Journal built, its e2e run still pending (pnpm runs again as of 2026-11-24); Phase 12 Voice capture built 2026-11-15; Phase 14 goal planner and multilingual voice built 2026-11-22, planner tried with the real Groq key, other languages not yet spoken; Phase 15 Plans module built 2026-11-23 from O's Claude Design screens, tried end to end with the real Groq key on desktop, phone polish to come; Settings redesign (screens 9a to 9p) built 2026-11-23; Phase 16 task reminders built 2026-11-24 on `feat/reminders`, not yet tried on a phone; Phase 17 salary cycle built 2026-11-30 on `feat/salary-cycle`, tried by O locally, PR #8 open (stacked on `feat/reminders`); Plans redesigned 2026-11-26 from O's screens 10a to 10v on `feat/plans-redesign`)
 - **Start date:** 2026-11-10 (Phase 0 began; the §14 stop line is relative to it)
 - **Versions in use:** see §3
 - **Last verified test run:** 2026-11-26 (Plans redesign, screens 10a to 10v, branch `feat/plans-redesign` on `feat/reminders`): `typecheck` and `lint` clean (one old warning in reminders); 1,072 of 1,073 Vitest tests pass in each full run, and the one that fails differs each run (journal lock, reminders duplicate) and passes on its own, so they look like timing flakes under load. Tried in the in-app browser in fake mode (`VOICE_FAKE=1`): a whole new plan from goal to Add plan at desktop size in light, the review on a phone in dark, a plan's page at both sizes, the plan's own list as the plan page, the Plans home, Plans in the Tasks Overview, plan tags, the quick-add "Make this a plan?" line. Not tried: real Groq, Ask Ledge in the browser, the busy countdown, a finished plan's page, the View menu, a real phone; e2e not updated or run. Older runs: `docs/reference/test-runs.md`.
 - **Open blockers:** none
-- **Enabled modules:** expenses ("Expense Tracker": summary, income, EMIs and loans, expenses, investments); todos ("Tasks": overview, today, upcoming, all, completed, lists); journal ("Journal": one page per day with the day's facts, mood, day picker; optional PIN lock); voice capture (app-wide, hold + to speak, eleven languages; needs `GROQ_API_KEY`); plans ("Plans": saved plans with history, new-plan flow, card review, plan pages; needs `GROQ_API_KEY`); AI usage card in Settings; Settings in sections (account with optional photo, sign-in and devices, appearance, voice and AI, journal lock, tasks, reports and export, delete account); task reminders (Web Push; Settings › Notifications, a Reminder row on tasks; needs the three `VAPID_*` keys); Google sign-in (needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) and forgot password (needs `RESEND_API_KEY` in production)
+- **Enabled modules:** expenses ("Expense Tracker": summary, income, EMIs and loans, expenses, investments); todos ("Tasks": overview, today, upcoming, all, completed, lists); journal ("Journal": one page per day with the day's facts, mood, day picker; optional PIN lock); voice capture (app-wide, hold + to speak, eleven languages; needs `GROQ_API_KEY`); plans ("Plans": saved plans with history, new-plan flow, card review, plan pages; needs `GROQ_API_KEY`); AI usage card in Settings; Settings in sections (account with optional photo, sign-in and devices, appearance, voice and AI, journal lock, tasks, reports and export, delete account); task reminders (Web Push; Settings › Notifications, a Reminder row on tasks; needs the three `VAPID_*` keys); Google sign-in (needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) and forgot password (needs `RESEND_API_KEY` in production); salary cycle view in the Expense Tracker (optional, Settings › Money or the period picker)
 
 **Reference files** (moved out of this file to keep it short; read the one that matches your task):
 
@@ -112,7 +112,7 @@ src/
       inbox                 # redirects to /tasks (Inbox became the General list)
       expenses/             # layout (tabs + period picker), page (summary), income, emis, spending, investments (§7); loading.tsx skeleton in each
       journal/              # one page per day (?d=), loading.tsx skeleton; see docs/journal-spec.md
-      settings/               # layout (settings column), page (phone home / desktop Account), account, security, appearance, voice, journal-lock, tasks, notifications, export, delete, about; loading.tsx skeletons (screens 9a to 9p)
+      settings/               # layout (settings column), page (phone home / desktop Account), account, security, appearance, money (salary cycle), voice, journal-lock, tasks, notifications, export, delete, about; loading.tsx skeletons (screens 9a to 9p)
       plan/                   # redirects to /plans/new (the old one-page planner)
       plans/                  # Plans module (docs/plans-module-spec.md, redesign: docs/plans-redesign-spec.md): home, new/ (?goal= prefills), [id] (plan page), [id]/setup (draft steps and review), [id]/more (Add more tasks); loading.tsx skeletons
     api/journal/lock        # removes the journal unlock (sendBeacon when the page is hidden)
@@ -123,7 +123,7 @@ src/
   modules/
     auth/                   # sign-in/up, forgot and reset forms, Google button, oauth-errors.ts, reset-email.ts (pure, tested), Zod schemas (client side of auth)
     todos/                  # components/ (list screen, views, task row, drawer, quick add, drag board, Trash, palette, shortcuts), actions/ (server actions), schema.ts (Zod), view-logic.ts, day-views.ts, view-settings.ts (pure, tested)
-    expenses/               # components/ (tab bar and period picker, pending state, transaction launcher, summary sections, cash-flow chart, entries overview and list, entry sheet, money-flow, skeletons), actions.ts, schema.ts (Zod), categories.ts, category-icons.ts, periods.ts, summary.ts, entries-logic.ts, emi-series.ts, context.ts (pure maths tested), report-pdf.ts and reports.ts (PDF reports); see docs/expenses-spec.md
+    expenses/               # components/ (tab bar and period picker, pending state, transaction launcher, summary sections, cash-flow chart, entries overview and list, entry sheet, money-flow, skeletons), actions.ts, schema.ts (Zod), categories.ts, category-icons.ts, periods.ts, summary.ts, entries-logic.ts, emi-series.ts, context.ts (pure maths tested), report-pdf.ts and reports.ts (PDF reports); salary cycle (docs/salary-cycle-spec.md): salary-cycle.ts and cycle-text.ts (pure, tested), money-period.ts (server: range, label and totals for month or cycle view), cycle-schema.ts, cycle-actions.ts, components/count-by-switch.tsx and salary-cycle-sheet.tsx; see docs/expenses-spec.md
     site/                   # the public page: site.css (scoped under .lg), content.ts (copy, links, FAQ, demo data), components/ (nav, hero phone, Before/With switch, voice and quick-add demo using the real parser, FAQ, scroll reveals in site-motion.tsx, page); light only; the mockups show real screenshots in public/site/, made by `SITE_SHOTS=1 pnpm exec playwright test tests/e2e/site-shots.spec.ts --project=desktop`
     home/                   # hints.ts (greeting, task sentence; pure, tested), home-actions.tsx (Add a task, Log a transaction, Jump to anything)
     account/                # Settings: actions.ts (preferences, name, photo, devices, Google, delete, set password), schema.ts, sections.ts, avatar.ts and devices.ts (pure, tested), settings-data.ts, account-content.tsx, ai-usage-card.tsx, components/ (ui.tsx building blocks, settings nav and phone home, one file per section, crop sheet, password fields, skeleton)
@@ -156,7 +156,7 @@ src/
     app.ts                  # app name, defaults
     modules.ts              # module registry (nav items, routes, icons)
   lib/                      # shared utils: dates.ts (floating dates), money.ts (integer paise), ordering.ts (fractional index), pdf.ts (tiny PDF writer), result.ts, utils.ts
-docs/ decisions.md  ideas.md  agentic-workflow.md (how to build big features with agents)  reference/ (history moved out of this file)  auth-google-reset-spec.md  expenses-spec.md  journal-spec.md  reminders-spec.md (task reminders as push notifications, Phase 16)  pwa-spec.md (installable app, Phase 13)  work-spec.md (proposal, not built)  voice-spec.md (voice capture with Groq; proposal, not built)  voice-multilingual-spec.md (eleven languages and mixes; first stage built, Phase 14)  planner-spec.md (first planner, Phase 14; replaced)  plans-module-spec.md (Plans module, Phase 15)  plans-design-prompt.md and plans designs/ (O's Claude Design screens 8a to 8n)  plans-redesign-prompt.md and plans-redesign-spec.md (Plans second version, screens 10a to 10v)  settings-design-prompt.md (Settings screens 9a to 9p, built)  design.md  new_design.md (O's Claude Design spec, draft; wins over design.md)      # PRODUCT.md (root): product brief read by the impeccable design skill
+docs/ decisions.md  ideas.md  agentic-workflow.md (how to build big features with agents)  reference/ (history moved out of this file)  auth-google-reset-spec.md  expenses-spec.md  journal-spec.md  reminders-spec.md (task reminders as push notifications, Phase 16)  salary-cycle-spec.md (count money by salary cycle, Phase 17)  pwa-spec.md (installable app, Phase 13)  work-spec.md (proposal, not built)  voice-spec.md (voice capture with Groq; proposal, not built)  voice-multilingual-spec.md (eleven languages and mixes; first stage built, Phase 14)  planner-spec.md (first planner, Phase 14; replaced)  plans-module-spec.md (Plans module, Phase 15)  plans-design-prompt.md and plans designs/ (O's Claude Design screens 8a to 8n)  plans-redesign-prompt.md and plans-redesign-spec.md (Plans second version, screens 10a to 10v)  settings-design-prompt.md (Settings screens 9a to 9p, built)  design.md  new_design.md (O's Claude Design spec, draft; wins over design.md)      # PRODUCT.md (root): product brief read by the impeccable design skill
   plain-english/            # layman write-up per phase + glossary (kept in step with the project, §2 item 13)
   brand/                    # logo: logo-prompt.md (brief), concepts.html (all four), logo.html (chosen B), usage.md (rules); SVGs in public/brand/, home-screen PNGs in public/icons/ (scripts/make-icons.py; src/app/manifest.ts lists them)
 .agents/skills/             # third-party agent skills from `npx skills add` (skills-lock.json; Prettier ignores them)
@@ -430,6 +430,7 @@ This is the canonical plan. It expands the original suggested build order into p
 | 14  | Planner and multilingual voice  | `[~]` built; speech untried   |
 | 15  | Plans module                    | `[~]` redesigned; e2e pending |
 | 16  | Task reminders                  | `[~]` built; phone untried    |
+| 17  | Salary cycle                    | `[~]` built; PR open          |
 
 **Phases 0 to 8** (scaffold, auth, data model, CRUD, views, safety, polish, expense tracker, frontend redesign) are done; their deliverables and exit criteria are in `docs/reference/completed-phases.md`. Read it when you need what a finished phase promised or how it was checked.
 
@@ -527,7 +528,7 @@ Goal: plans become a module with history (spec: `docs/plans-module-spec.md`, bui
 - [x] 15.C Pages: Plans home, plan page with live task rows, menus and sheets, Home card, sidebar count, Settings AI usage card and rupee rate, Trash, palette, Tasks header link, task detail plan chip (2026-11-23)
 - [x] 15.D Flow: goal (with a speak button), basics, one question per screen, follow-ups, making and error, card review (keys, swipe, cut tray, summary), list review with side panel, Add more tasks (2026-11-23)
 - [x] 15.E Tried end to end with the real Groq key on desktop, dark and light (2026-11-23)
-- [x] 15.F Redesign from O's screens 10a to 10v (`docs/plans-redesign-spec.md`): Plans inside Tasks (sidebar Tasks section, Tasks Overview and header, Lists menu), a plan's own list is the plan page, status in words, timeline, Up next, behind banner, kept-by-default review with outline, load strip and phone skim, Ask Ledge to change this (migration 0020), start date and weekdays, Plan what's next, Plans home with Today across your plans, capture-sheet Plan and the quick-add goal hint (2026-11-26)
+- [x] 15.F Redesign from O's screens 10a to 10v (`docs/plans-redesign-spec.md`): Plans inside Tasks (sidebar Tasks section, Tasks Overview and header, Lists menu), a plan's own list is the plan page, status in words, timeline, Up next, behind banner, kept-by-default review with outline, load strip and phone skim, Ask Ledge to change this (migration 0021), start date and weekdays, Plan what's next, Plans home with Today across your plans, capture-sheet Plan and the quick-add goal hint (2026-11-26)
 - [ ] Tried on a phone with the real Groq key, and the e2e run (`planner.spec.ts`, needs updating for the redesign)
 
 Exit: a goal becomes a saved plan whose page, tasks and history stay; Undo, delete and restore work; the §15 definition of done holds on desktop, then on a phone.
@@ -544,6 +545,19 @@ Goal: a task's reminder arrives on O's phone as a notification at the set time, 
 - [ ] e2e spec
 
 Exit: a task with a reminder makes a notification arrive on time on a phone with Ledge closed; Done and Snooze work on Android; a signed-out device gets nothing; another user cannot touch the reminders; the §15 definition of done holds.
+
+### Phase 17: Salary cycle
+
+Goal: count Expense Tracker money from one payday to the day before the next, instead of by calendar month (spec: `docs/salary-cycle-spec.md`, build plan at its end). O asked on 2026-11-30 and approved the spec as written; built with the build-feature workflow (wp1 Opus, wp2 and wp3 Sonnet in parallel worktrees, an Opus review, a fix package).
+
+- [x] wp1 Data and maths: `money_view`, `salary_payday`, `salary_day` (migration 0020), `salary-cycle.ts`, `salaryDates` and `dailyKindTotals`, `money-period.ts`, `cycle-actions.ts`; unit, property and integration tests (2026-11-30)
+- [x] wp2 Summary, entry tabs, transaction launcher, PDF reports and the Home hint follow the view (2026-11-30)
+- [x] wp3 Count-by switch in the period popover, setup sheet with a live preview, Settings › Money and its phone row (2026-11-30)
+- [x] Review fixes: links from Search, Journal, Trash and Tasks open the right cycle (`periodOf`), Settings reports follow the view, launcher counts a just-saved salary, stepper debounce, month view untouched (2026-11-30)
+- [x] O tried it on local dev; committed, PR #8 (2026-11-30)
+- [ ] Light mode, a real phone and an e2e spec
+
+Exit: with cycles on, every Expense Tracker figure, list, link and PDF covers the right cycle; month view is unchanged; the §15 definition of done holds.
 
 ### After the phases: O's roadmap (plan only, 2026-11-13)
 

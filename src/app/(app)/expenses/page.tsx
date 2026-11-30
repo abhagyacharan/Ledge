@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { loadMoneyContext } from "@/modules/expenses/context";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { TrendTable } from "@/modules/expenses/components/summary-sections";
 import {
   BreakdownList,
@@ -11,7 +11,7 @@ import { CashFlowCard } from "@/modules/expenses/components/cash-flow-card";
 import { CashFlowChart } from "@/modules/expenses/components/cash-flow-chart";
 import { DownloadReport } from "@/modules/expenses/components/download-report";
 import { SummaryEmpty } from "@/modules/expenses/components/summary-empty";
-import { parsePeriod, periodLabel, periodRange } from "@/modules/expenses/periods";
+import { parsePeriod } from "@/modules/expenses/periods";
 import {
   annualTrend,
   emiProgress,
@@ -19,7 +19,7 @@ import {
   periodTotals,
   previousMonthTotals,
 } from "@/modules/expenses/summary";
-import { categoryTotals, emiStatusTotals, monthlyTotals } from "@/server/data/finance";
+import { categoryTotals, emiStatusTotals } from "@/server/data/finance";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Expenses summary" };
@@ -31,15 +31,16 @@ export const metadata: Metadata = { title: "Expenses summary" };
  */
 export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/expenses">) {
   const { userId } = await requireUser();
-  const [money, params] = await Promise.all([loadMoneyContext(userId), searchParams]);
+  const [money, params] = await Promise.all([loadMoneyPeriods(userId), searchParams]);
   const period = parsePeriod(params, money.defaultPeriod);
-  const range = periodRange(period);
+  const range = money.rangeFor(period);
+  const cycleView = money.view === "cycle";
   const fmt = { currency: money.currency, locale: money.locale };
 
   const [monthly, previousYear, expenseRows, emiRows] = await Promise.all([
-    monthlyTotals(userId, period.year),
+    money.monthTotalsFor(period.year),
     // Only January needs last year, to compare with December.
-    period.month === 1 ? monthlyTotals(userId, period.year - 1) : Promise.resolve([]),
+    period.month === 1 ? money.monthTotalsFor(period.year - 1) : Promise.resolve([]),
     categoryTotals(userId, "expense", range),
     emiStatusTotals(userId, range),
   ]);
@@ -52,7 +53,7 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
   const breakdown = expenseBreakdown(expenseRows);
   const emi = emiProgress(emiRows);
   const nothingYet = totals.income + totals.emi + totals.expense + totals.investment === 0;
-  const label = periodLabel(period);
+  const label = money.labelFor(period);
 
   const breakdownPdf = (
     <DownloadReport
@@ -72,6 +73,7 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
           totals={totals}
           previous={previous}
           previousMonth={previousMonth}
+          cycle={cycleView}
           emi={emi}
           fmt={fmt}
         />
@@ -82,6 +84,7 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
           totals={totals}
           previous={previous}
           previousMonth={previousMonth}
+          cycle={cycleView}
           emi={emi}
           expenseCount={breakdown.total.count}
           fmt={fmt}
@@ -108,11 +111,15 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
 
         <div className="xl:col-span-7">
           <CashFlowCard
-            title={`Annual cash flow, ${period.year}`}
+            title={
+              cycleView
+                ? `Cash flow by salary cycle, ${period.year}`
+                : `Annual cash flow, ${period.year}`
+            }
             actions={
               <DownloadReport
                 href={`/api/export/cash-flow?y=${period.year}`}
-                label={`Download the annual cash flow trend for ${period.year} as a PDF`}
+                label={`Download the ${cycleView ? "cash flow by salary cycle" : "annual cash flow trend"} for ${period.year} as a PDF`}
               />
             }
             chart={
@@ -129,6 +136,7 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
                 total={trend.total}
                 selectedMonth={period.month}
                 year={period.year}
+                cycle={cycleView}
                 fmt={fmt}
               />
             }

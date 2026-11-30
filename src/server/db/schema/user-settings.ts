@@ -22,6 +22,14 @@ export type VoiceTitleLanguage = (typeof VOICE_TITLE_LANGUAGES)[number];
 export const JOURNAL_RELOCK = ["leave", "1m", "5m", "close"] as const;
 export type JournalRelock = (typeof JOURNAL_RELOCK)[number];
 
+/** How the Expense Tracker counts money: calendar months or salary cycles (docs/salary-cycle-spec.md). */
+export const MONEY_VIEWS = ["month", "cycle"] as const;
+export type MoneyView = (typeof MONEY_VIEWS)[number];
+
+/** When salary comes (docs/salary-cycle-spec.md §3). */
+export const SALARY_PAYDAYS = ["last_working", "second_last_working", "fixed"] as const;
+export type SalaryPayday = (typeof SALARY_PAYDAYS)[number];
+
 export const userSettings = pgTable(
   "user_settings",
   {
@@ -68,6 +76,12 @@ export const userSettings = pgTable(
     /** Quiet hours in the user's timezone: both set or both null. */
     quietStart: time("quiet_start"),
     quietEnd: time("quiet_end"),
+    /** Count money by month or by salary cycle; cycle with no payday saved reads as month. */
+    moneyView: text("money_view", { enum: MONEY_VIEWS }).notNull().default("month"),
+    /** The payday rule, or null when salary cycles were never set up. */
+    salaryPayday: text("salary_payday", { enum: SALARY_PAYDAYS }),
+    /** Day of the month (1 to 31) for the fixed-date rule; null for the other rules. */
+    salaryDay: smallint("salary_day"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -88,6 +102,15 @@ export const userSettings = pgTable(
       sql`${t.voiceTitleLanguage} in ('english', 'as_spoken')`,
     ),
     check("user_settings_currency_check", sql`${t.currency} ~ '^[A-Z]{3}$'`),
+    check("user_settings_money_view_check", sql`${t.moneyView} in ('month', 'cycle')`),
+    check(
+      "user_settings_salary_payday_check",
+      sql`${t.salaryPayday} is null or ${t.salaryPayday} in ('last_working', 'second_last_working', 'fixed')`,
+    ),
+    check(
+      "user_settings_salary_day_check",
+      sql`case when ${t.salaryPayday} = 'fixed' then ${t.salaryDay} is not null and ${t.salaryDay} between 1 and 31 else ${t.salaryDay} is null end`,
+    ),
   ],
 );
 

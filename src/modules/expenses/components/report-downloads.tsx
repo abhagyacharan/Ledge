@@ -6,7 +6,8 @@ import { useState } from "react";
 import { dashButton } from "@/components/dash/dash-button";
 import { cn } from "@/lib/utils";
 import { periodLabel, type Period } from "../periods";
-import { PeriodControl } from "./period-control";
+import { cycleLabel } from "../salary-cycle";
+import { PeriodControl, type CycleControl } from "./period-control";
 
 type Report = "breakdown" | "cash-flow";
 
@@ -20,7 +21,14 @@ const REPORTS: { id: Report; label: string }[] = [
  * period (a month or a year for the breakdown, a year for the cash flow) and download the PDF.
  * The same files as the download buttons on the Summary cards, for any period.
  */
-export function ReportDownloads({ thisMonth }: { thisMonth: Period }) {
+export function ReportDownloads({
+  thisMonth,
+  cycle,
+}: {
+  thisMonth: Period;
+  /** Set in salary cycle view: periods are named and counted as cycles. */
+  cycle?: Omit<CycleControl, "onViewChange">;
+}) {
   const reduce = useReducedMotion();
   const [report, setReport] = useState<Report>("breakdown");
   const [period, setPeriod] = useState<Period>(thisMonth);
@@ -32,7 +40,7 @@ export function ReportDownloads({ thisMonth }: { thisMonth: Period }) {
       : `/api/export/cash-flow?y=${year}`;
   const what =
     report === "breakdown"
-      ? `the expense breakdown for ${periodLabel(period)}`
+      ? `the expense breakdown for ${(cycle ? cycleLabel : periodLabel)(period)}`
       : `the annual cash flow trend for ${year}`;
 
   return (
@@ -85,6 +93,7 @@ export function ReportDownloads({ thisMonth }: { thisMonth: Period }) {
             fallback={thisMonth}
             onChange={setPeriod}
             label="Period for the expense breakdown"
+            cycle={cycle}
           />
         ) : (
           <PeriodControl

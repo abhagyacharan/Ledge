@@ -23,7 +23,7 @@ import {
   tasksSentence,
   type TaskCounts,
 } from "@/modules/home/hints";
-import { monthlyTotals } from "@/server/data/finance";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { getJournalEntry } from "@/server/data/journal";
 import { listPlans } from "@/server/data/plans";
 import { journalLock } from "@/server/journal-lock";
@@ -46,10 +46,10 @@ export default async function HomePage() {
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
 
-  const [due, done, months, journal, lock, activePlans] = await Promise.all([
+  const [due, done, periods, journal, lock, activePlans] = await Promise.all([
     getDueByTasks(userId, today),
     getCompletedTasksOn(userId, today, timeZone),
-    monthlyTotals(userId, year),
+    loadMoneyPeriods(userId),
     getJournalEntry(userId, today),
     journalLock(userId),
     listPlans(userId, { status: "active" }),
@@ -62,10 +62,19 @@ export default async function HomePage() {
     doneToday: done.length,
     overdueDate: overdueTasks.length === 1 ? (overdueTasks[0]?.dueDate ?? null) : null,
   };
-  const spent = months.find((m) => m.month === month)?.expense ?? 0;
+  // In cycle view "this cycle" is the one holding today, which can belong to next year's January.
+  const cycleView = periods.view === "cycle";
+  const current = periods.defaultPeriod;
+  const spentPeriod =
+    cycleView && typeof current.month === "number"
+      ? { year: current.year, month: current.month }
+      : { year, month };
+  const months = await periods.monthTotalsFor(spentPeriod.year);
+  const spent = months.find((m) => m.month === spentPeriod.month)?.expense ?? 0;
   const monthName = new Intl.DateTimeFormat(locale, { month: "long" }).format(
     new Date(Date.UTC(year, month - 1, 15)),
   );
+  const spentWhen = cycleView ? "this cycle" : `in ${monthName}`;
   const spentText = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
@@ -102,9 +111,9 @@ export default async function HomePage() {
         (counts.doneToday > 0 ? `${counts.doneToday} done today` : "nothing overdue"),
     },
     expenses: {
-      line: spent > 0 ? `${spentText} spent in ${monthName}` : `Nothing spent in ${monthName}`,
+      line: spent > 0 ? `${spentText} spent ${spentWhen}` : `Nothing spent ${spentWhen}`,
       figure: <span className="font-mono tabular-nums">{spentText}</span>,
-      sub: `spent in ${monthName}`,
+      sub: `spent ${spentWhen}`,
     },
     journal: {
       line: writtenAt ? (

@@ -1,13 +1,12 @@
-import { loadMoneyContext } from "../context";
+import { loadMoneyPeriods } from "../money-period";
 import { CATEGORIES_BY_KIND, KIND_LABELS } from "../categories";
-import { dateInPeriod, parsePeriod, periodLabel, periodRange, periodToParams } from "../periods";
+import { parsePeriod, periodToParams } from "../periods";
 import { parseEntryFilters } from "../schema";
 import { emiProgress, periodTotals, previousMonthTotals } from "../summary";
 import {
   categoryTotals,
   emiStatusTotals,
   listEntries,
-  monthlyTotals,
   paymentMethodTotals,
 } from "@/server/data/finance";
 import { requireUser } from "@/server/session";
@@ -27,15 +26,16 @@ export async function EntriesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { userId } = await requireUser();
-  const [money, params] = await Promise.all([loadMoneyContext(userId), searchParams]);
+  const [money, params] = await Promise.all([loadMoneyPeriods(userId), searchParams]);
   const period = parsePeriod(params, money.defaultPeriod);
-  const range = periodRange(period);
+  const range = money.rangeFor(period);
+  const cycleView = money.view === "cycle";
   const parsed = parseEntryFilters(params, CATEGORIES_BY_KIND[kind]);
   // A day only counts inside the chosen period, and labels only on expenses.
   const filters = {
     ...parsed,
     label: kind === "expense" ? parsed.label : null,
-    day: parsed.day && dateInPeriod(parsed.day, period) ? parsed.day : null,
+    day: parsed.day && parsed.day >= range.from && parsed.day <= range.to ? parsed.day : null,
   };
   const everything = { sort: "newest" as const, category: null, q: "" };
   const filtered = Boolean(filters.category || filters.q || filters.label || filters.day);
@@ -46,10 +46,8 @@ export async function EntriesPage({
     listEntries(userId, kind, listRange, filters),
     filtered ? listEntries(userId, kind, range, everything) : null,
     loadBreakdown(userId, kind, range),
-    needsTotals ? monthlyTotals(userId, period.year) : Promise.resolve([]),
-    needsTotals && period.month === 1
-      ? monthlyTotals(userId, period.year - 1)
-      : Promise.resolve([]),
+    needsTotals ? money.monthTotalsFor(period.year) : Promise.resolve([]),
+    needsTotals && period.month === 1 ? money.monthTotalsFor(period.year - 1) : Promise.resolve([]),
   ]);
   const inPeriod = all ?? entries;
   const totals = needsTotals ? periodTotals(year, period.month) : null;
@@ -64,6 +62,7 @@ export async function EntriesPage({
       ? {
           diffMinor: totals.income - previous.income,
           month: period.month === 1 ? 12 : period.month - 1,
+          cycle: cycleView,
         }
       : null;
   // Investments: how much of the period's savings went in, and what is left (screen 6f).
@@ -76,7 +75,7 @@ export async function EntriesPage({
     <EntriesView
       kind={kind}
       entries={entries}
-      periodLabel={periodLabel(period)}
+      periodLabel={money.labelFor(period)}
       periodKey={periodToParams(period).toString()}
       currency={money.currency}
       locale={money.locale}

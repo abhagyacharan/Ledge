@@ -1,7 +1,7 @@
 import { ExpensesHeader } from "@/modules/expenses/components/expenses-header";
 import { ExpensesPendingProvider, PendingRegion } from "@/modules/expenses/components/pending";
 import { TransactionLauncher } from "@/modules/expenses/components/transaction-launcher";
-import { loadMoneyContext } from "@/modules/expenses/context";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { requireUser } from "@/server/session";
 
 /**
@@ -11,13 +11,19 @@ import { requireUser } from "@/server/session";
  */
 export default async function ExpensesLayout({ children }: LayoutProps<"/expenses">) {
   const { userId } = await requireUser();
-  const { defaultPeriod, currency, today } = await loadMoneyContext(userId);
+  const { view, cycle, currency, locale, today } = await loadMoneyPeriods(userId);
 
   return (
     <ExpensesPendingProvider>
-      <TransactionLauncher currency={currency} today={today}>
+      <TransactionLauncher
+        currency={currency}
+        today={today}
+        cycle={view === "cycle" ? cycle : null}
+      >
         <div className="dash">
-          <ExpensesHeader fallback={defaultPeriod} />
+          <ExpensesHeader
+            money={{ view, rule: cycle.rule, salaryDates: cycle.salaryDates, today, locale }}
+          />
         </div>
         <PendingRegion>{children}</PendingRegion>
       </TransactionLauncher>

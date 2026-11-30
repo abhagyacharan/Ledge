@@ -1,5 +1,5 @@
 {
-  "id": "31270c8c-18d3-4731-9614-776112bd13a3",
+  "id": "6994b40b-b252-4218-bb56-d1e736a0101c",
   "prevId": "2eb334f6-bdec-4583-b6a3-f0406ae4fa73",
   "version": "7",
   "dialect": "postgresql",
@@ -147,7 +147,7 @@
       "checkConstraints": {
         "ai_usage_feature_check": {
           "name": "ai_usage_feature_check",
-          "value": "\"ai_usage\".\"feature\" in ('voice_transcribe', 'voice_understand', 'plan_questions', 'plan_followups', 'plan_make', 'plan_more', 'plan_links', 'plan_change')"
+          "value": "\"ai_usage\".\"feature\" in ('voice_transcribe', 'voice_understand', 'plan_questions', 'plan_followups', 'plan_make', 'plan_more', 'plan_links')"
         }
       },
       "isRLSEnabled": false
@@ -1009,6 +1009,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "money_view": {
+          "name": "money_view",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'month'"
+        },
+        "salary_payday": {
+          "name": "salary_payday",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "salary_day": {
+          "name": "salary_day",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1071,6 +1090,18 @@
         "user_settings_currency_check": {
           "name": "user_settings_currency_check",
           "value": "\"user_settings\".\"currency\" ~ '^[A-Z]{3}$'"
+        },
+        "user_settings_money_view_check": {
+          "name": "user_settings_money_view_check",
+          "value": "\"user_settings\".\"money_view\" in ('month', 'cycle')"
+        },
+        "user_settings_salary_payday_check": {
+          "name": "user_settings_salary_payday_check",
+          "value": "\"user_settings\".\"salary_payday\" is null or \"user_settings\".\"salary_payday\" in ('last_working', 'second_last_working', 'fixed')"
+        },
+        "user_settings_salary_day_check": {
+          "name": "user_settings_salary_day_check",
+          "value": "case when \"user_settings\".\"salary_payday\" = 'fixed' then \"user_settings\".\"salary_day\" is not null and \"user_settings\".\"salary_day\" between 1 and 31 else \"user_settings\".\"salary_day\" is null end"
         }
       },
       "isRLSEnabled": false

@@ -279,18 +279,27 @@ export function TrendTable({
   total,
   selectedMonth,
   year,
+  cycle = false,
   fmt,
 }: {
   months: TrendRow[];
   total: PeriodTotals;
   selectedMonth: number | "all";
   year: number;
+  /** Salary cycle view: each row is the cycle named for that month. */
+  cycle?: boolean;
   fmt: Fmt;
 }) {
   return (
-    <ScrollRegion label={`Annual cash flow trend for ${year}`}>
+    <ScrollRegion
+      label={cycle ? `Cash flow by salary cycle for ${year}` : `Annual cash flow trend for ${year}`}
+    >
       <table className="w-full min-w-[26rem] text-sm">
-        <caption className="sr-only">Cash flow for each month of {year}</caption>
+        <caption className="sr-only">
+          {cycle
+            ? `Cash flow for each salary cycle of ${year}`
+            : `Cash flow for each month of ${year}`}
+        </caption>
         <thead>
           <tr>
             <th scope="col" className={cn(th, "sticky left-0 z-10 w-20")}>

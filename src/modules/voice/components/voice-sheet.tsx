@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { DashButton } from "@/components/dash/dash-button";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { todayIn } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { run, undoToast } from "@/modules/todos/components/run-action";
 import { useTodos } from "@/modules/todos/components/todos-provider";
@@ -113,7 +114,7 @@ export function VoiceRoot({
 }
 
 function VoiceSheet({ currency, locale }: { currency: string; locale: string }) {
-  const { lists, inboxId } = useTodos();
+  const { lists, inboxId, timeZone } = useTodos();
   const [phase, setPhase] = useState<Phase>({ name: "closed" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -286,6 +287,9 @@ function VoiceSheet({ currency, locale }: { currency: string; locale: string }) 
       dueTime: null,
       priority: 0,
       notes: null,
+      recurrenceRule: null,
+      recurrenceMode: "fixed",
+      recurrenceUntil: null,
     });
   }
 
@@ -315,6 +319,7 @@ function VoiceSheet({ currency, locale }: { currency: string; locale: string }) 
     ? {
         currency,
         locale,
+        today: todayIn(timeZone, new Date()),
         lists: lists.map((l) => ({ id: l.id, name: l.name })),
         emis: review.plan.emis,
         newLists: review.items

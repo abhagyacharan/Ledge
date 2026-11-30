@@ -9,6 +9,7 @@ import { TodosProvider } from "@/modules/todos/components/todos-provider";
 import { getInbox, listLists } from "@/server/data/lists";
 import { getUserSettings } from "@/server/data/settings";
 import { maybePurgeTrash } from "@/server/data/trash";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { requireUser } from "@/server/session";
 import { voiceAvailable } from "@/server/voice";
 import { pushConfigured } from "@/server/push";
@@ -27,11 +28,15 @@ import { plannerAvailable } from "@/server/planner";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Real auth check (the proxy only looks for a cookie).
   const { userId, user } = await requireUser();
-  const [inbox, lists, settings, voice, journal, activePlans] = await Promise.all([
+  const [inbox, lists, [settings, money], voice, journal, activePlans] = await Promise.all([
     // Erases items that have been in Trash for 30 days (at most once an hour per user).
     maybePurgeTrash(userId).then(() => getInbox(userId)),
     listLists(userId),
-    getUserSettings(userId),
+    // Salary cycle view only: the launcher's "View" offer needs the cycle's dates (month view
+    // makes no extra query).
+    getUserSettings(userId).then(
+      async (s) => [s, s.moneyView === "cycle" ? await loadMoneyPeriods(userId) : null] as const,
+    ),
     voiceAvailable(userId),
     journalLock(userId),
     listActivePlanLinks(userId),
@@ -69,6 +74,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <TransactionLauncher
                 currency={settings.currency}
                 today={todayIn(settings.timezone)}
+                cycle={money?.view === "cycle" ? money.cycle : null}
                 button={false}
                 listen
               >

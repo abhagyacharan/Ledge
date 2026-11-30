@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isIsoDate } from "@/lib/dates";
+import { parseRule, WEEKDAYS } from "@/lib/recurrence";
 
 /**
  * Voice capture shapes (docs/voice-spec.md §6). Three layers:
@@ -10,6 +11,8 @@ import { isIsoDate } from "@/lib/dates";
 
 export const ENTRY_KINDS_BY_VOICE = ["expense", "income", "investment"] as const;
 export const PRIORITY_WORDS = ["none", "low", "medium", "high"] as const;
+/** How often a spoken repeat comes round ("every day", "every 2 weeks"); none = it doesn't. */
+export const REPEAT_UNITS = ["none", "day", "week", "month", "year"] as const;
 export const MAX_VOICE_ACTIONS = 10;
 export const MAX_TRANSCRIPT = 2000;
 
@@ -33,6 +36,12 @@ export const modelCreateTask = z.object({
   dueTime: nullableString,
   priority: z.enum(PRIORITY_WORDS),
   notes: nullableString,
+  /** "every day", "every Wednesday", "every 2 weeks": the unit, the number and the weekdays. */
+  repeatEvery: z.enum(REPEAT_UNITS),
+  repeatInterval: z.number().int().nullable(),
+  repeatDays: z.array(z.enum(WEEKDAYS)),
+  /** The last day it may repeat on ("for a month", "until 31 Dec"), or null. */
+  repeatUntil: nullableString,
 });
 
 export const modelLogEntry = z.object({
@@ -103,6 +112,14 @@ export const planTask = z.object({
   dueTime: time,
   priority: z.number().int().min(0).max(3),
   notes: z.string().max(10000).nullable(),
+  /** The stored repeat rule (src/lib/recurrence.ts), or null. Always "follows the schedule". */
+  recurrenceRule: z
+    .string()
+    .max(200)
+    .refine((text) => parseRule(text) !== null, "That repeat isn't supported")
+    .nullable(),
+  recurrenceMode: z.enum(["fixed", "after_completion"]),
+  recurrenceUntil: isoDate.nullable(),
 });
 
 export const planEntry = z.object({
@@ -188,6 +205,23 @@ export const applyVoicePlanInput = z
         const target = (item.listId ? 1 : 0) + (item.listKey ? 1 : 0);
         if (target > 1 || (item.listKey && !listKeys.has(item.listKey))) {
           ctx.addIssue({ code: "custom", path: ["items", index], message: "Pick a list" });
+        }
+        if (item.recurrenceRule && !item.dueDate) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["items", index],
+            message: "A repeat needs a date",
+          });
+        }
+        if (
+          item.recurrenceUntil &&
+          (!item.recurrenceRule || !item.dueDate || item.recurrenceUntil < item.dueDate)
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["items", index],
+            message: "The repeat can't end before it starts",
+          });
         }
       }
       if (item.type === "emi_paid" && !item.emiId) {

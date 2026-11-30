@@ -72,7 +72,7 @@ export function SettingsHome({
                   </RowIcon>
                   <span className="min-w-0 flex-1 truncate">{s.label}</span>
                   {summaries[s.id] ? (
-                    <span className="shrink-0 text-[13px] font-normal text-dash-ink-soft">
+                    <span className="max-w-[62%] min-w-0 shrink truncate text-right text-[13px] font-normal text-dash-ink-soft">
                       {summaries[s.id]}
                     </span>
                   ) : null}
