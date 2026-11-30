@@ -110,7 +110,7 @@ export function EntrySheet({
   defaultDate,
 }: Props) {
   const amountRef = useRef<HTMLInputElement>(null);
-  const typeHandoffRef = useRef<TypeHandoff | null>(null);
+  const [typeHandoff, setTypeHandoff] = useState<TypeHandoff | null>(null);
   const editing = Boolean(entry);
   const label = KIND_LABELS[kind].singular;
   return (
@@ -134,7 +134,8 @@ export function EntrySheet({
         onMarkPaid={onMarkPaid}
         addedAction={addedAction}
         onKindChange={editing ? undefined : onKindChange}
-        typeHandoffRef={typeHandoffRef}
+        typeHandoff={typeHandoff}
+        onTypeHandoff={setTypeHandoff}
         defaultDate={defaultDate}
       />
     </Sheet>
@@ -152,11 +153,13 @@ function EntryForm({
   onMarkPaid,
   addedAction,
   onKindChange,
-  typeHandoffRef,
+  typeHandoff,
+  onTypeHandoff,
   defaultDate,
 }: {
   onKindChange?: (kind: EntryKind) => void;
-  typeHandoffRef: React.RefObject<TypeHandoff | null>;
+  typeHandoff: TypeHandoff | null;
+  onTypeHandoff: (next: TypeHandoff | null) => void;
   defaultDate?: string;
   kind: EntryKind;
   entry?: FinanceEntry;
@@ -288,7 +291,8 @@ function EntryForm({
             <EntryTypeRow
               kind={kind}
               types={TYPES}
-              handoffRef={typeHandoffRef}
+              handoff={typeHandoff}
+              onHandoff={onTypeHandoff}
               onChoose={(value) => {
                 if (value === "task") {
                   close();

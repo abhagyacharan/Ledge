@@ -1,50 +1,57 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { EntryKind } from "@/server/db/schema";
 
 export type EntryTypeOption = { value: EntryKind | "task"; label: string };
 
-type Spot = { x: number; width: number };
+/**
+ * The type that was chosen and the row's scroll just before a new type was picked. Choosing a
+ * type builds a fresh form (so its fields reset), which also builds a fresh row; the sheet keeps
+ * this in state so the new row can fade the old pill out and keep its scroll (O, 2026-11-30).
+ */
+export type TypeHandoff = { prev: EntryKind; scroll: number };
+
+const hidden = { opacity: 0, scale: 0.85 };
+const shown = { opacity: 1, scale: 1 };
 
 /**
- * Where the pill and the row's scroll were just before a type was chosen. Choosing a type builds
- * a fresh form (so its fields reset), which also builds a fresh row; the sheet keeps this in a ref
- * so the new row can start the pill where the old one was and slide it across, like the tab bars
- * (O, 2026-11-30).
+ * The type chips at the top of "Log a transaction". The chosen chip's dark pill stays in place:
+ * the old one shrinks and fades while the new one grows in, at the same time (O, 2026-11-30).
  */
-export type TypeHandoff = Spot & { scroll: number; at: number };
-
-/** The type chips at the top of "Log a transaction", with one dark pill that slides between them. */
 export function EntryTypeRow({
   kind,
   types,
   onChoose,
-  handoffRef,
+  handoff,
+  onHandoff,
 }: {
   kind: EntryKind;
   types: EntryTypeOption[];
   onChoose: (value: EntryKind | "task") => void;
-  handoffRef: RefObject<TypeHandoff | null>;
+  handoff: TypeHandoff | null;
+  onHandoff: (next: TypeHandoff | null) => void;
 }) {
   const reduce = useReducedMotion();
   const row = useRef<HTMLDivElement>(null);
-  const [pill, setPill] = useState<{ from: Spot | null; to: Spot } | null>(null);
-  const to = pill?.to ?? null;
+  // Read once when this row is built; cleared after mount so "Save and add another" (a new row
+  // of the same type) and later opens start still.
+  const [from] = useState(handoff);
+  const prev = from?.prev ?? null;
+  useEffect(() => {
+    if (from) onHandoff(null);
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Before paint: put the scroll back where it was, find the chosen chip, and keep it in view.
+  // Before paint: put the scroll back where it was and keep the chosen chip in view.
   useLayoutEffect(() => {
-    // Only a choice made just now counts, so a later fresh open never slides in from an old spot.
-    // (Not cleared here: React runs this twice in development and the second run would lose it.)
-    const saved = handoffRef.current;
-    const from = saved && performance.now() - saved.at < 1000 ? saved : null;
     const el = row.current;
     const chip = el?.querySelector<HTMLElement>("[data-on]");
     if (!el || !chip) return;
     if (from) el.scrollLeft = from.scroll;
-    setPill({ from, to: { x: chip.offsetLeft, width: chip.offsetWidth } });
     const left = chip.offsetLeft;
     if (left < el.scrollLeft || left + chip.offsetWidth > el.scrollLeft + el.clientWidth) {
       const target = left - (el.clientWidth - chip.offsetWidth) / 2;
@@ -55,9 +62,9 @@ export function EntryTypeRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const choose = (value: EntryKind | "task", at: number) => {
+  const choose = (value: EntryKind | "task") => {
     const el = row.current;
-    if (el && to && value !== "task") handoffRef.current = { ...to, scroll: el.scrollLeft, at };
+    if (el && value !== "task") onHandoff({ prev: kind, scroll: el.scrollLeft });
     onChoose(value);
   };
 
@@ -66,19 +73,11 @@ export function EntryTypeRow({
       ref={row}
       role="radiogroup"
       aria-label="Type"
-      className="no-scrollbar relative isolate -mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+      className="no-scrollbar -mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
     >
-      {pill ? (
-        <motion.span
-          aria-hidden
-          className="absolute inset-y-0 left-0 -z-10 rounded-full bg-dash-ink"
-          initial={pill.from ? { x: pill.from.x, width: pill.from.width } : false}
-          animate={{ x: pill.to.x, width: pill.to.width }}
-          transition={reduce ? { duration: 0 } : { type: "spring", duration: 0.35, bounce: 0 }}
-        />
-      ) : null}
       {types.map((t) => {
         const on = t.value === kind;
+        const wasOn = t.value === prev;
         return (
           <button
             key={t.value}
@@ -86,21 +85,31 @@ export function EntryTypeRow({
             role="radio"
             aria-checked={on}
             data-on={on || undefined}
-            onClick={(e) => {
-              // The event's time is on the same clock as performance.now().
-              if (!on) choose(t.value, e.timeStamp);
+            onClick={() => {
+              if (!on) choose(t.value);
             }}
             className={cn(
-              "group relative inline-flex h-11 shrink-0 items-center rounded-full px-4 text-[14px] font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-[13px]",
-              // Until the pill has been placed (the first paint), the chosen chip fills itself.
-              on ? cn("text-dash-card", !to && "bg-dash-ink") : "text-dash-ink",
+              "group relative isolate inline-flex h-11 shrink-0 items-center rounded-full px-4 text-[14px] font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-[13px]",
+              on ? "text-dash-card" : "text-dash-ink",
+              // The label's colour crosses over with its pill (the row is new, so start from the
+              // old colour).
+              prev && on && "starting:text-dash-ink",
+              wasOn && "starting:text-dash-card",
             )}
           >
-            {/* Each chip's grey well sits under the sliding pill; the label sits over it. */}
             <span
               aria-hidden
               className="absolute inset-0 -z-20 rounded-full bg-dash-well transition-colors duration-150 group-hover:bg-dash-edge"
             />
+            {on || wasOn ? (
+              <motion.span
+                aria-hidden
+                className="absolute inset-0 -z-10 rounded-full bg-dash-ink"
+                initial={on ? (prev ? hidden : false) : shown}
+                animate={on ? shown : hidden}
+                transition={reduce ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              />
+            ) : null}
             {t.label}
           </button>
         );
