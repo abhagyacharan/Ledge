@@ -17,6 +17,7 @@ import { useId, useState, type ReactNode } from "react";
 import { formatMoney, minorToInput, parseMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { CATEGORIES_BY_KIND, PAYMENT_METHODS } from "@/modules/expenses/categories";
+import { RepeatField } from "@/modules/todos/components/repeat-field";
 import type { EmiChoice, PlanItem } from "../schema";
 
 /**
@@ -27,6 +28,8 @@ import type { EmiChoice, PlanItem } from "../schema";
 export type ReviewContext = {
   currency: string;
   locale: string;
+  /** Today in their timezone, for the Repeat editor. */
+  today: string;
   lists: { id: string; name: string }[];
   emis: EmiChoice[];
   /** New lists in this plan, for a task's list picker. */
@@ -257,13 +260,20 @@ export function ReviewCard({
                   id={id}
                   type="date"
                   value={item.dueDate ?? ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const dueDate = e.target.value || null;
                     onChange({
                       ...item,
-                      dueDate: e.target.value || null,
-                      dueTime: e.target.value ? item.dueTime : null,
-                    })
-                  }
+                      dueDate,
+                      dueTime: dueDate ? item.dueTime : null,
+                      // A repeat needs a date: clearing the date stops it repeating.
+                      recurrenceRule: dueDate ? item.recurrenceRule : null,
+                      recurrenceUntil:
+                        dueDate && item.recurrenceUntil && item.recurrenceUntil >= dueDate
+                          ? item.recurrenceUntil
+                          : null,
+                    });
+                  }}
                   className={field}
                 />
               )}
@@ -280,6 +290,33 @@ export function ReviewCard({
                 />
               )}
             </Labeled>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-medium text-dash-ink-soft">Repeat</span>
+            <RepeatField
+              rule={item.recurrenceRule}
+              mode={item.recurrenceMode}
+              until={item.recurrenceUntil}
+              dueDate={item.dueDate}
+              today={context.today}
+              locale={context.locale}
+              onChange={(change) =>
+                onChange({
+                  ...item,
+                  ...(change.dueDate ? { dueDate: change.dueDate } : {}),
+                  ...(change.recurrenceRule !== undefined
+                    ? {
+                        recurrenceRule: change.recurrenceRule,
+                        recurrenceUntil: change.recurrenceRule ? item.recurrenceUntil : null,
+                      }
+                    : {}),
+                  ...(change.recurrenceMode ? { recurrenceMode: change.recurrenceMode } : {}),
+                  ...(change.recurrenceUntil !== undefined
+                    ? { recurrenceUntil: change.recurrenceUntil }
+                    : {}),
+                })
+              }
+            />
           </div>
         </CardShell>
       );

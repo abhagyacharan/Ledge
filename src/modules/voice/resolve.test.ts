@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resolvePlan, type ResolveContext, unclearPlan } from "./resolve";
+import { parseRule } from "@/lib/recurrence";
+import { repeatFrom, resolvePlan, type ResolveContext, unclearPlan } from "./resolve";
 import type { ModelAction, PlanItem } from "./schema";
 
 const GENERAL = "11111111-1111-4111-8111-111111111111";
@@ -46,6 +47,10 @@ const task = (over: Partial<Extract<ModelAction, { type: "create_task" }>> = {})
   dueTime: null,
   priority: "none",
   notes: null,
+  repeatEvery: "none",
+  repeatInterval: null,
+  repeatDays: [],
+  repeatUntil: null,
   ...over,
 });
 
@@ -129,6 +134,60 @@ describe("resolvePlan: tasks", () => {
   it("maps priority words", () => {
     const [high] = only(resolve(task({ priority: "high" })), "task");
     expect(high.priority).toBe(3);
+  });
+});
+
+describe("resolvePlan: repeats", () => {
+  it("keeps 'every day from today' as a daily repeat starting today, out of the title", () => {
+    const [item] = only(
+      resolve(task({ title: "Take vitamin D3", dueDate: "2026-11-15", repeatEvery: "day" })),
+      "task",
+    );
+    expect(item.dueDate).toBe("2026-11-15");
+    expect(parseRule(item.recurrenceRule ?? "")).toMatchObject({ freq: "daily", interval: 1 });
+    expect(item.recurrenceMode).toBe("fixed");
+  });
+
+  it("starts 'every Wednesday' on the next Wednesday when no date was said", () => {
+    const [item] = only(resolve(task({ repeatEvery: "week", repeatDays: ["WE"] })), "task");
+    // 2026-11-15 is a Sunday.
+    expect(item.dueDate).toBe("2026-11-18");
+    expect(parseRule(item.recurrenceRule ?? "")).toMatchObject({ freq: "weekly", byDay: ["WE"] });
+  });
+
+  it("reads 'every day on Wednesday' as weekly, and keeps the number in 'every 2 weeks'", () => {
+    expect(
+      repeatFrom(
+        { repeatEvery: "day", repeatInterval: null, repeatDays: ["WE"], repeatUntil: null },
+        null,
+        "2026-11-15",
+      )?.rule,
+    ).toContain("FREQ=WEEKLY");
+    const two = repeatFrom(
+      { repeatEvery: "week", repeatInterval: 2, repeatDays: [], repeatUntil: null },
+      "2026-11-16",
+      "2026-11-15",
+    );
+    expect(parseRule(two?.rule ?? "")).toMatchObject({
+      freq: "weekly",
+      interval: 2,
+      byDay: ["MO"],
+    });
+  });
+
+  it("keeps an end on or after the start and drops one before it", () => {
+    const base = { repeatEvery: "day" as const, repeatInterval: null, repeatDays: [] };
+    expect(repeatFrom({ ...base, repeatUntil: "2026-12-15" }, null, "2026-11-15")?.until).toBe(
+      "2026-12-15",
+    );
+    expect(
+      repeatFrom({ ...base, repeatUntil: "2026-11-01" }, null, "2026-11-15")?.until,
+    ).toBeNull();
+  });
+
+  it("leaves a task that doesn't repeat alone", () => {
+    const [item] = only(resolve(task()), "task");
+    expect(item).toMatchObject({ recurrenceRule: null, recurrenceUntil: null, dueDate: null });
   });
 });
 
