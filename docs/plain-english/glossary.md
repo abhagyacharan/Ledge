@@ -212,6 +212,8 @@ Plain meanings of words that appear in this project. Terms are in alphabetical o
 
 **Safe area.** The part of a phone screen that is not covered by the notch, the rounded corners or the home bar. Ledge keeps its buttons inside it.
 
+**Salary cycle.** The days from one payday to the day before the next. Counting money this way keeps one salary and everything spent from it together, instead of splitting them across two calendar months. Optional in Ledge's Expense Tracker.
+
 **SameSite = Lax.** A cookie rule: the browser does not attach the cookie to most requests started from other websites.
 
 **Savings rate.** Net savings as a percentage of the money that came in. 47.4% means you kept about 47 paise of every rupee.

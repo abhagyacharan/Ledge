@@ -35,21 +35,28 @@ function Change({
   month,
   fmt,
   short = false,
+  cycle = false,
 }: {
   now: number;
   before: number;
   month: number;
   fmt: Fmt;
   short?: boolean;
+  /** Salary cycle view: the comparison is with "last cycle", not a month's name. */
+  cycle?: boolean;
 }) {
   const diff = now - before;
-  if (diff === 0) return <span>Same as {short ? monthShort(month) : monthLong(month)}</span>;
+  if (diff === 0) {
+    return (
+      <span>Same as {cycle ? "last cycle" : short ? monthShort(month) : monthLong(month)}</span>
+    );
+  }
   const Icon = diff > 0 ? ArrowUpRight : ArrowDownRight;
   return (
     <span className="inline-flex items-center gap-1">
       <Icon aria-hidden className="size-3.5" />
       {diff > 0 ? "Up" : "Down"} {money(Math.abs(diff), fmt)}{" "}
-      {short ? `vs ${monthShort(month)}` : `on ${monthLong(month)}`}
+      {cycle ? "vs last cycle" : short ? `vs ${monthShort(month)}` : `on ${monthLong(month)}`}
     </span>
   );
 }
@@ -63,12 +70,14 @@ export function SummarySum({
   totals,
   previous,
   previousMonth,
+  cycle = false,
   emi,
   fmt,
 }: {
   totals: PeriodTotals;
   previous: PeriodTotals | null;
   previousMonth: number | null;
+  cycle?: boolean;
   emi: EmiProgress;
   fmt: Fmt;
 }) {
@@ -125,6 +134,7 @@ export function SummarySum({
             now={totals.netSavings}
             before={previous.netSavings}
             month={previousMonth}
+            cycle={cycle}
             fmt={fmt}
           />
         </p>
@@ -188,6 +198,7 @@ export function SummaryTiles({
   totals,
   previous,
   previousMonth,
+  cycle = false,
   emi,
   expenseCount,
   fmt,
@@ -195,6 +206,7 @@ export function SummaryTiles({
   totals: PeriodTotals;
   previous: PeriodTotals | null;
   previousMonth: number | null;
+  cycle?: boolean;
   emi: EmiProgress;
   expenseCount: number;
   fmt: Fmt;
@@ -208,6 +220,7 @@ export function SummaryTiles({
             now={totals.income}
             before={previous.income}
             month={previousMonth}
+            cycle={cycle}
             fmt={fmt}
             short
           />
@@ -233,6 +246,7 @@ export function SummaryTiles({
             now={totals.netSavings}
             before={previous.netSavings}
             month={previousMonth}
+            cycle={cycle}
             fmt={fmt}
             short
           />

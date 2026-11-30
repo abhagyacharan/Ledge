@@ -8,8 +8,7 @@ import { modules } from "@/config/modules";
 import { cn } from "@/lib/utils";
 import type { EntryKind } from "@/server/db/schema";
 import { KIND_LABELS, KIND_ROUTES } from "../categories";
-import type { Period } from "../periods";
-import { PeriodPicker } from "./expenses-nav";
+import { PeriodPicker, type MoneyViewData } from "./expenses-nav";
 import { useLogTransaction } from "./transaction-launcher";
 
 /** Which kind the Log button opens on each area (Summary opens an expense). */
@@ -37,7 +36,7 @@ const title =
  * them with a mouse). An entry area: "‹ Summary" with the period as a compact pill on phones, then
  * the area's name. With a mouse the period sits on the right with a Log button.
  */
-export function ExpensesHeader({ fallback }: { fallback: Period }) {
+export function ExpensesHeader({ money }: { money: MoneyViewData }) {
   const pathname = usePathname();
   const search = useSearchParams();
   const query = periodQuery(new URLSearchParams(search.toString()));
@@ -81,7 +80,7 @@ export function ExpensesHeader({ fallback }: { fallback: Period }) {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <PeriodPicker fallback={fallback} />
+          <PeriodPicker money={money} />
           {logButton}
         </div>
         <nav aria-label="Expense areas" className="-mx-4 md:hidden">
@@ -121,12 +120,12 @@ export function ExpensesHeader({ fallback }: { fallback: Period }) {
           <ChevronLeft aria-hidden className="size-4" />
           {back.label}
         </Link>
-        <PeriodPicker fallback={fallback} compact />
+        <PeriodPicker money={money} compact />
       </div>
       <div className="mt-1 flex items-center justify-between gap-3 md:mt-0">
         <h1 className={title}>{area?.label ?? expenses?.label ?? "Expense Tracker"}</h1>
         <div className="hidden items-center gap-2 md:flex">
-          <PeriodPicker fallback={fallback} compact />
+          <PeriodPicker money={money} compact />
           {logButton}
         </div>
       </div>

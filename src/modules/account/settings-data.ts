@@ -7,6 +7,7 @@ import { getUserSettings } from "@/server/data/settings";
 import { getSignInMethods } from "@/server/data/sign-in-methods";
 import { journalLock } from "@/server/journal-lock";
 import { formatInr, microsToPaise } from "@/lib/ai-cost";
+import { moneySummary } from "@/modules/expenses/cycle-text";
 
 /**
  * Whether this sign-in happened in the last 10 minutes: "Confirm with Google" on Delete account
@@ -53,6 +54,10 @@ export async function homeSummaries(userId: string) {
     notifications: pushSummary,
     security: signIn,
     appearance: theme,
+    money: moneySummary(
+      settings.moneyView,
+      settings.salaryPayday ? { payday: settings.salaryPayday, day: settings.salaryDay } : null,
+    ),
     voice: `${cost} this month`,
     "journal-lock": lock.state === "off" ? "Off" : "On",
     tasks:

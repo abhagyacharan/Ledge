@@ -75,7 +75,7 @@ export type EntriesViewProps = {
   periodTotalMinor: number;
   periodCount: number;
   /** Income: up or down against the month before. */
-  change?: { diffMinor: number; month: number } | null;
+  change?: { diffMinor: number; month: number; cycle?: boolean } | null;
   /** Investments: the period's net savings and what is left after investing. */
   savings?: { netSavingsMinor: number; leftMinor: number } | null;
   /** Categories that appear in the period (for the filter chips). */
@@ -750,7 +750,7 @@ function EmptyState({
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <DashButton variant="secondary" onClick={onClearDay}>
-            See all of {periodLabel.split(" ")[0]}
+            See all of {periodLabel.endsWith(" cycle") ? periodLabel : periodLabel.split(" ")[0]}
           </DashButton>
           <DashButton onClick={onAdd}>Log for this day</DashButton>
         </div>

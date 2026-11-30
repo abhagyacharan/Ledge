@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { daysBetween, formatShortDay, todayIn } from "@/lib/dates";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
+import type { Period } from "@/modules/expenses/periods";
 import { journalDay, monthEnd, monthOf, monthStart } from "@/modules/journal/calendar";
 import { DayControl } from "@/modules/journal/components/day-control";
 import { JournalDay, type ShownFact } from "@/modules/journal/components/journal-day";
@@ -23,8 +25,14 @@ import {
 export const metadata: Metadata = { title: "Journal" };
 
 /** Where each fact card leads: the same day, in Tasks or Expenses. */
-function factHref(kind: FactKind, date: string, input: DayFactsInput): string {
-  const period = `y=${date.slice(0, 4)}&m=${Number(date.slice(5, 7))}&day=${date}`;
+function factHref(
+  kind: FactKind,
+  date: string,
+  input: DayFactsInput,
+  periodOf: (date: string) => Period,
+): string {
+  const p = periodOf(date);
+  const period = `y=${p.year}&m=${p.month}&day=${date}`;
   switch (kind) {
     case "tasks":
       return `/completed?day=${date}`;
@@ -80,16 +88,17 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
   const date = journalDay(params.d, today);
   const month = monthOf(date);
 
-  const [entry, factsInput, marked] = await Promise.all([
+  const [entry, factsInput, marked, money] = await Promise.all([
     getJournalEntry(userId, date),
     getDayFactsInput(userId, date, settings.timezone),
     getJournalDates(userId, monthStart(month), monthEnd(month)),
+    loadMoneyPeriods(userId),
   ]);
   const isToday = date === today;
   const fmt = { currency: settings.currency, locale: settings.locale };
   const facts: ShownFact[] = buildDayFacts(factsInput, isToday, fmt).map((fact) => ({
     ...fact,
-    href: factHref(fact.kind, date, factsInput),
+    href: factHref(fact.kind, date, factsInput, money.periodOf),
   }));
 
   return (

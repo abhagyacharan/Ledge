@@ -8,7 +8,8 @@ import { searchWords, snippet, matches } from "@/lib/search-text";
 import { cn } from "@/lib/utils";
 import { KIND_LABELS, KIND_ROUTES } from "@/modules/expenses/categories";
 import { money } from "@/modules/expenses/components/summary-sum";
-import { loadMoneyContext } from "@/modules/expenses/context";
+import { loadMoneyPeriods } from "@/modules/expenses/money-period";
+import type { Period } from "@/modules/expenses/periods";
 import { TaskDrawerHost } from "@/modules/todos/components/task-drawer-host";
 import { loadDateContext } from "@/modules/todos/date-context";
 import { searchEntries } from "@/server/data/finance";
@@ -35,7 +36,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const scope: Scope = params.in === "tasks" || params.in === "money" ? params.in : "all";
   const [{ ctx, timeZone }, moneyCtx, tasks, entries] = await Promise.all([
     loadDateContext(userId),
-    loadMoneyContext(userId),
+    loadMoneyPeriods(userId),
     q ? searchTasks(userId, q) : Promise.resolve([]),
     q ? searchEntries(userId, q) : Promise.resolve([]),
   ]);
@@ -138,6 +139,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                       words={words}
                       fmt={fmt}
                       today={ctx.today}
+                      periodOf={moneyCtx.periodOf}
                     />
                   ))}
                 </ul>
@@ -229,18 +231,17 @@ function EntryResult({
   words,
   fmt,
   today,
+  periodOf,
 }: {
   entry: FinanceEntry;
   q: string;
   words: string[];
   fmt: { currency: string; locale: string };
   today: string;
+  periodOf: (date: string) => Period;
 }) {
-  const query = new URLSearchParams({
-    y: entry.entryDate.slice(0, 4),
-    m: String(Number(entry.entryDate.slice(5, 7))),
-    q,
-  });
+  const period = periodOf(entry.entryDate);
+  const query = new URLSearchParams({ y: String(period.year), m: String(period.month), q });
   const noteBit = !matches(entry.title, words) && entry.notes ? snippet(entry.notes, words) : null;
   const kindName = entry.kind === "expense" ? "Expense" : KIND_LABELS[entry.kind].tab;
   return (

@@ -47,7 +47,7 @@ export function EntriesOverview({
   fmt: Fmt;
   onAdd?: () => void;
   className?: string;
-  change?: { diffMinor: number; month: number } | null;
+  change?: { diffMinor: number; month: number; cycle?: boolean } | null;
   savings?: { netSavingsMinor: number; leftMinor: number } | null;
 }) {
   return (
@@ -76,8 +76,8 @@ export function EntriesOverview({
           ) : (
             <ArrowDownRight aria-hidden className="size-4" />
           )}
-          {change.diffMinor > 0 ? "Up" : "Down"} {money(Math.abs(change.diffMinor), fmt)} on{" "}
-          {MONTH_NAMES[change.month - 1]}
+          {change.diffMinor > 0 ? "Up" : "Down"} {money(Math.abs(change.diffMinor), fmt)}{" "}
+          {change.cycle ? "vs last cycle" : `on ${MONTH_NAMES[change.month - 1]}`}
         </p>
       ) : null}
       {savings ? (

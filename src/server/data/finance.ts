@@ -398,3 +398,40 @@ export async function setEmiStatus(
     .returning({ id: financeEntries.id });
   return rows.length > 0;
 }
+
+/** Dates of the user's Salary income from `from` to `to` (inclusive), oldest first (salary cycles). */
+export async function salaryDates(userId: string, from: string, to: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ date: financeEntries.entryDate })
+    .from(financeEntries)
+    .where(
+      and(
+        live(userId),
+        eq(financeEntries.kind, "income"),
+        eq(financeEntries.category, "Salary"),
+        gte(financeEntries.entryDate, from),
+        lte(financeEntries.entryDate, to),
+      ),
+    )
+    .orderBy(asc(financeEntries.entryDate));
+  return rows.map((r) => r.date);
+}
+
+/** Totals per day and kind in a period, oldest first (salary cycles add these up per cycle). */
+export async function dailyKindTotals(
+  userId: string,
+  range: { from: string; to: string },
+): Promise<{ date: string; kind: EntryKind; amount: number }[]> {
+  return db
+    .select({ date: financeEntries.entryDate, kind: financeEntries.kind, amount: total })
+    .from(financeEntries)
+    .where(
+      and(
+        live(userId),
+        gte(financeEntries.entryDate, range.from),
+        lte(financeEntries.entryDate, range.to),
+      ),
+    )
+    .groupBy(financeEntries.entryDate, financeEntries.kind)
+    .orderBy(asc(financeEntries.entryDate), asc(financeEntries.kind));
+}
