@@ -1,9 +1,14 @@
+import { generateKeyBetween } from "fractional-indexing";
 import { db } from "@/server/db/client";
 import { lists, sections, tags, tasks, type NewTask } from "@/server/db/schema";
 
-let counter = 0;
-/** Simple ordered position strings; real code uses fractional-indexing. */
-const nextPosition = () => `a${String(++counter).padStart(6, "0")}`;
+let last: string | null = null;
+/**
+ * Ever-increasing positions, valid fractional-indexing keys like the real code writes. (A padded
+ * counter such as "a000020" is not a valid key: the app's own ordering refused to place a task
+ * after one, so a test failed whenever the shared counter happened to end in 0.)
+ */
+const nextPosition = () => (last = generateKeyBetween(last, null));
 
 export async function makeList(userId: string, name = "List", overrides = {}) {
   const [row] = await db

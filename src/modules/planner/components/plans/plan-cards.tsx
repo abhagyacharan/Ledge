@@ -1,49 +1,107 @@
 "use client";
 
-import { Archive, Check, ListPlus } from "lucide-react";
+import { Archive, Check, ListPlus, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { dashButton } from "@/components/dash/dash-button";
 import { cn } from "@/lib/utils";
 import { run, undoToast } from "@/modules/todos/components/run-action";
-import { setPlanStatusAction } from "../../actions";
+import { planWhatsNextAction, setPlanStatusAction } from "../../actions";
+import type { Streak } from "../../plan-status";
+import { useDismissed } from "./use-dismissed";
 
 const card =
   "rounded-2xl border border-dash-edge bg-dash-card p-4 text-dash-ink shadow-(--dash-card-shadow)";
 
 /**
- * "Add more tasks" (docs/plans designs 8j): Ledge suggests next steps from what is done and what
- * is open. Suggest goes to `/plans/[id]/more`, which reviews them like a new plan's cards.
+ * "Add more tasks" (docs/plans redesign 10l): one row at the end of the phases. Suggest goes to
+ * `/plans/[id]/more`, which reviews the new tasks like a new plan. With no AI key the row is off
+ * and says so.
  */
-export function AddMoreCard({ planId, available }: { planId: string; available: boolean }) {
-  return (
-    <div className={cn(card, "flex min-h-[76px] items-center gap-3 py-3")}>
+export function AddMoreRow({ planId, available }: { planId: string; available: boolean }) {
+  const body = (
+    <>
       <span
         aria-hidden
         className="grid size-10 shrink-0 place-items-center rounded-full bg-dash-well"
       >
         <ListPlus className="size-[18px]" strokeWidth={1.75} />
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-semibold">Add more tasks</p>
-        <p className="mt-0.5 text-[13px] leading-snug text-dash-ink-soft">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">Add more tasks</span>
+        <span className="mt-0.5 block text-[13px] leading-snug text-dash-ink-soft">
           {available
-            ? "Ledge suggests next steps from what you've done."
-            : "The planner isn't set up on this server."}
-        </p>
+            ? "Next steps from what you've done."
+            : "Off for now: this Ledge server has no AI key."}
+        </span>
+      </span>
+    </>
+  );
+  if (!available) {
+    return (
+      <div
+        aria-disabled
+        className={cn(card, "flex min-h-[72px] items-center gap-3 py-3 opacity-70")}
+      >
+        {body}
       </div>
-      {available ? (
+    );
+  }
+  return (
+    <Link
+      href={`/plans/${planId}/more`}
+      className={cn(
+        card,
+        "flex min-h-[72px] items-center gap-3 py-3 outline-none transition-colors duration-150 hover:bg-dash-well/60 focus-visible:ring-3 focus-visible:ring-ring/50",
+      )}
+    >
+      {body}
+    </Link>
+  );
+}
+
+/**
+ * "Week 2 is almost done. Get next steps?" (10v): shown when the current phase has one task left
+ * and the next phase is short. Suggest tasks opens Add more tasks; Not now hides it for this phase
+ * (remembered per plan in this browser).
+ */
+export function AddMoreSuggestion({
+  planId,
+  phaseId,
+  line,
+}: {
+  planId: string;
+  phaseId: string;
+  line: string;
+}) {
+  const { dismissedAt, dismiss } = useDismissed(`ledge:plan-more:${planId}:${phaseId}`);
+  if (dismissedAt !== null) return null;
+  return (
+    <section
+      aria-label="Suggestion"
+      className="flex flex-col gap-3 rounded-2xl bg-dash-well px-4 py-3.5 md:flex-row md:items-center md:px-5"
+    >
+      <p className="flex min-w-0 flex-1 items-start gap-2 text-[14px] leading-snug font-semibold">
+        <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
+        {line}
+      </p>
+      <div className="flex gap-2 pl-6 md:pl-0">
         <Link
           href={`/plans/${planId}/more`}
-          className={cn(
-            dashButton({ variant: "well" }),
-            "h-10 px-4 text-[13px] font-semibold md:h-10",
-          )}
+          className={cn(dashButton(), "h-11 px-5 text-[13px] md:h-10")}
         >
-          Suggest
+          Suggest tasks
         </Link>
-      ) : null}
-    </div>
+        <button
+          type="button"
+          onClick={() => dismiss(1)}
+          className={cn(dashButton({ variant: "ghost" }), "h-11 px-4 text-[13px] md:h-10")}
+        >
+          Not now
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -87,31 +145,59 @@ export function MarkDoneCard({ planId, title }: { planId: string; title: string 
   );
 }
 
-/** A finished plan (docs/plans designs 8l, "Done plan"): a calm note with what to do next. */
-export function DoneCard({
+/**
+ * A finished plan (docs/plans redesign 10o): the finish card that replaces Up next. "Finished 2
+ * Nov", the result in words, the streak of the repeating practice task, Plan what's next (a new
+ * draft with this goal and result filled in, opened at its goal step) and Archive.
+ */
+export function FinishCard({
   planId,
   title,
-  summary,
+  finishedOn,
+  resultLine,
+  streak,
 }: {
   planId: string;
   title: string;
-  summary: ReactNode;
+  finishedOn: string | null;
+  resultLine: string;
+  streak: Streak | null;
 }) {
+  const router = useRouter();
   const { pending, set } = useStatus(planId, "done");
+  const [next, startNext] = useTransition();
+
+  function planNext() {
+    startNext(async () => {
+      const result = await run(planWhatsNextAction({ planId }));
+      if (result.ok) router.push(`/plans/${result.data.planId}/setup`);
+    });
+  }
+
   return (
-    <div className={cn(card, "flex flex-col gap-2.5")}>
-      <p className="text-[15px] font-semibold">Nicely done.</p>
-      <p className="text-sm leading-relaxed text-dash-ink-soft">{summary}</p>
-      <div className="flex gap-2">
-        <Link
-          href="/plans/new"
+    <section
+      aria-labelledby="finish-heading"
+      className={cn(card, "flex flex-col gap-3 md:px-5 md:py-5")}
+    >
+      <div>
+        <h2 id="finish-heading" className="text-[15px] font-semibold">
+          {finishedOn ? `Finished ${finishedOn}` : "Finished"}
+        </h2>
+        <p className="mt-0.5 font-mono text-xs font-medium text-dash-ink-soft">{resultLine}</p>
+      </div>
+      {streak ? <StreakStrip streak={streak} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={next}
+          onClick={planNext}
           className={cn(
-            dashButton({ variant: "secondary" }),
-            "h-11 flex-1 text-sm md:h-11 md:flex-none md:px-5",
+            dashButton({ variant: "primary" }),
+            "h-11 flex-1 text-sm md:flex-none md:px-5",
           )}
         >
           Plan what&apos;s next
-        </Link>
+        </button>
         <button
           type="button"
           disabled={pending}
@@ -122,6 +208,56 @@ export function DoneCard({
           Archive
         </button>
       </div>
+      <p className="text-xs leading-relaxed text-dash-ink-soft">
+        Plan what&apos;s next starts a new plan with this goal and these results already filled in.
+      </p>
+    </section>
+  );
+}
+
+/** One square a day the practice was due: filled when done, an outline when not, with the count in words. */
+function StreakStrip({ streak }: { streak: Streak }) {
+  return (
+    <div>
+      <div role="img" aria-label={streak.words} className="flex flex-wrap gap-[3px]">
+        {streak.days.map((d) => (
+          <span
+            key={d.date}
+            className={cn(
+              "size-3 rounded-[3px]",
+              d.done ? "bg-dash-ink" : "border border-dash-ink-soft/60 bg-transparent",
+            )}
+          />
+        ))}
+      </div>
+      <p className="mt-1.5 text-[13px] text-dash-ink">{streak.words}</p>
     </div>
+  );
+}
+
+/**
+ * An archived plan's note (10v): "8 of 12 done · archived Mon 30 Nov · its tasks are still in your
+ * lists", and Make active again.
+ */
+export function ArchivedNote({ planId, line }: { planId: string; line: string }) {
+  const { pending, set } = useStatus(planId, "archived");
+  return (
+    <section
+      aria-label="Archived"
+      className={cn(card, "flex flex-col gap-3 md:flex-row md:items-center")}
+    >
+      <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-dash-ink-soft">{line}</p>
+      <div>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => set("active", "Plan is active again")}
+          className={cn(dashButton({ variant: "secondary" }), "h-11 gap-2 px-5 md:h-11")}
+        >
+          <RotateCcw aria-hidden />
+          Make active again
+        </button>
+      </div>
+    </section>
   );
 }

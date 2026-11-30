@@ -148,6 +148,13 @@
       "when": 1796048989660,
       "tag": "0020_salary_cycle",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796064591761,
+      "tag": "0021_ai_usage_plan_change",
+      "breakpoints": true
     }
   ]
 }

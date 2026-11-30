@@ -3,6 +3,7 @@ import { addDaysIso } from "@/lib/dates";
 import { parseRule } from "@/lib/recurrence";
 import { fakeMore } from "./fake";
 import {
+  moveOffWeekend,
   nearestPhase,
   planLastDate,
   resolveMoreTasks,
@@ -10,6 +11,7 @@ import {
   resolvePlan,
   resolveQuestions,
   resolveResources,
+  resolveTasks,
   ruleForRepeat,
   titleFromGoal,
 } from "./resolve";
@@ -385,5 +387,34 @@ describe("capHighPriority", () => {
   it("leaves a plan alone when few tasks are high", () => {
     const tasks = [task({ priority: "high" }), task({ title: "Two" }), task({ title: "Three" })];
     expect(resolve(plan(tasks)).tasks.filter((t) => t.priority === 3)).toHaveLength(1);
+  });
+});
+
+describe("weekdays only and phases", () => {
+  it("moves a weekend date to Monday, or to Friday when Monday leaves the phase or the plan", () => {
+    // Sat 28 Nov 2026.
+    expect(moveOffWeekend("2026-11-28", today, end)).toBe("2026-11-30");
+    expect(moveOffWeekend("2026-11-28", today, end, "2026-11-29")).toBe("2026-11-27");
+    expect(moveOffWeekend("2026-11-28", today, "2026-11-29")).toBe("2026-11-27");
+    // A date already past its phase's end only minds the plan's end.
+    expect(moveOffWeekend("2026-11-28", today, end, "2026-11-26")).toBe("2026-11-30");
+    expect(moveOffWeekend("2026-11-26", today, end, "2026-11-26")).toBe("2026-11-26");
+  });
+
+  it("keeps a Saturday task in its phase when the phase ends that Sunday", () => {
+    const phases = [
+      { id: "p1", name: "Start", startDate: today, endDate: "2026-11-29" },
+      { id: "p2", name: "Keep going", startDate: "2026-11-30", endDate: end },
+    ];
+    const out = resolveTasks([task({ phaseId: "p1", dueDate: "2026-11-28" })], {
+      today,
+      end,
+      phases,
+      maxTotal: 10,
+      maxPerPhase: 10,
+      keyPrefix: "t",
+      weekdaysOnly: true,
+    });
+    expect(out[0]).toMatchObject({ phaseId: "p1", dueDate: "2026-11-27" });
   });
 });

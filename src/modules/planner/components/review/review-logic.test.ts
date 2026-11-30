@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { DraftTask, PlanPhase } from "../../schema";
 import {
+  applySuggestion,
   blankTask,
+  countsLine,
+  cutPhase,
+  firstProblemKey,
+  keepAll,
+  moreTitle,
+  overBudgetNote,
+  phaseStats,
+  problemsLine,
+  rowMeta,
+  suggestionHeading,
+  suggestionNote,
   estimateWording,
   headline,
   insertInPhase,
@@ -183,5 +195,140 @@ describe("wording", () => {
     expect(estimateWording(45)).toBe("about 45 min");
     expect(estimateWording(60)).toBe("about 1 hr");
     expect(estimateWording(90)).toBe("about 1 hr 30 min");
+  });
+});
+
+describe("kept by default", () => {
+  const all = [
+    task("a"),
+    task("b", { cut: true }),
+    task("c", { phaseId: "p2", cut: true }),
+    task("d", { phaseId: "p2" }),
+  ];
+  it("keeps everything unless cut", () => {
+    expect(keptTasks(all).map((t) => t.key)).toEqual(["a", "d"]);
+  });
+  it("brings all back, or only one phase's", () => {
+    expect(keepAll(all).every((t) => !isCut(t))).toBe(true);
+    const one = keepAll(all, "p2");
+    expect(one.find((t) => t.key === "c")).toMatchObject({ cut: false });
+    expect(isCut(one.find((t) => t.key === "b") as DraftTask)).toBe(true);
+  });
+  it("cuts a whole phase", () => {
+    const next = cutPhase(all, "p2");
+    expect(next.filter((t) => t.phaseId === "p2").every(isCut)).toBe(true);
+    expect(isCut(next.find((t) => t.key === "a") as DraftTask)).toBe(false);
+  });
+  it("words what a phase holds", () => {
+    expect(
+      phaseStats([
+        task("a", { repeat: "daily" }),
+        task("b", { milestone: true }),
+        task("c", { cut: true }),
+      ]),
+    ).toBe("2 tasks · 1 repeating · 1 milestone · 1 cut");
+    expect(phaseStats([])).toBe("0 tasks");
+  });
+});
+
+describe("header wording", () => {
+  it("makes the counts line", () => {
+    expect(
+      countsLine({
+        kept: 18,
+        milestones: 2,
+        startDate: "2026-11-23",
+        endDate: "2026-12-20",
+        weeklyBudget: 150,
+      }),
+    ).toBe("18 tasks · 4 weeks · 2 milestones · about 2 h 30 a week");
+    expect(
+      countsLine({
+        kept: 1,
+        milestones: 0,
+        startDate: "2026-11-23",
+        endDate: "2026-11-25",
+        weeklyBudget: null,
+      }),
+    ).toBe("1 task · 3 days");
+  });
+  it("names the week over budget", () => {
+    const week = (n: number, over: number) => ({
+      week: n,
+      from: "",
+      to: "",
+      minutes: 0,
+      unestimated: 0,
+      budget: 0,
+      over,
+    });
+    expect(overBudgetNote([week(1, 0), week(2, 40)])).toBe("Week 2 is over your time by 40 min");
+    expect(overBudgetNote([week(1, 0)])).toBeNull();
+    expect(overBudgetNote([week(2, 40), week(3, 10)])).toBe(
+      "Week 2 is over your time by 40 min, and 1 more",
+    );
+  });
+  it("words the row facts and the more-tasks title", () => {
+    expect(rowMeta(task("a", { dueDate: null, estimateMinutes: 20 }), today, "en-IN")).toBe(
+      "No date · 20 min",
+    );
+    expect(rowMeta(task("a", { dueDate: null, milestone: true }), today, "en-IN")).toBe("");
+    expect(moreTitle(5, "Week 3")).toBe("5 suggested next steps for Week 3");
+    expect(moreTitle(1, null)).toBe("1 suggested next step");
+  });
+});
+
+describe("problems that block Add plan", () => {
+  it("says a missing title in words and finds the first problem", () => {
+    const list = [task("a"), task("b", { title: "" }), task("c", { dueDate: "2026-11-01" })];
+    const out = taskProblems(list, today);
+    expect(out.b).toBe("Needs a title");
+    expect(firstProblemKey(list, out)).toBe("b");
+    expect(firstProblemKey([setCut(list[1], true), list[0]], out)).toBeNull();
+  });
+  it("flags dates outside the plan only when given its range", () => {
+    const list = [task("a", { dueDate: "2026-12-22" }), task("b", { dueDate: "2026-11-24" })];
+    expect(taskProblems(list, today)).toEqual({});
+    const out = taskProblems(list, today, { start: "2026-11-23", end: "2026-12-20" });
+    expect(out).toEqual({ a: "After the plan ends" });
+  });
+  it("counts them", () => {
+    expect(problemsLine(1)).toBe("1 task needs a fix before adding.");
+    expect(problemsLine(2)).toBe("2 tasks need a fix before adding.");
+  });
+});
+
+describe("using Ledge's suggestion", () => {
+  const base = [task("a"), task("b", { estimateMinutes: 90, dueDate: "2026-11-25" }), task("c")];
+  it("replaces one task with two in its place and phase", () => {
+    const next = applySuggestion(
+      base,
+      "b",
+      [
+        task("x", { phaseId: "p3", estimateMinutes: 45, dueDate: "2026-11-25" }),
+        task("y", { estimateMinutes: 45, dueDate: "2026-11-26" }),
+      ],
+      phases,
+    );
+    expect(next.map((t) => t.key)).toEqual(["a", "x", "y", "c"]);
+    expect(next.every((t) => t.phaseId === "p1")).toBe(true);
+  });
+  it("gives a clashing key a free one and drops the cut mark", () => {
+    const next = applySuggestion(base, "b", [task("a", { cut: true })], phases);
+    expect(next).toHaveLength(3);
+    expect(new Set(next.map((t) => t.key)).size).toBe(3);
+    expect(next.some((t) => isCut(t))).toBe(false);
+  });
+  it("leaves the tasks alone for an unknown key or an empty reply", () => {
+    expect(applySuggestion(base, "zzz", [task("x")], phases)).toBe(base);
+    expect(applySuggestion(base, "b", [], phases)).toBe(base);
+  });
+  it("says what was sent and how a split came out", () => {
+    const a = task("x", { estimateMinutes: 45, dueDate: "2026-11-25" });
+    const b = task("y", { estimateMinutes: 45, dueDate: "2026-11-26" });
+    const note = suggestionNote("split", base[1], [a, b]);
+    expect(note).toBe("Only this task was sent. Still about 1 h 30 in all, now over two days.");
+    expect(suggestionNote("easier", base[1], [a])).toBe("Only this task was sent.");
+    expect(suggestionHeading("split")).toBe("Split in two: Ledge suggests");
   });
 });

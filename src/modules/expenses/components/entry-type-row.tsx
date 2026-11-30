@@ -27,12 +27,15 @@ export function EntryTypeRow({
   onChoose,
   handoff,
   onHandoff,
+  label = "Type",
 }: {
   kind: EntryKind;
   types: EntryTypeOption[];
   onChoose: (value: EntryKind | "task") => void;
   handoff: TypeHandoff | null;
   onHandoff: (next: TypeHandoff | null) => void;
+  /** The group's name for screen readers. */
+  label?: string;
 }) {
   const reduce = useReducedMotion();
   const row = useRef<HTMLDivElement>(null);
@@ -72,7 +75,7 @@ export function EntryTypeRow({
     <div
       ref={row}
       role="radiogroup"
-      aria-label="Type"
+      aria-label={label}
       className="no-scrollbar -mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
     >
       {types.map((t) => {

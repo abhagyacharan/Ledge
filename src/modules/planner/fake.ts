@@ -1,11 +1,16 @@
 import { addDaysIso, daysBetween } from "@/lib/dates";
-import type {
-  ModelMore,
-  ModelPlan,
-  ModelPlanTask,
-  ModelQuestions,
-  PlanBasics,
-  PlanPhase,
+import type { ChangeKind, ModelChange } from "./change";
+import {
+  isWeekdaysOnly,
+  planStartDate,
+  type DraftTask,
+  type ModelMore,
+  type ModelPlan,
+  type ModelPlanTask,
+  type ModelQuestions,
+  type ModelQuestionsWithTitle,
+  type PlanBasics,
+  type PlanPhase,
 } from "./schema";
 
 /**
@@ -16,8 +21,21 @@ import type {
  * shows its "check" note). The real model handles every real goal.
  */
 
-export function fakeQuestions(): ModelQuestions {
+/** The short draft title: the goal without "I want to" and the like, in at most five words. */
+export function fakeTitle(goal: string): string {
+  const words = goal
+    .replace(/^\s*i('d|\s+would)?\s*(really\s+)?(want|like|need|hope|plan|wish)\s+to\s+/i, "")
+    .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 5)
+    .join(" ");
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "My plan";
+}
+
+export function fakeQuestions(goal = ""): ModelQuestionsWithTitle {
   return {
+    title: fakeTitle(goal),
     questions: [
       {
         id: "q1",
@@ -100,7 +118,9 @@ const task = (
   ...over,
 });
 
-export function fakePlan(goal: string, basics: PlanBasics, today: string, end: string): ModelPlan {
+export function fakePlan(goal: string, basics: PlanBasics, now: string, end: string): ModelPlan {
+  // The plan runs from its first day (today, or the chosen start) to its last.
+  const today = planStartDate(basics, now);
   const days = daysBetween(today, end) + 1;
   const at = (fraction: number) => addDaysIso(today, Math.floor((days - 1) * fraction));
   const minutes = basics.minutesPerDay === "weekends" ? 60 : basics.minutesPerDay;
@@ -145,7 +165,7 @@ export function fakePlan(goal: string, basics: PlanBasics, today: string, end: s
         notes: "Do a little, even on busy days. Steady practice beats rare long sessions.",
         dueDate: today,
         priority: "medium",
-        repeat: "daily",
+        repeat: isWeekdaysOnly(basics) ? "weekdays" : "daily",
         estimateMinutes: Math.min(240, Math.max(5, minutes)),
       }),
       task({
@@ -235,4 +255,75 @@ export function fakeMore(today: string, phases: PlanPhase[]): ModelMore {
       }),
     ],
   };
+}
+
+/**
+ * "Ask Ledge to change this": a predictable rewrite of the one task. Split gives two halves (the
+ * second a day later), Shorter halves the time, Easier drops to the first two steps, Harder adds
+ * a stretch step and more time.
+ */
+export function fakeChange(
+  kind: ChangeKind,
+  task: Pick<DraftTask, "title" | "notes" | "dueDate" | "estimateMinutes" | "subtasks">,
+): ModelChange {
+  const minutes = task.estimateMinutes;
+  const half = minutes === null ? null : Math.max(5, Math.round(minutes / 2));
+  const notes = task.notes || null;
+  switch (kind) {
+    case "split":
+      return {
+        tasks: [
+          {
+            title: `${task.title}: part one`,
+            notes,
+            dueDate: task.dueDate,
+            estimateMinutes: half,
+            subtasks: task.subtasks.slice(0, Math.ceil(task.subtasks.length / 2)),
+          },
+          {
+            title: `${task.title}: part two`,
+            notes,
+            dueDate: task.dueDate ? addDaysIso(task.dueDate, 1) : null,
+            estimateMinutes: half,
+            subtasks: task.subtasks.slice(Math.ceil(task.subtasks.length / 2)),
+          },
+        ],
+      };
+    case "shorter":
+      return {
+        tasks: [
+          {
+            title: `${task.title} (short version)`,
+            notes,
+            dueDate: task.dueDate,
+            estimateMinutes: half,
+            subtasks: task.subtasks.slice(0, 2),
+          },
+        ],
+      };
+    case "easier":
+      return {
+        tasks: [
+          {
+            title: `Start small: ${task.title.charAt(0).toLowerCase()}${task.title.slice(1)}`,
+            notes,
+            dueDate: task.dueDate,
+            estimateMinutes: half,
+            subtasks: task.subtasks.slice(0, 2),
+          },
+        ],
+      };
+    case "harder":
+      return {
+        tasks: [
+          {
+            title: `${task.title}, then go one step further`,
+            notes,
+            dueDate: task.dueDate,
+            estimateMinutes: minutes === null ? null : Math.min(240, minutes + 30),
+            subtasks: [...task.subtasks.slice(0, 4), "Add one stretch step"],
+          },
+        ],
+      };
+  }
 }

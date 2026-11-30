@@ -45,6 +45,7 @@ export function CardEditor({
   problem,
   onDone,
   onCancel,
+  onChange,
   compact,
 }: {
   task: DraftTask;
@@ -55,12 +56,25 @@ export function CardEditor({
   problem?: string;
   onDone: (next: DraftTask) => void;
   onCancel: () => void;
+  /**
+   * Live mode (the review's detail pane and sheet): every change goes to `onChange` at once, with
+   * no Done or Cancel row and no stolen focus. A blank title is allowed; the row says it needs one.
+   */
+  onChange?: (next: DraftTask) => void;
   compact?: boolean;
 }) {
+  const live = onChange !== undefined;
   const [draft, setDraft] = useState<DraftTask>(task);
   const [titleError, setTitleError] = useState(false);
   const id = useId();
-  const patch = (changes: Partial<DraftTask>) => setDraft((d) => ({ ...d, ...changes }));
+  const patch = (changes: Partial<DraftTask>) => {
+    const next = { ...draft, ...changes };
+    setDraft(next);
+    if (onChange) {
+      // Picking a new date answers the note about the old one.
+      onChange({ ...next, check: next.dueDate !== draft.dueDate ? null : next.check });
+    }
+  };
   const min = dates.today;
   const max = addDaysIso(dates.today, PLAN_WINDOW_DAYS);
 
@@ -91,7 +105,7 @@ export function CardEditor({
       onKeyDown={(e) => {
         // Esc in an open dropdown closes the dropdown, not the editor.
         if (e.target instanceof Element && e.target.closest("[role=listbox]")) return;
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && !live) {
           e.preventDefault();
           e.stopPropagation();
           onCancel();
@@ -103,7 +117,7 @@ export function CardEditor({
         <input
           aria-label="Task title"
           aria-invalid={titleError || undefined}
-          autoFocus
+          autoFocus={!live}
           value={draft.title}
           maxLength={MAX_TASK_TITLE}
           onChange={(e) => {
@@ -113,7 +127,8 @@ export function CardEditor({
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              done();
+              if (live) e.currentTarget.blur();
+              else done();
             }
           }}
           className={cn(
@@ -121,7 +136,9 @@ export function CardEditor({
             compact ? "text-base" : "text-xl",
           )}
         />
-        <span className="font-mono text-xs font-medium text-dash-ink-soft">Editing</span>
+        {live ? null : (
+          <span className="font-mono text-xs font-medium text-dash-ink-soft">Editing</span>
+        )}
       </div>
       {titleError ? (
         <p role="alert" className="-mt-1.5 text-[13px] font-medium text-dash-bad">
@@ -288,18 +305,20 @@ export function CardEditor({
         ) : null}
       </fieldset>
 
-      <div className="flex items-center justify-end gap-2">
-        <span className="mr-auto hidden text-xs text-dash-ink-soft md:inline">
-          <kbd className="rounded-md bg-dash-well px-1.5 py-0.5 font-mono text-[11px]">Esc</kbd>{" "}
-          cancel
-        </span>
-        <DashButton variant="well" onClick={onCancel}>
-          Cancel
-        </DashButton>
-        <DashButton onClick={done} className="px-5">
-          Done
-        </DashButton>
-      </div>
+      {live ? null : (
+        <div className="flex items-center justify-end gap-2">
+          <span className="mr-auto hidden text-xs text-dash-ink-soft md:inline">
+            <kbd className="rounded-md bg-dash-well px-1.5 py-0.5 font-mono text-[11px]">Esc</kbd>{" "}
+            cancel
+          </span>
+          <DashButton variant="well" onClick={onCancel}>
+            Cancel
+          </DashButton>
+          <DashButton onClick={done} className="px-5">
+            Done
+          </DashButton>
+        </div>
+      )}
     </div>
   );
 }

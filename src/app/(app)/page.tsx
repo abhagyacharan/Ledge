@@ -17,7 +17,8 @@ import { minorDigits } from "@/lib/money";
 import { HomeActions, SearchTile } from "@/modules/home/home-actions";
 import {
   greeting,
-  plansHint,
+  healthFromCounts,
+  plansHealthHint,
   tasksHint,
   tasksSentence,
   type TaskCounts,
@@ -128,13 +129,12 @@ export default async function HomePage() {
     },
   };
   // The most recently touched plan leads the Plans row.
-  const planHint = plansHint(
+  const planHint = plansHealthHint(
     [...activePlans]
       .sort((a, b) => b.touchedAt.getTime() - a.touchedAt.getTime())
       .map((p) => ({
         title: p.title,
-        done: p.progress.done,
-        total: p.progress.total,
+        health: healthFromCounts({ overdue: p.overdue, endDate: p.endDate, today }),
         next: p.nextTask?.title ?? null,
       })),
   );

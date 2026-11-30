@@ -8,9 +8,10 @@ import { useSyncExternalStore } from "react";
  * and the screen works without it.
  */
 
+/** "list" is Skim (the outline on a wide screen), "cards" is One by one. */
 export type ReviewView = "cards" | "list";
 
-const VIEW_KEY = "ledge:plan-review-view";
+const VIEW_KEY = "ledge:plan-review-view-2";
 const listeners = new Set<() => void>();
 /** The choice this session; used when storage is blocked and cannot be read back. */
 let sessionView: ReviewView | null = null;
@@ -23,10 +24,8 @@ function readView(): ReviewView {
   } catch {
     // Blocked storage: fall through to the device default.
   }
-  // Cards on phones and with a finger; List with a mouse on a wider screen.
-  const narrow = window.matchMedia("(max-width: 767px)").matches;
-  const fine = window.matchMedia("(pointer: fine)").matches;
-  return !narrow && fine ? "list" : "cards";
+  // Skim (the list) is the default everywhere; One by one (cards) is an option on a phone.
+  return "list";
 }
 
 function subscribe(onChange: () => void) {
@@ -49,6 +48,21 @@ export function useReviewView(): [ReviewView, (next: ReviewView) => void] {
     listeners.forEach((l) => l());
   };
   return [view, set];
+}
+
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
+/** True from tablet-landscape width up, where the outline sits beside the task detail. */
+export function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mql = window.matchMedia(DESKTOP_QUERY);
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  );
 }
 
 /** True once the page is running in the browser (false while rendering on the server). */

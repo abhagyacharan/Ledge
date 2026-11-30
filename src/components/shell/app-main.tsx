@@ -20,7 +20,9 @@ export function AppMain({ children }: { children: ReactNode }) {
     pathname === "/tasks" ||
     pathname === "/all" ||
     pathname === "/plans" ||
-    /^\/plans\/[^/]+\/(setup|more)$/.test(pathname);
+    /^\/plans\/[^/]+\/(setup|more)$/.test(pathname) ||
+    // A plan's page (10m) has the summary column beside the phases.
+    /^\/plans\/[0-9a-f-]{36}$/.test(pathname);
   // An open task docks on the right from 1200px (screen 6b): leave it room.
   const taskOpen = useSearchParams().has("task");
   return (

@@ -1,9 +1,22 @@
 import "server-only";
-import { and, desc, eq, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/server/db/client";
 import { lists, tasks, type Task } from "@/server/db/schema";
-import { withReminderFlags, type TaskRow } from "./tasks";
+import { planTagOf, withPlanTags, withReminderFlags, type TaskRow } from "./tasks";
 
 /**
  * Queries behind the cross-list views: Overview, Today, Upcoming, All and Completed.
@@ -50,12 +63,14 @@ async function fetchViewTasks(
   const rows = await (options.order ? query.orderBy(options.order) : query).limit(
     options.limit ?? 5000,
   );
-  const flagged = await withReminderFlags(
-    userId,
-    rows.map((r) => r.task),
-  );
+  const plain = rows.map((r) => r.task);
+  const [flagged, tagged] = await Promise.all([
+    withReminderFlags(userId, plain),
+    withPlanTags(userId, plain),
+  ]);
   return rows.map((r, i) => ({
     ...flagged[i],
+    ...planTagOf(tagged[i]),
     listName: r.listName,
     listIcon: r.listIcon,
     listIsInbox: r.listIsInbox,
@@ -127,6 +142,32 @@ export function getOpenRepeatingTasks(userId: string): Promise<ViewTask[]> {
       isNotNull(tasks.dueDate),
     ),
     { order: sql`${tasks.dueDate}, ${tasks.dueTime} nulls last, ${tasks.title}` },
+  );
+}
+
+/**
+ * "Today across your plans" (docs/plans-redesign-spec.md §3): open top-level tasks of the given
+ * plans due on or before `today` (overdue first), finished copies of repeats left out.
+ */
+export function getPlansDueByTasks(
+  userId: string,
+  planIds: string[],
+  today: string,
+): Promise<ViewTask[]> {
+  if (planIds.length === 0) return Promise.resolve([]);
+  return fetchViewTasks(
+    userId,
+    and(
+      eq(tasks.status, "open"),
+      isNull(tasks.parentId),
+      isNull(tasks.recurrenceOriginId),
+      isNotNull(tasks.dueDate),
+      lte(tasks.dueDate, today),
+      inArray(tasks.planId, planIds),
+    ),
+    {
+      order: sql`${tasks.dueDate}, ${tasks.dueTime} nulls last, ${tasks.priority} desc, ${tasks.position}`,
+    },
   );
 }
 
