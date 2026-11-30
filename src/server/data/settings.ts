@@ -33,6 +33,9 @@ export type SettingsPatch = Partial<
     | "voiceLanguages"
     | "voiceTitleLanguage"
     | "usdToInr"
+    | "moneyView"
+    | "salaryPayday"
+    | "salaryDay"
   >
 >;
 
