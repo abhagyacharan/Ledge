@@ -72,7 +72,7 @@ export function MobileTabBar() {
       <div
         aria-hidden
         data-tabbar-veil
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--tabbar-gap)+5.5rem)] bg-gradient-to-t from-background/70 to-transparent backdrop-blur-[6px] [mask-image:linear-gradient(to_top,black_45%,transparent)] md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--tabbar-gap)+7.5rem)] bg-gradient-to-t from-background/70 to-transparent backdrop-blur-[6px] [mask-image:linear-gradient(to_top,black_55%,transparent)] md:hidden"
       />
       <nav
         aria-label="Main"
