@@ -46,7 +46,7 @@ function useHideWhileScrolling() {
  * Phone navigation: a fixed full-width bottom bar with five tabs, each an icon over a short label:
  * Home, the first three modules (the Expense Tracker reads "Money" here) and Search. The round +
  * button floats just above its right end (FAB_CLASS). Hidden from tablet width up, where the
- * sidebar takes over, and on Settings, whose sections lead back with "� Settings" and "� Home"
+ * sidebar takes over, and on Settings, whose sections lead back with "‹ Settings" and "‹ Home"
  * instead (O, 2026-11-23).
  */
 export function MobileTabBar() {

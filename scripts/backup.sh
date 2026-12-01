@@ -42,9 +42,9 @@ run_backup() {
     part="$DAILY/.ledge-$stamp.age.part"
     fail="$DAILY/.ledge-$stamp.failed"
     rm -f "$fail"
-    # One pipe, so no unencrypted file ever exists. A marker file records a pg_dump failure,
+    # One pipe, so no unencrypted file ever exists. A marker file records a pg_dump or gzip failure,
     # because a pipe only reports the status of its last command.
-    if ! { pg_dump --no-owner --no-privileges || : >"$fail"; } | gzip -9 | age -r "$BACKUP_AGE_RECIPIENT" -o "$part" ||
+    if ! { pg_dump --no-owner --no-privileges || : >"$fail"; } | { gzip -9 || : >"$fail"; } | age -r "$BACKUP_AGE_RECIPIENT" -o "$part" ||
       [ -e "$fail" ]; then
       rm -f "$part" "$fail"
       log "FAILED: pg_dump or encryption returned an error"

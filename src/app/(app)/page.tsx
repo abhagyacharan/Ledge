@@ -28,6 +28,8 @@ import { formatWhole, safeLineText, untilText } from "@/modules/expenses/safe-to
 import { getSafeToSpend } from "@/server/data/safe-to-spend";
 import { ensureRecurringMade } from "@/server/data/recurring-today";
 import { WrappedHomeCard } from "@/modules/wrapped/components/wrapped-home-card";
+import { wrappedHomeYear } from "@/modules/wrapped/home-window";
+import { getWrappedYears } from "@/server/data/wrapped";
 import { getJournalEntry } from "@/server/data/journal";
 import { listPlans } from "@/server/data/plans";
 import { journalLock } from "@/server/journal-lock";
@@ -52,6 +54,12 @@ export default async function HomePage() {
   await ensureRecurringMade(userId, today);
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
+  // Wrapped's Home card: the year it would offer, kept only if that year has any data.
+  const offerYear = wrappedHomeYear(today, settings.wrappedDismissedYear);
+  const wrappedYear =
+    offerYear !== null && (await getWrappedYears(userId, timeZone)).includes(offerYear)
+      ? offerYear
+      : null;
 
   const [due, done, periods, journal, lock, activePlans, safe] = await Promise.all([
     getDueByTasks(userId, today),
@@ -207,10 +215,13 @@ export default async function HomePage() {
           <HomeActions />
         </div>
 
-        {/* 20 Dec to 15 Jan only, until dismissed (money-first sprint, Ledge Wrapped). */}
-        <div className="mt-4 empty:hidden">
-          <WrappedHomeCard today={today} dismissedYear={settings.wrappedDismissedYear} />
-        </div>
+        {/* 20 Dec to 15 Jan only, until dismissed, and only for a year with something in it
+            (money-first sprint, Ledge Wrapped). */}
+        {wrappedYear !== null ? (
+          <div className="mt-4">
+            <WrappedHomeCard today={today} dismissedYear={settings.wrappedDismissedYear} />
+          </div>
+        ) : null}
 
         {/* Phone: one card of module rows. */}
         <nav aria-label="Modules" className="mt-4 md:hidden">
