@@ -37,6 +37,10 @@ COPY drizzle.config.ts ./
 COPY src/server/db ./src/server/db
 CMD ["pnpm", "db:migrate"]
 
+# ---- backup: pg_dump (same version as the database) plus age, for encrypted nightly backups -------
+FROM postgres:18-alpine AS backup
+RUN apk add --no-cache age
+
 # ---- runner: the small image that actually runs ------------------------------------------------
 FROM node:${NODE_VERSION}-alpine AS runner
 ENV NODE_ENV=production \

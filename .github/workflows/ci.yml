@@ -13,6 +13,20 @@ permissions:
   contents: read
 
 jobs:
+  # Stops real secrets being committed (the repository is public). Scans the full history.
+  # gitleaks-action v2 is free for personal accounts; an organisation would need GITLEAKS_LICENSE.
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   check:
     name: Typecheck, lint, format, unit and integration tests
     runs-on: ubuntu-latest

@@ -9,16 +9,55 @@
 #   sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz --live
 #       The real thing. Stops the app, REPLACES the live database with the backup, starts the app.
 #       Asks you to type RESTORE first. Everything saved after the backup is lost.
+#
+#   sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz.age --identity ledge-backup.key [--live]
+#       An encrypted backup (.sql.gz.age): needs the private key file made with age-keygen. The key
+#       is only read, never copied. Needs the `age` tool on this machine.
 set -eu
 
+usage() { echo "usage: sh scripts/restore.sh <backup.sql.gz[.age]> [--identity <keyfile>] [--live]" >&2; exit 2; }
+
 file=${1:-}
-mode=${2:-scratch}
+[ -n "$file" ] && shift
+mode=scratch
+identity=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --live) mode=--live ;;
+    --identity)
+      [ $# -ge 2 ] || { echo "--identity needs a key file." >&2; exit 2; }
+      identity=$2
+      shift
+      ;;
+    *) echo "unknown option '$1' (use --live or --identity <keyfile>)" >&2; exit 2 ;;
+  esac
+  shift
+done
 
 if [ -z "$file" ] || [ ! -f "$file" ]; then
-  echo "usage: sh scripts/restore.sh <backup.sql.gz> [--live]" >&2
-  exit 2
+  usage
 fi
-gzip -t "$file" || { echo "That file is damaged (gzip test failed). Try an older backup." >&2; exit 1; }
+
+case "$file" in
+  *.age)
+    if [ -z "$identity" ] || [ ! -f "$identity" ]; then
+      echo "This backup is encrypted. Give the private key file: --identity <keyfile>" >&2
+      exit 2
+    fi
+    command -v age >/dev/null 2>&1 || { echo "The 'age' tool is not installed on this machine (apt install age)." >&2; exit 1; }
+    age -d -i "$identity" "$file" | gzip -t       || { echo "Could not decrypt that file (wrong key, or damaged). Try the right key or an older backup." >&2; exit 1; }
+    ;;
+  *)
+    gzip -t "$file" || { echo "That file is damaged (gzip test failed). Try an older backup." >&2; exit 1; }
+    ;;
+esac
+
+unpack() { # the plain SQL of the backup on standard output
+  case "$file" in
+    *.age) age -d -i "$identity" "$file" | gunzip -c ;;
+    *) gunzip -c "$file" ;;
+  esac
+}
 
 # Run psql inside the database container as its own user, against the database named in $1.
 # Remaining arguments go to psql; SQL read from standard input is passed through.
@@ -40,7 +79,7 @@ recreate() { # recreate <name>: an empty database, replacing any with that name
 }
 
 load() { # load <name>: the backup into that (empty) database
-  gunzip -c "$file" | psql_in "$1" >/dev/null
+  unpack | psql_in "$1" >/dev/null
 }
 
 counts() { # counts <name>: a quick sanity check that real data came back

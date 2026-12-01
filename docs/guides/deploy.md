@@ -418,6 +418,8 @@ backups/daily/ledge-2026-11-12-2100.sql.gz     the newest 14 are kept
 backups/weekly/ledge-2026-W46.sql.gz           a copy made on Sundays; the newest 8 are kept
 ```
 
+With encryption on (9.2a) the names end in `.sql.gz.age` instead.
+
 Check it any time:
 
 ```bash
@@ -469,6 +471,34 @@ Add this line at the bottom (change `youruser` to your user name), save and exit
 ```
 
 **Check that offsite copies really arrive** a few days after setting it up (`rclone ls offsite:ledge-backups`).
+
+### 9.2a Encrypt backups before they leave (do this before 9.2)
+
+Your backups hold your money and your journal. If a cloud account is ever broken into, a plain dump can be read by anyone. So Ledge can lock each backup with [age](https://age-encryption.org) before it is written. There are two keys: a **public** one that only locks, and a **private** one that unlocks. The server only ever gets the public one.
+
+Make the pair on your own computer (not on the server). Install age first (`sudo apt install -y age`, or `brew install age`, or a release from https://github.com/FiloSottile/age/releases):
+
+```bash
+age-keygen -o ledge-backup.key
+```
+
+It prints `Public key: age1...`. Copy that line's key.
+
+1. Put the public key in the server's `.env`: `BACKUP_AGE_RECIPIENT=age1...`
+2. Run `docker compose up -d --build`. The backup container is rebuilt with `age` inside.
+3. Make a backup now (9.1) and check the new file ends in `.sql.gz.age`.
+4. Keep `ledge-backup.key` **off the server**: in your password manager, and printed on paper somewhere safe. Delete it from the computer you made it on once it is stored. **If you lose the private key, the encrypted backups can never be opened.** Nobody can recover them, including you.
+
+Old backups made before this stay unencrypted. Delete them from the cloud folder once you have an encrypted one.
+
+To restore from an encrypted backup, the machine doing the restore needs `age` (`sudo apt install -y age`) and the private key file. Copy the key there only for the restore, then delete it:
+
+```bash
+sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz.age --identity ledge-backup.key
+sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz.age --identity ledge-backup.key --live
+```
+
+Try the first line (the practice restore) once, so you know your key works.
 
 ### 9.3 Prove a restore works (do this once, now)
 

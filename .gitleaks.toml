@@ -1,0 +1,14 @@
+# gitleaks config (CI job "secrets"). Extends the default rules and allows only the known
+# throw-away placeholders below. Nothing here is a real secret.
+title = "Ledge"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known placeholders"
+regexes = [
+  '''test-secret-test-secret-test-secret-1234''',
+  '''build-time-placeholder-not-a-secret-0123456789''',
+  '''postgres://(ledge:ledge|build:build|user:pass)@''',
+]
