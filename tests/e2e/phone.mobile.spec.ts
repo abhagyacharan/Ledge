@@ -93,10 +93,10 @@ test("the bottom tab bar, Home's tiles, the Lists menu and a list's View panel",
   const bar = page.getByRole("navigation", { name: "Main" });
   await expect(bar.getByRole("link", { name: "Tasks" })).toHaveAttribute("aria-current", "page");
   await expect(bar.getByRole("link", { name: "Home" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Expenses" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Money" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Journal" })).toBeVisible();
-  // No Search or More tab (docs/design/new-design.md §3): the header keeps its round Search button.
-  await expect(bar.getByRole("link", { name: "Search" })).toHaveCount(0);
+  // Search is the fifth tab; there is no More tab. The header keeps its round Search button too.
+  await expect(bar.getByRole("link", { name: "Search" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Search tasks and expenses" })).toBeVisible();
 
