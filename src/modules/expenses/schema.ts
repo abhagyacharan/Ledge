@@ -119,11 +119,14 @@ const emiCreate = z
   })
   .superRefine(emiRules);
 
+/** Income, expenses and investments can also repeat each month (a template made from the entry). */
+const repeatMonthly = { repeatMonthly: z.boolean().optional() };
+
 export const createEntrySchema = z.discriminatedUnion("kind", [
-  z.object(incomeFields),
+  z.object({ ...incomeFields, ...repeatMonthly }),
   emiCreate,
-  z.object(expenseFields),
-  z.object(investmentFields),
+  z.object({ ...expenseFields, ...repeatMonthly }),
+  z.object({ ...investmentFields, ...repeatMonthly }),
 ]);
 
 export const updateEntrySchema = z.discriminatedUnion("kind", [
@@ -134,6 +137,10 @@ export const updateEntrySchema = z.discriminatedUnion("kind", [
 ]);
 
 export const entryIdSchema = z.object({ id });
+/** "Make it repeat" on the finder's card: the server looks the suggestion up again by its key. */
+export const suggestionKeySchema = z.object({
+  matchKey: z.string().trim().min(1).max(200),
+});
 export const markPaidSchema = z.object({ id, paidOn: date });
 
 export type CreateEntryInput = z.infer<typeof createEntrySchema>;

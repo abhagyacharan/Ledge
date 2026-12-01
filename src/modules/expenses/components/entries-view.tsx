@@ -6,6 +6,7 @@ import { formatDayHeading } from "@/lib/dates";
 import type { EntryKind, FinanceEntry } from "@/server/db/schema";
 import { run, undoToast } from "@/modules/todos/components/run-action";
 import { markEmiPaidAction, restoreEntryAction, trashEntryAction } from "../actions";
+import { confirmEntryAction } from "../recurring-actions";
 import { CATEGORIES_BY_KIND, KIND_LABELS } from "../categories";
 import { groupsByDay, presentCategories } from "../entries-logic";
 import type { ParsedEntryFilters } from "../schema";
@@ -46,7 +47,10 @@ export type EntriesViewProps = {
   labelsUsed: boolean;
 };
 
-type Change = { type: "remove"; id: string } | { type: "paid"; id: string; today: string };
+type Change =
+  | { type: "remove"; id: string }
+  | { type: "paid"; id: string; today: string }
+  | { type: "confirm"; id: string };
 
 /**
  * One entries tab (docs/specs/expenses.md, docs/design/dashboard-design.md): an overview card with the period's
@@ -68,13 +72,15 @@ export function EntriesView(props: EntriesViewProps) {
   const [shown, change] = useOptimistic(entries, (list, c: Change) =>
     c.type === "remove"
       ? list.filter((e) => e.id !== c.id)
-      : list.map((e) =>
-          e.id === c.id ? { ...e, status: "paid" as const, paidOn: e.paidOn ?? c.today } : e,
-        ),
+      : c.type === "confirm"
+        ? list.map((e) => (e.id === c.id ? { ...e, confirmed: true } : e))
+        : list.map((e) =>
+            e.id === c.id ? { ...e, status: "paid" as const, paidOn: e.paidOn ?? c.today } : e,
+          ),
   );
 
   const filtered = Boolean(filters.category || filters.q || filters.label || filters.day);
-  const shownTotal = shown.reduce((sum, e) => sum + e.amountMinor, 0);
+  const shownTotal = shown.reduce((sum, e) => (e.confirmed ? sum + e.amountMinor : sum), 0);
 
   const openNew = () => launcher.open(kind);
   const openEntry = (entry: FinanceEntry) => setSheet({ open: true, entry });
@@ -94,6 +100,13 @@ export function EntriesView(props: EntriesViewProps) {
       await run(markEmiPaidAction({ id: entry.id, paidOn: today }), {
         success: `Marked "${entry.title}" as paid`,
       });
+    });
+  }
+
+  function confirm(entry: FinanceEntry) {
+    startTransition(async () => {
+      change({ type: "confirm", id: entry.id });
+      await run(confirmEntryAction({ id: entry.id }), { success: `Confirmed "${entry.title}"` });
     });
   }
 
@@ -177,6 +190,7 @@ export function EntriesView(props: EntriesViewProps) {
             onOpen={openEntry}
             onDelete={remove}
             onMarkPaid={markPaid}
+            onConfirm={confirm}
           />
         )}
       </section>
