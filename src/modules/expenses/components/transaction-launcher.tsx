@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { EntryKind } from "@/server/db/schema";
 import { KIND_ROUTES } from "../categories";
 import type { CycleSettings } from "../money-period";
+import type { RuleLike } from "../rules";
 import { dateInPeriod, parsePeriod, periodFromToday } from "../periods";
 import { cycleOfDate, cyclePeriodRange } from "../salary-cycle";
 import { EntrySheet } from "./entry-sheet";
@@ -45,10 +46,13 @@ export function TransactionLauncher({
   currency,
   today,
   cycle = null,
+  rules,
   button = true,
   listen = false,
   children,
 }: {
+  /** What Ledge remembers, kept small: fills an untouched category and Need/Want in new entries. */
+  rules?: readonly RuleLike[];
   /** The app-wide launcher: opens its sheet when LOG_TRANSACTION_EVENT is sent. */
   listen?: boolean;
   currency: string;
@@ -147,7 +151,7 @@ export function TransactionLauncher({
         open={sheet.open}
         onOpenChange={(next) => setSheet((s) => ({ ...s, open: next }))}
         kind={sheet.kind}
-        context={{ currency, today }}
+        context={{ currency, today, rules }}
         defaultDate={sheet.date}
         addedAction={addedAction}
         onKindChange={(kind) => setSheet((s) => ({ ...s, kind, n: s.n + 1 }))}

@@ -3,6 +3,7 @@
 import {
   AlertTriangle,
   Check,
+  CalendarClock,
   CheckCircle2,
   Clock,
   Ellipsis,
@@ -40,6 +41,8 @@ type RowActions = {
   onOpen: (entry: FinanceEntry) => void;
   onDelete: (entry: FinanceEntry) => void;
   onMarkPaid: (entry: FinanceEntry) => void;
+  /** Ticks an expected entry (made by a repeat) so it counts. */
+  onConfirm: (entry: FinanceEntry) => void;
 };
 
 export function EntryList({
@@ -121,6 +124,7 @@ function EntryRow({
   onOpen,
   onDelete,
   onMarkPaid,
+  onConfirm,
 }: {
   kind: EntryKind;
   entry: FinanceEntry;
@@ -130,6 +134,7 @@ function EntryRow({
 } & RowActions) {
   const state = kind === "emi" ? emiState(entry, today) : null;
   const unpaid = state !== null && state !== "paid";
+  const expected = !entry.confirmed;
   const date = formatDueDate(entry.entryDate, today, fmt.locale);
 
   const meta = [
@@ -152,7 +157,10 @@ function EntryRow({
       />
       <span
         aria-hidden
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-dash-well text-dash-ink transition-colors duration-150 group-hover/row:bg-dash-card"
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-full bg-dash-well text-dash-ink transition-colors duration-150 group-hover/row:bg-dash-card",
+          expected && "opacity-60",
+        )}
       >
         <CategoryIcon
           kind={kind}
@@ -162,7 +170,7 @@ function EntryRow({
         />
       </span>
 
-      <div className="pointer-events-none min-w-0 flex-1">
+      <div className={cn("pointer-events-none min-w-0 flex-1", expected && "opacity-70")}>
         <p data-entry-title className="truncate text-[15px] font-medium md:text-sm">
           {entry.title}
         </p>
@@ -175,7 +183,11 @@ function EntryRow({
             </>
           ) : null}
         </p>
-        {state ? (
+        {expected ? (
+          <span className="mt-1 flex">
+            <ExpectedPill />
+          </span>
+        ) : state ? (
           <span className="mt-1 flex">
             <EmiStatusPill state={state} />
           </span>
@@ -183,10 +195,25 @@ function EntryRow({
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1.5">
-        <span className="pointer-events-none font-mono text-sm font-medium tabular-nums">
+        <span
+          className={cn(
+            "pointer-events-none font-mono text-sm font-medium tabular-nums",
+            expected && "text-dash-ink-soft",
+          )}
+        >
           {money(entry.amountMinor, fmt)}
         </span>
-        {unpaid ? (
+        {expected ? (
+          <button
+            type="button"
+            aria-label={`Confirm: ${entry.title}`}
+            onClick={() => onConfirm(entry)}
+            className="relative inline-flex h-9 items-center gap-1 rounded-full bg-dash-ink px-3 text-[12px] font-semibold text-dash-card outline-none transition-[transform,background-color] duration-150 ease-snap hover:bg-dash-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] md:h-8"
+          >
+            <Check aria-hidden className="size-3.5" strokeWidth={2.5} />
+            Confirm
+          </button>
+        ) : unpaid ? (
           <button
             type="button"
             aria-label={`Mark paid: ${entry.title}`}
@@ -201,10 +228,11 @@ function EntryRow({
 
       <RowMenu
         entry={entry}
-        canMarkPaid={unpaid}
+        canMarkPaid={unpaid && !expected}
         onOpen={onOpen}
         onDelete={onDelete}
         onMarkPaid={onMarkPaid}
+        onConfirm={onConfirm}
       />
     </div>
   );
@@ -217,6 +245,7 @@ function RowMenu({
   onOpen,
   onDelete,
   onMarkPaid,
+  onConfirm,
 }: { entry: FinanceEntry; canMarkPaid: boolean } & RowActions) {
   return (
     <DropdownMenu modal={false}>
@@ -233,6 +262,11 @@ function RowMenu({
         <DropdownMenuItem onSelect={() => onOpen(entry)}>
           <Pencil /> Edit
         </DropdownMenuItem>
+        {!entry.confirmed ? (
+          <DropdownMenuItem onSelect={() => onConfirm(entry)}>
+            <Check /> Confirm
+          </DropdownMenuItem>
+        ) : null}
         {canMarkPaid ? (
           <DropdownMenuItem onSelect={() => onMarkPaid(entry)}>
             <CheckCircle2 /> Mark paid
@@ -266,6 +300,16 @@ function EmiStatusPill({ state }: { state: EmiState }) {
     >
       <Icon className="size-3" aria-hidden />
       {label}
+    </span>
+  );
+}
+
+/** Icon and word: this one is made by a repeat and does not count until confirmed. */
+function ExpectedPill() {
+  return (
+    <span className="inline-flex h-5 items-center gap-1 rounded-full bg-dash-well px-2 text-[11px] font-semibold text-dash-ink">
+      <CalendarClock className="size-3" aria-hidden />
+      Expected
     </span>
   );
 }
