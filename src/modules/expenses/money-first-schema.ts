@@ -127,5 +127,5 @@ export const confirmEntrySchema = z.object({ id });
 export const ruleIdSchema = z.object({ id });
 /** "Not a subscription": the finder's key for the suggestion. */
 export const dismissSuggestionSchema = z.object({
-  key: z.string().trim().min(1, "Missing key").max(200, "Key too long"),
+  key: z.string().trim().min(1, "Missing key").max(204, "Key too long"),
 });

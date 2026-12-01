@@ -12,7 +12,7 @@ import {
 } from "@/server/data/finance-recurring";
 import { addDismissal, deleteRule } from "@/server/data/finance-rules";
 import { getUserSettings } from "@/server/data/settings";
-import { findSuggestionByKey } from "@/server/data/subscription-suggestion";
+import { entryDateThisMonth, findSuggestionByKey } from "@/server/data/subscription-suggestion";
 import {
   confirmEntrySchema,
   dismissSuggestionSchema,
@@ -21,8 +21,8 @@ import {
   recurringIdSchema,
   ruleIdSchema,
 } from "./money-first-schema";
-import { monthStart, recurringDateIn } from "./recurring-dates";
-import { dismissalKey } from "./subscription-finder";
+import { monthStart } from "./recurring-dates";
+import { dismissalKey, MAX_DISMISSAL_KEY } from "./subscription-finder";
 import { suggestionKeySchema } from "./schema";
 
 /**
@@ -43,7 +43,8 @@ export async function confirmEntryAction(input: unknown) {
 /**
  * "Make it repeat" on the finder's card. The suggestion is found again on the server from the
  * user's own entries, so nothing about the amount or day comes from the client. This month counts
- * as made, so the first new entry is next month's.
+ * as made only when the charge is already logged this month; otherwise the repeat makes it on its
+ * day (at once, when the day has passed).
  */
 export async function createRecurringFromSuggestionAction(input: unknown) {
   return guarded(suggestionKeySchema, input, async ({ matchKey }, userId) => {
@@ -62,7 +63,7 @@ export async function createRecurringFromSuggestionAction(input: unknown) {
         dayOfMonth: suggestion.day,
         startsOn: monthStart(today),
       },
-      { lastMadeOn: recurringDateIn(today, suggestion.day) },
+      { lastMadeOn: await entryDateThisMonth(userId, today, matchKey) },
     );
     refresh();
     return ok({ day: suggestion.day });
@@ -99,7 +100,10 @@ export async function deleteRecurringAction(input: unknown) {
 /** "Not a subscription": the finder will not suggest this name again. */
 export async function dismissSuggestionAction(input: unknown) {
   return guarded(dismissSuggestionSchema, input, async ({ key }, userId) => {
-    await addDismissal(userId, key.startsWith("sub:") ? key : dismissalKey(key));
+    await addDismissal(
+      userId,
+      key.startsWith("sub:") ? key.slice(0, MAX_DISMISSAL_KEY).trimEnd() : dismissalKey(key),
+    );
     refresh();
     return ok();
   });

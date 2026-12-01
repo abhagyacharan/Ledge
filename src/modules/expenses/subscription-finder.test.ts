@@ -176,6 +176,14 @@ describe("findSubscriptions", () => {
   });
 });
 
+describe("dismissalKey", () => {
+  it("never passes the stored limit, so long names still match", () => {
+    expect(dismissalKey("spotify")).toBe("sub:spotify");
+    expect(dismissalKey("y".repeat(200)).length).toBeLessThanOrEqual(200);
+    expect(dismissalKey(`${"y".repeat(195)} zzz`).endsWith(" ")).toBe(false);
+  });
+});
+
 describe("repeating money wording", () => {
   it("writes ordinals", () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31].map(ordinalDay)).toEqual([
