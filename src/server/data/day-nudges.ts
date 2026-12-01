@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { dayNudges, lists, taskReminders, tasks, type DayNudgeSlot } from "@/server/db/schema";
 
@@ -12,14 +12,17 @@ export type NudgeTask = { id: string; title: string };
 
 /**
  * The tasks a nudge for `date` lists: open, not in Trash, top level, due that day with no time, in
- * a list that is not in Trash, and with no reminder row of their own (a task with its own reminder,
+ * a list that is not archived or in Trash, and with no reminder of their own (a task with its own reminder,
  * None included, is left to it). Highest priority first, then oldest.
  */
 export function listNudgeTasks(userId: string, date: string): Promise<NudgeTask[]> {
   return db
     .select({ id: tasks.id, title: tasks.title })
     .from(tasks)
-    .innerJoin(lists, and(eq(lists.id, tasks.listId), isNull(lists.deletedAt)))
+    .innerJoin(
+      lists,
+      and(eq(lists.id, tasks.listId), isNull(lists.deletedAt), eq(lists.isArchived, false)),
+    )
     .leftJoin(
       taskReminders,
       and(eq(taskReminders.taskId, tasks.id), eq(taskReminders.userId, tasks.userId)),
@@ -32,7 +35,8 @@ export function listNudgeTasks(userId: string, date: string): Promise<NudgeTask[
         eq(tasks.status, "open"),
         isNull(tasks.deletedAt),
         isNull(tasks.parentId),
-        isNull(taskReminders.id),
+        // No reminder of its own: no row, or only one the scheduler made for a default reminder.
+        or(isNull(taskReminders.id), eq(taskReminders.fromDefault, true)),
       ),
     )
     .orderBy(desc(tasks.priority), asc(tasks.createdAt), asc(tasks.id));

@@ -14,7 +14,13 @@ import { createEntry, getEntry } from "@/server/data/finance";
 import { createRecurring } from "@/server/data/finance-recurring";
 import { saveSubscription, setTaskReminder } from "@/server/data/reminders";
 import { db } from "@/server/db/client";
-import { dayNudges, financeEntries, session, userSettings } from "@/server/db/schema";
+import {
+  dayNudges,
+  financeEntries,
+  session,
+  taskReminders,
+  userSettings,
+} from "@/server/db/schema";
 import { runReminderTick } from "@/server/reminders";
 import { testAuth } from "../helpers/action-session";
 import { makeList, makeTask } from "../helpers/data";
@@ -120,6 +126,21 @@ describe("day nudges", () => {
     expect((await runReminderTick(plus(EVENING, 5))).nudges).toBe(0);
     const slots = await db.select().from(dayNudges).where(eq(dayNudges.userId, a.id));
     expect(slots.map((s) => s.slot).sort()).toEqual(["evening", "morning"]);
+  });
+
+  it("skips archived lists, and lists a task whose only row was made for a default reminder", async () => {
+    const archived = await makeList(a.id, "Old", { isArchived: true });
+    await makeTask(a.id, archived.id, "In an archived list", { dueDate: DAY });
+    const t = await dateOnly("Time removed");
+    await db.insert(taskReminders).values({
+      userId: a.id,
+      taskId: t.id,
+      kind: "at_due",
+      sentKey: "sent",
+      fromDefault: true,
+    });
+    expect((await runReminderTick(MORNING)).nudges).toBe(1);
+    expect(sent()[0]).toMatchObject({ title: "1 task for today", body: "Time removed" });
   });
 
   it("never nudges about earlier days", async () => {
@@ -240,6 +261,33 @@ describe("bill reminders", () => {
       ]),
     );
     expect(bills()).toHaveLength(2);
+  });
+
+  it("leaves repeating income and investments out, and Paid does nothing to them", async () => {
+    for (const kind of ["income", "investment"] as const) {
+      const row = await createEntry(a.id, {
+        kind,
+        entryDate: DAY,
+        title: kind === "income" ? "Salary" : "SIP",
+        category: kind === "income" ? "Salary" : "Mutual fund",
+        amountMinor: 100_000,
+      });
+      await db
+        .update(financeEntries)
+        .set({ confirmed: false })
+        .where(eq(financeEntries.id, row.id));
+      const res = await paidPost(
+        new Request("http://localhost:3000/api/reminders/bill", {
+          method: "POST",
+          headers: { "sec-fetch-site": "same-origin" },
+        }),
+        { params: Promise.resolve({ entryId: row.id }) },
+      );
+      expect(res.status).toBe(409);
+      expect(await getEntry(a.id, row.id)).toMatchObject({ confirmed: false });
+    }
+    expect((await runReminderTick(MORNING)).bills).toBe(0);
+    expect(sendNotification).not.toHaveBeenCalled();
   });
 
   it("sends nothing when switched off", async () => {
