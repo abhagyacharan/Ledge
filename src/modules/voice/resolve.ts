@@ -2,12 +2,16 @@ import { addDaysIso, isIsoDate, isIsoTime, isoWeekday } from "@/lib/dates";
 import { formatRule, MAX_INTERVAL, ruleFor, WEEKDAYS, type Freq } from "@/lib/recurrence";
 import { formatMoney, parseMoney } from "@/lib/money";
 import { CATEGORIES_BY_KIND, PAYMENT_METHODS } from "@/modules/expenses/categories";
+import { applyRules, type RuleLike } from "@/modules/expenses/rules";
+import { REMINDER_OFFSET_MINUTES } from "@/modules/reminders/schema";
 import {
   MAX_VOICE_ACTIONS,
   type ModelAction,
   type ModelReply,
   type PlanItem,
+  type PlanReminder,
   PRIORITY_WORDS,
+  type ReminderWord,
 } from "./schema";
 
 /**
@@ -33,7 +37,19 @@ export type ResolveContext = {
   lists: ResolveList[];
   emis: ResolveEmi[];
   lastPaymentMethod?: string | null;
+  /** The user's learned rules (category and Need/Want by name), applied before the model's guess. */
+  rules?: readonly RuleLike[];
 };
+
+/** A spoken reminder word as a reminder choice, or null for none. Exported for tests. */
+export function reminderFrom(word: ReminderWord | null): PlanReminder | null {
+  if (word === null) return null;
+  if (word === "at_due") return { kind: "at_due" };
+  const minutes = Number(word.slice("before_".length));
+  return (REMINDER_OFFSET_MINUTES as readonly number[]).includes(minutes)
+    ? { kind: "before", offsetMinutes: minutes }
+    : null;
+}
 
 const DEFAULT_CATEGORY = {
   expense: "Miscellaneous",
@@ -177,6 +193,9 @@ export function resolvePlan(reply: ModelReply, context: ResolveContext): PlanIte
         if (dueTime && !dueDate) dueDate = context.today;
         const repeat = repeatFrom(action, dueDate, context.today);
         if (repeat) dueDate = repeat.dueDate;
+        // A reminder needs a date to count from: one asked for with no date is for today.
+        const reminder = reminderFrom(action.reminder);
+        if (reminder && !dueDate) dueDate = context.today;
         items.push({
           type: "task",
           key: nextKey(),
@@ -190,6 +209,7 @@ export function resolvePlan(reply: ModelReply, context: ResolveContext): PlanIte
           recurrenceRule: repeat?.rule ?? null,
           recurrenceMode: "fixed",
           recurrenceUntil: repeat?.until ?? null,
+          reminder,
         });
         break;
       }
@@ -200,11 +220,18 @@ export function resolvePlan(reply: ModelReply, context: ResolveContext): PlanIte
         if (amountMinor === null) hints.push(`Couldn't read the amount ("${action.amount}")`);
 
         const allowed = CATEGORIES_BY_KIND[action.kind];
+        // A rule learned from O's own edits beats the model's guess (money-first roadmap,
+        // "Rules"); a rule naming a category that no longer exists is ignored.
+        const fill = applyRules(context.rules ?? [], { kind: action.kind, title: action.title });
+        const ruleCategory =
+          fill.category && allowed.includes(fill.category) ? fill.category : null;
         const categoryOk = action.category !== null && allowed.includes(action.category);
         const category =
-          categoryOk && action.category ? action.category : DEFAULT_CATEGORY[action.kind];
+          ruleCategory ??
+          (categoryOk && action.category ? action.category : DEFAULT_CATEGORY[action.kind]);
 
         const isExpense = action.kind === "expense";
+        const spendLabel = isExpense ? (fill.spendLabel ?? action.spendLabel) : null;
         const methods: readonly string[] = PAYMENT_METHODS;
         const paymentMethod = !isExpense
           ? null
@@ -233,11 +260,15 @@ export function resolvePlan(reply: ModelReply, context: ResolveContext): PlanIte
           title: (action.title.trim() || category).slice(0, 200),
           category,
           paymentMethod,
-          spendLabel: isExpense ? action.spendLabel : null,
+          spendLabel,
           entryDate,
           guessed: {
-            category: !categoryOk || action.categoryGuessed,
-            spendLabel: isExpense && action.spendLabel !== null && action.spendLabelGuessed,
+            category: ruleCategory === null && (!categoryOk || action.categoryGuessed),
+            spendLabel:
+              isExpense &&
+              fill.spendLabel === undefined &&
+              action.spendLabel !== null &&
+              action.spendLabelGuessed,
           },
           hints,
         });

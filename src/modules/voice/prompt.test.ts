@@ -111,6 +111,52 @@ describe("fake mode replies", () => {
   ];
   const reply = (text: string) => modelReply.parse(fakeReply(text, "2026-11-15", emis));
 
+  it("hears a reminder and a time, and keeps them out of the title", () => {
+    const { actions } = reply(
+      "Create a task to call mom tomorrow at 5pm and remind me 10 minutes before",
+    );
+    expect(actions).toEqual([
+      expect.objectContaining({
+        type: "create_task",
+        title: "Call mom",
+        dueDate: "2026-11-16",
+        dueTime: "17:00",
+        reminder: "before_10",
+      }),
+    ]);
+    expect(
+      reply("Add a task to pay rent today, remind me an hour before").actions[0],
+    ).toMatchObject({ title: "Pay rent", reminder: "before_60" });
+    expect(reply("Add a task to stretch remind me at the time").actions[0]).toMatchObject({
+      reminder: "at_due",
+    });
+    // 7 minutes is not one of the choices: no reminder rather than a wrong one.
+    expect(reply("Add a task to stretch remind me 7 minutes before").actions[0]).toMatchObject({
+      reminder: null,
+    });
+    expect(reply("Add a task to stretch").actions[0]).toMatchObject({ reminder: null });
+  });
+
+  it("a reply without a reminder, or with an unknown one, reads as no reminder", () => {
+    const base = {
+      type: "create_task",
+      title: "Pay rent",
+      list: null,
+      listRef: null,
+      dueDate: null,
+      dueTime: null,
+      priority: "none",
+      notes: null,
+      repeatEvery: "none",
+      repeatInterval: null,
+      repeatDays: [],
+      repeatUntil: null,
+    };
+    expect(modelCreateTask.parse(base).reminder).toBeNull();
+    expect(modelCreateTask.parse({ ...base, reminder: "soon" }).reminder).toBeNull();
+    expect(modelCreateTask.parse({ ...base, reminder: "before_15" }).reminder).toBe("before_15");
+  });
+
   it("splits an expense and a task", () => {
     const { actions } = reply(
       "Spent 500 on petrol today and create a task to make blueberry cheesecake",

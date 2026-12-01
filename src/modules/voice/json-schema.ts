@@ -1,5 +1,5 @@
 import { WEEKDAYS } from "@/lib/recurrence";
-import { ENTRY_KINDS_BY_VOICE, PRIORITY_WORDS, REPEAT_UNITS } from "./schema";
+import { ENTRY_KINDS_BY_VOICE, PRIORITY_WORDS, REMINDER_WORDS, REPEAT_UNITS } from "./schema";
 
 /**
  * The JSON schema sent to Groq with `response_format: { type: "json_schema", strict: true }`
@@ -43,8 +43,9 @@ export const VOICE_ACTION_VARIANTS = {
       repeatInterval: { type: ["integer", "null"] },
       repeatDays: { type: "array", items: { type: "string", enum: [...WEEKDAYS] } },
       repeatUntil: strOrNull,
+      reminder: { type: ["string", "null"], enum: [...REMINDER_WORDS, null] },
     },
-    "A new task. `list` is an existing list name exactly as given, or null; `listRef` points at a create_list in this command. Dates YYYY-MM-DD, times HH:MM (24h). repeatEvery is none unless they asked for it to repeat.",
+    "A new task. `list` is an existing list name exactly as given, or null; `listRef` points at a create_list in this command. Dates YYYY-MM-DD, times HH:MM (24h). repeatEvery is none unless they asked for it to repeat. reminder is null unless they asked to be reminded.",
   ),
   log_entry: variant(
     "log_entry",
