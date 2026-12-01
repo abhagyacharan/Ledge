@@ -8,7 +8,7 @@ import { onSettings } from "./mobile-tab-bar";
 /**
  * The page area. The Expense Tracker gets the wide canvas. Every other page, including every Tasks
  * tab, is one centred column of the same width, so the Tasks header and tab bar never shift when
- * you switch tabs (O, 2026-11-12). Phones leave room at the bottom for the tab bar and + button.
+ * you switch tabs (O, 2026-11-12). Phones leave room at the bottom for the bottom bar and + button.
  */
 export function AppMain({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -29,8 +29,8 @@ export function AppMain({ children }: { children: ReactNode }) {
     <main
       className={cn(
         // Phones: clear of the notch and rounded corners (viewport-fit=cover), and room at the
-        // bottom for the floating tab bar and the + button beside it.
-        "mx-auto w-full flex-1 px-[max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(var(--tabbar-gap)+6.5rem)] md:px-8 md:pt-10 md:pb-16",
+        // bottom for the bottom bar and the + above it.
+        "mx-auto w-full flex-1 px-[max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(var(--tabbar-h)+6rem)] md:px-8 md:pt-10 md:pb-16",
         wide ? "max-w-6xl" : "max-w-4xl",
         // Settings has no tab bar on a phone, so only the home bar needs room.
         onSettings(pathname) && "pb-[calc(env(safe-area-inset-bottom,0px)+2rem)]",

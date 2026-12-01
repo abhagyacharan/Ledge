@@ -88,7 +88,10 @@ services:
 
   # Nightly database backup into ./backups (14 daily, 8 weekly). scripts/backup.sh has the details.
   backup:
-    image: postgres:18-alpine
+    # postgres:18-alpine plus `age` (Dockerfile target `backup`) so backups can be encrypted.
+    build:
+      context: .
+      target: backup
     restart: unless-stopped
     user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
     depends_on:
@@ -103,6 +106,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       PGDATABASE: ${POSTGRES_DB:-ledge}
       BACKUP_AT: ${BACKUP_AT:-21:00}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
     volumes:
       - ./backups:/backups
       - ./scripts/backup.sh:/backup.sh:ro

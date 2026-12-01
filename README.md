@@ -125,4 +125,6 @@ sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz        # practi
 sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz --live # REPLACE the live database (asks you to type RESTORE)
 ```
 
+To encrypt backups with [age](https://age-encryption.org) before they are copied off the machine, set `BACKUP_AGE_RECIPIENT` (a public key, `age1...`) in `.env`; files then end in `.sql.gz.age`. Keep the private key off the server. Restore one with `sh scripts/restore.sh <file>.sql.gz.age --identity <keyfile>` (guide, step 9.2a).
+
 The restore (scratch and live) was tested on a development machine against a real dump. Test it once on your own server too (guide, step 9.3).
