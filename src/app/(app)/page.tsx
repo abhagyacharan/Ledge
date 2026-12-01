@@ -26,6 +26,7 @@ import {
 import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { formatWhole, safeLineText, untilText } from "@/modules/expenses/safe-to-spend";
 import { getSafeToSpend } from "@/server/data/safe-to-spend";
+import { ensureRecurringMade } from "@/server/data/recurring-today";
 import { getJournalEntry } from "@/server/data/journal";
 import { listPlans } from "@/server/data/plans";
 import { journalLock } from "@/server/journal-lock";
@@ -46,6 +47,8 @@ export default async function HomePage() {
   const settings = await getUserSettings(userId);
   const { timezone: timeZone, locale, currency } = settings;
   const today = todayIn(timeZone);
+  // Today's repeating entries exist before anything counts them (idempotent, never throws).
+  await ensureRecurringMade(userId, today);
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
 
