@@ -7,7 +7,7 @@ import { getTaskReminder, setTaskReminder, updateReminderSettings } from "@/serv
 import { getTaskDetail } from "@/server/data/tasks";
 import { getAllTasks } from "@/server/data/views";
 import { db } from "@/server/db/client";
-import { tasks } from "@/server/db/schema";
+import { tasks, userSettings } from "@/server/db/schema";
 import { testAuth } from "../helpers/action-session";
 import { makeList, makeTask } from "../helpers/data";
 import { createUser, resetAuthData, type TestUser } from "../helpers/fast-users";
@@ -143,6 +143,12 @@ describe("the bell on view rows", () => {
       quietStart: null,
       quietEnd: null,
     });
+    // The default already is at_due for new accounts (migration 0022), so saving it again does
+    // not move reminder_default_since; set it here so the rule below has a starting point.
+    await db
+      .update(userSettings)
+      .set({ reminderDefaultSince: new Date() })
+      .where(eq(userSettings.userId, a.id));
     // Tasks made before the default changed do not get it; backdate the existing one.
     await db
       .update(tasks)

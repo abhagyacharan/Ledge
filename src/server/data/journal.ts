@@ -89,7 +89,12 @@ export async function getDayFactsInput(
   const listJoin = and(eq(lists.id, tasks.listId), eq(lists.userId, userId));
   const count = sql<number>`count(*)`.mapWith(Number);
   const sum = sql<number>`coalesce(sum(${financeEntries.amountMinor}), 0)`.mapWith(Number);
-  const liveEntry = and(eq(financeEntries.userId, userId), isNull(financeEntries.deletedAt));
+  // Only confirmed money counts: a repeating entry not yet ticked has not happened.
+  const liveEntry = and(
+    eq(financeEntries.userId, userId),
+    isNull(financeEntries.deletedAt),
+    eq(financeEntries.confirmed, true),
+  );
   const usualFrom = addDaysIso(date, -USUAL_SPEND_DAYS);
 
   const [doneByList, due, money, expenses, usual] = await Promise.all([

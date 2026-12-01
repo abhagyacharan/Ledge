@@ -131,7 +131,8 @@ describe("task reminders", () => {
 describe("reminder settings", () => {
   it("sets reminder_default_since only when the default changes", async () => {
     const start = await getReminderSettings(a.id);
-    expect(start).toMatchObject({ reminderDefault: "none", reminderDefaultSince: null });
+    // At due time is the default for new accounts since migration 0022.
+    expect(start).toMatchObject({ reminderDefault: "at_due", reminderDefaultSince: null });
     const first = await updateReminderSettings(a.id, {
       reminderDefault: "before:15",
       reminderMorningTime: "08:00",
