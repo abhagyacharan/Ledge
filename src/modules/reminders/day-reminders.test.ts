@@ -129,7 +129,12 @@ describe("bill keys", () => {
 });
 
 describe("isOpenBill", () => {
-  it("is a scheduled EMI or an unconfirmed entry", () => {
+  it("never treats repeating income or investments as bills", () => {
+    expect(isOpenBill({ kind: "income", status: null, confirmed: false })).toBe(false);
+    expect(isOpenBill({ kind: "investment", status: null, confirmed: false })).toBe(false);
+  });
+
+  it("is a scheduled EMI or an unconfirmed expense", () => {
     expect(isOpenBill({ kind: "emi", status: "scheduled", confirmed: true })).toBe(true);
     expect(isOpenBill({ kind: "emi", status: "paid", confirmed: true })).toBe(false);
     expect(isOpenBill({ kind: "expense", status: null, confirmed: false })).toBe(true);

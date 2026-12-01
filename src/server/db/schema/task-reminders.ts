@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   foreignKey,
   integer,
@@ -44,6 +45,12 @@ export const taskReminders = pgTable(
     snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
     /** The round key when Snooze was pressed: a snooze rings only for that same round. */
     snoozedKey: text("snoozed_key"),
+    /**
+     * True for a row the scheduler made to remember a Settings default reminder it sent (or a
+     * snooze of one). Such a row is not the task's own choice: the task keeps following the current
+     * default, and the row only carries `sent_key` and the snooze (docs/specs/reminders.md §5).
+     */
+    fromDefault: boolean("from_default").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

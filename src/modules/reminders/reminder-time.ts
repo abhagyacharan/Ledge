@@ -26,13 +26,6 @@ export const LATE_LIMIT_MS = 6 * HOUR;
 /** A send this soon after its moment counts as on time (the tick runs every 30 seconds). */
 export const ON_TIME_GRACE_MS = 5 * MINUTE;
 
-/**
- * A default reminder (the task has no row of its own yet) whose moment is older than this when the
- * tick first sees it is marked sent without a notification, so turning the default on, or an old
- * task qualifying for it, never sends a pile of past reminders (§5).
- */
-export const DEFAULT_FIRST_SEEN_LIMIT_MS = 15 * MINUTE;
-
 /** Snooze sends the same reminder again this long after it was pressed (§7). */
 export const SNOOZE_MS = 10 * MINUTE;
 
@@ -220,7 +213,18 @@ export type ReminderRowLike = {
   offsetMinutes: number | null;
   customDate: string | null;
   customTime: string | null;
+  /** A row the scheduler made for a default reminder: not the task's own choice (§5). */
+  fromDefault?: boolean;
 };
+
+/**
+ * The task's own choice from its row, or null when it has none: no row, or a row the scheduler
+ * made for a default reminder (which follows the current default).
+ */
+export function ownChoiceOf(row: ReminderRowLike | null | undefined): ReminderChoice | null {
+  if (!row || row.fromDefault) return null;
+  return rowToChoice(row);
+}
 
 /** A stored row as a choice; custom times lose their seconds. A broken row reads as None. */
 export function rowToChoice(row: ReminderRowLike): ReminderChoice {
@@ -278,21 +282,31 @@ export type SendDecision =
 /**
  * The six-hour rule (§9). A moment that had already passed when the task or its reminder was
  * last changed (for example "10 minutes before" set on a task due in 5) is sent at once and is
- * not counted as late, since it was just asked for. `limitMs` is how late a send may still be:
- * six hours for a reminder of the task's own, 15 minutes for a default reminder the tick sees for
- * the first time (`DEFAULT_FIRST_SEEN_LIMIT_MS`), so switching the rules on sends no backlog.
+ * not counted as late, since it was just asked for.
  */
-export function sendDecision(
+export function sendDecision(now: Date, at: Date, changedAt: Date | null): SendDecision {
+  const lateBy = now.getTime() - at.getTime();
+  if (lateBy < 0) return { action: "wait" };
+  if (lateBy > LATE_LIMIT_MS) return { action: "skip" };
+  const askedLate = changedAt !== null && changedAt.getTime() > at.getTime();
+  return { action: "send", late: !askedLate && lateBy > ON_TIME_GRACE_MS };
+}
+
+/**
+ * The same for a reminder that comes from the Settings default (§5): a moment from before the
+ * default last changed (`defaultSince`, also set for everyone by migration 0023) is marked sent
+ * without a notification, so switching the default sends no backlog. Otherwise the six-hour rule,
+ * so a restart or a short outage does not drop default reminders.
+ */
+export function defaultSendDecision(
   now: Date,
   at: Date,
   changedAt: Date | null,
-  limitMs: number = LATE_LIMIT_MS,
+  defaultSince: Date | null,
 ): SendDecision {
-  const lateBy = now.getTime() - at.getTime();
-  if (lateBy < 0) return { action: "wait" };
-  if (lateBy > limitMs) return { action: "skip" };
-  const askedLate = changedAt !== null && changedAt.getTime() > at.getTime();
-  return { action: "send", late: !askedLate && lateBy > ON_TIME_GRACE_MS };
+  if (now.getTime() < at.getTime()) return { action: "wait" };
+  if (defaultSince && at.getTime() < defaultSince.getTime()) return { action: "skip" };
+  return sendDecision(now, at, changedAt);
 }
 
 /** True when a snooze that ended at `until` is too old to send (the same six hours). */

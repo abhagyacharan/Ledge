@@ -1,6 +1,11 @@
 import "server-only";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
-import { billSentKey, billSnoozeKey, isOpenBill } from "@/modules/reminders/day-reminders";
+import {
+  billSentKey,
+  billSnoozeKey,
+  isBillKind,
+  isOpenBill,
+} from "@/modules/reminders/day-reminders";
 import { SNOOZE_MS } from "@/modules/reminders/reminder-time";
 import { db } from "@/server/db/client";
 import { financeEntries, type FinanceEntry } from "@/server/db/schema";
@@ -18,7 +23,7 @@ export type DueBill = Pick<
   "id" | "kind" | "title" | "amountMinor" | "entryDate" | "status" | "confirmed" | "remindedKey"
 >;
 
-/** The user's open bills dated `date`: scheduled EMIs and unconfirmed entries, not in Trash. */
+/** The user's open bills dated `date`: scheduled EMIs and unconfirmed expenses, not in Trash. */
 export function listBillsDue(userId: string, date: string): Promise<DueBill[]> {
   return db
     .select({
@@ -37,9 +42,10 @@ export function listBillsDue(userId: string, date: string): Promise<DueBill[]> {
         eq(financeEntries.userId, userId),
         eq(financeEntries.entryDate, date),
         isNull(financeEntries.deletedAt),
+        // Bills are money going out: repeating income and investments are never reminded.
         or(
           and(eq(financeEntries.kind, "emi"), eq(financeEntries.status, "scheduled")),
-          eq(financeEntries.confirmed, false),
+          and(eq(financeEntries.kind, "expense"), eq(financeEntries.confirmed, false)),
         ),
       ),
     )
@@ -76,8 +82,9 @@ export type BillPaidResult = "done" | "not_found" | "stale";
 
 /**
  * Paid from a notification: an EMI is marked paid on `today` (the user's day); an unconfirmed
- * entry is confirmed. Already paid or confirmed is fine ("done"). A notification for another date
- * (`round`, the entry date it was sent for) is "stale": the entry moved since.
+ * expense is confirmed. Already paid or confirmed is fine ("done"). A notification for another
+ * date (`round`, the entry date it was sent for) is "stale": the entry moved since. Income and
+ * investments are never bills, so Paid does nothing to them ("stale" opens the app).
  */
 export async function markBillPaid(
   userId: string,
@@ -88,6 +95,7 @@ export async function markBillPaid(
   const entry = await getEntry(userId, entryId);
   if (!entry) return "not_found";
   if (typeof round === "string" && round !== entry.entryDate) return "stale";
+  if (!isBillKind(entry.kind)) return "stale";
   if (entry.kind === "emi" && entry.status !== "paid") {
     if (!(await markEmiPaid(userId, entryId, today))) return "not_found";
   }

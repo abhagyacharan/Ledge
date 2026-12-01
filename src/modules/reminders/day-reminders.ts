@@ -125,11 +125,22 @@ export function billSnoozeKey(date: IsoDate, until: Date): string {
   return `${date}${SNOOZE_MARK}${until.toISOString()}`;
 }
 
-/** True for an entry that still needs paying or ticking: a scheduled EMI, or an unconfirmed entry. */
+/**
+ * True for a bill that still needs paying: a scheduled EMI, or an unconfirmed expense (made by a
+ * repeating template). Repeating income and investments are not bills.
+ */
 export function isOpenBill(entry: {
   kind: EntryKind;
   status: string | null;
   confirmed: boolean;
 }): boolean {
-  return (entry.kind === "emi" && entry.status === "scheduled") || !entry.confirmed;
+  return (
+    (entry.kind === "emi" && entry.status === "scheduled") ||
+    (entry.kind === "expense" && !entry.confirmed)
+  );
+}
+
+/** True for a kind a bill reminder can be about (its Paid button only acts on these). */
+export function isBillKind(kind: EntryKind): boolean {
+  return kind === "emi" || kind === "expense";
 }
