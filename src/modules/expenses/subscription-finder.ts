@@ -49,9 +49,12 @@ export type FinderInput = {
   dismissed: ReadonlySet<string>;
 };
 
-/** What a dismissal is stored under. */
+/** The longest key a dismissal is stored with (the data layer cuts there too). */
+export const MAX_DISMISSAL_KEY = 200;
+
+/** What a dismissal is stored under, cut so a very long name still matches after storing. */
 export function dismissalKey(matchKey: string): string {
-  return `sub:${matchKey}`;
+  return `sub:${matchKey}`.slice(0, MAX_DISMISSAL_KEY).trimEnd();
 }
 
 /** Months since year 0, so months can be compared and counted. */

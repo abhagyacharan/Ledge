@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, gte, isNull, lte } from "drizzle-orm";
+import { monthEnd, monthStart } from "@/modules/expenses/recurring-dates";
 import { normalizeKey } from "@/modules/expenses/rules";
 import {
   bestSubscription,
@@ -71,4 +72,28 @@ export async function findSuggestionByKey(
 ): Promise<Suggestion | null> {
   const all = findSubscriptions(await loadInput(userId, today));
   return all.find((s) => s.matchKey === matchKey) ?? null;
+}
+
+/**
+ * The date of a live expense this month with this name (matched on `normalizeKey`), or null. A
+ * new repeat counts this month as made only when the charge is already there.
+ */
+export async function entryDateThisMonth(
+  userId: string,
+  today: string,
+  matchKey: string,
+): Promise<string | null> {
+  const rows = await db
+    .select({ title: financeEntries.title, entryDate: financeEntries.entryDate })
+    .from(financeEntries)
+    .where(
+      and(
+        eq(financeEntries.userId, userId),
+        eq(financeEntries.kind, "expense"),
+        isNull(financeEntries.deletedAt),
+        gte(financeEntries.entryDate, monthStart(today)),
+        lte(financeEntries.entryDate, monthEnd(today)),
+      ),
+    );
+  return rows.find((r) => normalizeKey(r.title) === matchKey)?.entryDate ?? null;
 }

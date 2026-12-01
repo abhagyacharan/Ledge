@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { todayIn } from "@/lib/dates";
 import { monthStart } from "@/modules/expenses/recurring-dates";
+import { dismissalKey } from "@/modules/expenses/subscription-finder";
 import { createEntry, getEntry } from "@/server/data/finance";
 import {
   createRecurring,
@@ -264,13 +265,50 @@ describe("ownership of repeating money, rules and suggestions", () => {
       kind: "expense",
       spendLabel: "want",
     });
-    // This month counts as made: nothing new appears until next month.
-    expect(await materializeRecurring(a.id, today)).toEqual([]);
+    // Not logged yet this month: the repeat makes it on its day (at once if that has passed).
+    expect(template.lastMadeOn).toBeNull();
+    const madeNow = await materializeRecurring(a.id, today);
+    expect(madeNow).toHaveLength(Number(today.slice(8)) >= 5 ? 1 : 0);
     // It is no longer suggested, and asking again fails.
     expect(await getSubscriptionSuggestion(a.id, today)).toBeNull();
     expect((await recurring.createRecurringFromSuggestionAction({ matchKey: "spotify" })).ok).toBe(
       false,
     );
+  });
+
+  it("counts this month as made when the charge is already logged this month", async () => {
+    await seedSpotify(a.id);
+    const first = monthStart(today);
+    await createEntry(a.id, expense("spotify ", first));
+    expect((await recurring.createRecurringFromSuggestionAction({ matchKey: "spotify" })).ok).toBe(
+      true,
+    );
+    const [template] = await listRecurring(a.id);
+    expect(template.lastMadeOn).toBe(first);
+    expect(await materializeRecurring(a.id, today)).toEqual([]);
+  });
+
+  it("a trashed charge this month does not count as made", async () => {
+    await seedSpotify(a.id);
+    const entry = await createEntry(a.id, expense("Spotify", monthStart(today)));
+    await db
+      .update(financeEntries)
+      .set({ deletedAt: new Date() })
+      .where(eq(financeEntries.id, entry.id));
+    await recurring.createRecurringFromSuggestionAction({ matchKey: "spotify" });
+    expect((await listRecurring(a.id))[0].lastMadeOn).toBeNull();
+  });
+
+  it("dismisses a suggestion with a very long name", async () => {
+    const long = "x".repeat(200);
+    for (const back of [1, 2, 3]) await createEntry(a.id, expense(long, monthsBack(back)));
+    const before = await getSubscriptionSuggestion(a.id, today);
+    expect(before?.matchKey).toBe(long);
+    const key = dismissalKey(long);
+    expect(key.length).toBeLessThanOrEqual(200);
+    expect((await recurring.dismissSuggestionAction({ key })).ok).toBe(true);
+    expect((await recurring.dismissSuggestionAction({ key: long })).ok).toBe(true);
+    expect(await getSubscriptionSuggestion(a.id, today)).toBeNull();
   });
 
   it("'Not a subscription' stops the suggestion, for that user only", async () => {
