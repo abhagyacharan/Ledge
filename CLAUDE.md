@@ -6,13 +6,13 @@
 
 _Updated by Claude per §17. If this block disagrees with the repo (git log, file tree, `package.json`), the repo wins: fix this block and tell O._
 
-- **Last updated:** 2026-12-01
-- **Current phase:** **Phase 10: P1 items.** Phases 0 to 8 done. Phases 9 and 11 to 17 are built and merged into `main`; what each still needs (O's server steps, phone checks, real Groq speech, e2e runs) is listed under §14. The site is live at the URL in README.
+- **Last updated:** 2026-12-02
+- **Current phase:** **Phase 10: P1 items.** Phases 0 to 8 done. Phases 9 and 11 to 17 are built and merged into `main`; Phase 18 (money first) is built on `feat/money-first`, waiting for O's merge; what each still needs (O's server steps, phone checks, real Groq speech, e2e runs) is listed under §14. The site is live at the URL in README.
 - **Start date:** 2026-11-10 (Phase 0 began; the §14 stop line is relative to it)
 - **Versions in use:** see §3
-- **Last verified test run:** 2026-12-01 (repo refactor: docs moved into `specs/`, `design/` and `guides/`; unused code removed; `server/data/plans.ts` and `tasks.ts` split into folders; entry sheet fields and the entries toolbar and list moved to their own files): `typecheck` clean, `lint` clean with no warnings, all 1,132 Vitest tests pass (one earlier run the same day had 16 failures that did not repeat in four later runs). Every doc link and every doc path in code checked to exist. Tried in the in-app browser on desktop, dark: the Expenses tab (empty month and a month with entries) and the edit sheet. Not checked: light mode, a phone, the e2e suite. Older runs: `docs/reference/test-runs.md`.
+- **Last verified test run:** 2026-12-02 (money-first sprint, Phase 18, branch `feat/money-first`): `typecheck` and `lint` clean, all 1,322 Vitest tests pass (`ledge_mf_test`). An Opus review found one must-fix (a default reminder that had fired once became the task's own) and six should-fixes; all fixed and re-tested. Tried in the in-app browser: phone (375 px, dark) Home with the new bottom bar, quick add's Date, Time and Reminder chips, Settings › Money budget, the Summary's safe-to-spend card and subscription suggestion, the Wrapped story; desktop (light) Home with the safe-to-spend line. Not checked: the e2e suite, real push on a phone (badge, Paid, Snooze), real Groq for spoken reminders, the share image, an `age` backup on the server, gitleaks on GitHub. Older runs: `docs/reference/test-runs.md`.
 - **Open blockers:** none
-- **Enabled modules:** expenses ("Expense Tracker": summary, income, EMIs and loans, expenses, investments); todos ("Tasks": overview, today, upcoming, all, completed, lists); journal ("Journal": one page per day with the day's facts, mood, day picker; optional PIN lock); voice capture (app-wide, hold + to speak, eleven languages; needs `GROQ_API_KEY`); plans ("Plans": saved plans with history, new-plan flow, card review, plan pages; needs `GROQ_API_KEY`); AI usage card in Settings; Settings in sections (account with optional photo, sign-in and devices, appearance, voice and AI, journal lock, tasks, reports and export, delete account); task reminders (Web Push; Settings › Notifications, a Reminder row on tasks; needs the three `VAPID_*` keys); Google sign-in (needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) and forgot password (needs `RESEND_API_KEY` in production); salary cycle view in the Expense Tracker (optional, Settings › Money or the period picker)
+- **Enabled modules:** expenses ("Expense Tracker": summary, income, EMIs and loans, expenses, investments); todos ("Tasks": overview, today, upcoming, all, completed, lists); journal ("Journal": one page per day with the day's facts, mood, day picker; optional PIN lock); voice capture (app-wide, hold + to speak, eleven languages; needs `GROQ_API_KEY`); plans ("Plans": saved plans with history, new-plan flow, card review, plan pages; needs `GROQ_API_KEY`); AI usage card in Settings; Settings in sections (account with optional photo, sign-in and devices, appearance, voice and AI, journal lock, tasks, reports and export, delete account); task reminders (Web Push; Settings › Notifications, a Reminder row on tasks; needs the three `VAPID_*` keys); Google sign-in (needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) and forgot password (needs `RESEND_API_KEY` in production); salary cycle view in the Expense Tracker (optional, Settings › Money or the period picker); on `feat/money-first` (Phase 18): a monthly budget with safe to spend until salary (Summary card, Home money row), repeating money entries made unconfirmed on their day with a subscription finder and Subscriptions card, rules that learn category and Need/Want (Settings › Money), bill and EMI reminders and grouped day nudges, Ledge Wrapped (`/wrapped`), encrypted backups (needs `BACKUP_AGE_RECIPIENT` on the server)
 
 **Reference files** (moved out of this file to keep it short; read the one that matches your task):
 
@@ -96,7 +96,7 @@ Next.js and Better Auth APIs change between versions. **Verify against current d
 package.json  pnpm-workspace.yaml  .npmrc  next.config.ts  eslint.config.mjs  .prettierrc.json
 vitest.config.mts  playwright.config.ts  drizzle.config.ts  components.json
 docker-compose.yml  docker-compose.dev.yml   # prod-like db / dev-only DB port override
-Dockerfile  .dockerignore  .gitattributes    # multi-stage image: base, deps, builder, migrator, runner
+Dockerfile  .dockerignore  .gitattributes    # multi-stage image: base, deps, builder, migrator, runner, backup (postgres + age)
 .env.production.example                      # the server's settings template (compose reads .env)
 .github/                                     # workflows/ci.yml (typecheck, lint, format:check, test against Postgres 18), dependabot.yml, PR and issue templates
 scripts/                                     # seed.ts, backup.sh (nightly dump), restore.sh, deploy.sh (one-command server update)
@@ -112,6 +112,7 @@ src/
       inbox                 # redirects to /tasks (Inbox became the General list)
       expenses/             # layout (tabs + period picker), page (summary), income, emis, spending, investments (§7); loading.tsx skeleton in each
       journal/              # one page per day (?d=), loading.tsx skeleton; see docs/specs/journal.md
+      wrapped/                # Ledge Wrapped, the year in review story (?y=); loading.tsx skeleton (Phase 18)
       settings/               # layout (settings column), page (phone home / desktop Account), account, security, appearance, money (salary cycle), voice, journal-lock, tasks, notifications, export, delete, about; loading.tsx skeletons (screens 9a to 9p)
       plan/                   # redirects to /plans/new (the old one-page planner)
       plans/                  # Plans module (docs/specs/plans-module.md, redesign: docs/specs/plans-redesign.md): home, new/ (?goal= prefills), [id] (plan page), [id]/setup (draft steps and review), [id]/more (Add more tasks); loading.tsx skeletons
@@ -119,6 +120,7 @@ src/
     api/voice/transcribe, api/voice/understand  # voice capture: audio to words, words to a plan (docs/specs/voice.md)
     api/avatar              # your own profile photo (bytes from user_avatars)
     api/reminders/[taskId]/done, snooze, api/reminders/subscription   # the service worker's calls (session, origin and ownership checked; outside the proxy so they answer 401, not a redirect)
+    api/reminders/bill/[entryId]/paid, snooze   # bill and EMI reminder actions (same checks; Phase 18)
     api/health, api/export  # health check; export/expense-breakdown and export/cash-flow (PDF reports); export/everything (JSON) and export/tasks (CSV)
   modules/
     auth/                   # sign-in/up, forgot and reset forms, Google button, oauth-errors.ts, reset-email.ts (pure, tested), Zod schemas (client side of auth)
@@ -131,6 +133,7 @@ src/
     voice/                  # voice capture: schema.ts (Zod), json-schema.ts (Groq strict schema), prompt.ts, resolve.ts, fake.ts, languages.ts (pure, tested), actions.ts (save and Undo), components/ (voice sheet, review cards, recorder, hold-to-talk, mic button)
     reminders/              # task reminders (docs/specs/reminders.md): schema.ts (Zod, push-host allowlist), reminder-time.ts (moments, quiet hours, round keys; pure, tested), push-support.ts (browser checks; pure, tested), notification-actions.ts (subscribe, devices, test, settings), components/ (this-device switch, device list)
     journal/                # components/ (day control, journal day: facts, mood, autosaving page; journal-lock: lock screens and auto-lock; pin-pad; journal-lock-settings), actions.ts, lock-actions.ts (turn on or off, unlock by PIN or password, reset, change, lock again), schema.ts (Zod), limits.ts, day-facts.ts and calendar.ts (pure, tested); see docs/specs/journal.md
+    wrapped/                # Ledge Wrapped (Phase 18): cards.ts, streak.ts, home-window.ts, share-image.ts (pure, tested), actions.ts (dismiss), components/ (story, card views, share card, Home card)
   server/
     db/ (client, schema/, migrations)   # schema/auth.ts is generated by the Better Auth CLI
     auth.ts                 # Better Auth config (email and password, Google, reset email, linking)
@@ -145,6 +148,7 @@ src/
     ai-prices.ts            # Groq prices (checked 2026-11-23) over src/lib/ai-cost.ts; usage rows in data/ai-usage.ts
     push.ts                 # Web Push sender over `web-push` (VAPID, TTL 1 h, prunes dead subscriptions)
     reminders.ts, reminder-route.ts   # the 30-second reminder tick (claims so nothing sends twice, late and quiet rules, snooze), started from src/instrumentation.ts; shared checks for the reminder routes
+    day-reminders.ts        # the tick's grouped morning and evening nudges for date-only tasks and the bill and EMI reminders (Phase 18; data in data/day-nudges.ts, data/bill-reminders.ts)
     data/plan-page.ts       # a plan's own list as its page (active plans only), streak rounds, cut count
     action-guard.ts         # guarded(): requireUser + Zod + typed result + revalidate, shared by todo and expense actions
     data/                   # data functions (lists, views, settings, finance, journal, trash, sign-in-methods, avatars, devices, reminders; tasks/ and plans/ are folders split by concern, re-exported from their index.ts): every one takes userId
@@ -293,7 +297,7 @@ Full spec: **`docs/specs/expenses.md`**. In short:
 ## 8. UI and UX guidelines
 
 - **Feel:** calm, fast, minimal; closer to Linear, Notion, or Things than to a busy dashboard. Content first, chrome second.
-- **Layout:** (docs/design/new-design.md §3, draft, O 2026-11-15) light sidebar from tablet width up, a floating pill tab bar on phones (Home, then up to three pinned modules: Tasks, Expenses, Journal; no Search or More tab; Search, Trash and Settings are tiles on Home, the header Search button shows on phones, Theme and Sign out are in Settings; the lists sit in a Lists menu on the phone Tasks header), right-side detail drawer. Sidebar: Home, a "Modules" label, Tasks and Expense Tracker as equal sections (Tasks first), each header one button that opens and closes it, then Journal (a single link) (Tasks also lists your lists), then Search (Ctrl K), Trash, Settings and the account. One round + button: beside the tab bar on phones, bottom right with a mouse. Log a transaction on Expense Tracker pages, Add a task elsewhere; on Journal, Search and Trash it shows on phones only. Settings has no tab bar and no + on phones (O, 2026-11-23): a settings home with "‹ Home", and each section its own screen with "‹ Settings"; with a mouse a settings column beside the content. Home is the landing page (`/`): greeting, task sentence, Add a task and Log a transaction (opens the sheet in place; `t` on Home), one live hint per module. Plans lives inside Tasks (O, 2026-11-26, screens 10q to 10t): the first line of the sidebar's Tasks section, the Plans section of the phone Tasks Overview and a Plans button in its header, plan lists first under Lists, and Plan as a third type in the + sheet; the + button hides inside the new-plan flow and review.
+- **Layout:** (docs/design/new-design.md §3, draft, O 2026-11-15) light sidebar from tablet width up, a fixed bottom bar on phones (O, 2026-12-01, Twitter-style: Home, up to three pinned modules (Tasks, Money, Journal), then Search, each an icon over a label; Trash and Settings are tiles on Home, the header Search button shows on phones, Theme and Sign out are in Settings; the lists sit in a Lists menu on the phone Tasks header), right-side detail drawer. Sidebar: Home, a "Modules" label, Tasks and Expense Tracker as equal sections (Tasks first), each header one button that opens and closes it, then Journal (a single link) (Tasks also lists your lists), then Search (Ctrl K), Trash, Settings and the account. One round + button: floating just above the bottom bar on the right on phones, bottom right with a mouse. Log a transaction on Expense Tracker pages, Add a task elsewhere; on Journal, Search and Trash it shows on phones only. Settings has no tab bar and no + on phones (O, 2026-11-23): a settings home with "‹ Home", and each section its own screen with "‹ Settings"; with a mouse a settings column beside the content. Home is the landing page (`/`): greeting, task sentence, Add a task and Log a transaction (opens the sheet in place; `t` on Home), one live hint per module. Plans lives inside Tasks (O, 2026-11-26, screens 10q to 10t): the first line of the sidebar's Tasks section, the Plans section of the phone Tasks Overview and a Plans button in its header, plan lists first under Lists, and Plan as a third type in the + sheet; the + button hides inside the new-plan flow and review.
 - **Design tokens** as CSS variables (colors, radius, spacing). 4/8px spacing scale. No colour emojis anywhere: minimal line icons only (docs/design/dashboard-design.md §8). Three typefaces with clear jobs (Phase 8): Geist for body text, Bricolage Grotesque for page titles and big figures, IBM Plex Mono for money, dates and column heads. Light and dark themes, following the system by default with a manual override.
 - **Responsive:** mobile-first. Tap targets at least 44px. Usable one-handed on a phone, since O will use it on his phone daily.
 - **Accessibility:** WCAG AA contrast, visible focus rings, full keyboard operation, ARIA for drag and drop (dnd-kit keyboard sensor), respect `prefers-reduced-motion`. Never convey state by color alone.
@@ -367,7 +371,7 @@ VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=                  # mailto: or https: contact for the push services
 ```
 
-The server uses `.env.production.example` (adds `TUNNEL_TOKEN`, `BACKUP_UID`, `BACKUP_GID`, optional `BACKUP_AT`, `APP_PORT`); compose builds `DATABASE_URL` itself.
+The server uses `.env.production.example` (adds `TUNNEL_TOKEN`, `BACKUP_UID`, `BACKUP_GID`, optional `BACKUP_AT`, `APP_PORT`, optional `BACKUP_AGE_RECIPIENT` to encrypt backups with `age`); compose builds `DATABASE_URL` itself.
 
 Also listed in `.env.example` for the Postgres container: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (must match `DATABASE_URL`). Local `DATABASE_URL` uses port 5433. Tests use `TEST_DATABASE_URL` if set, else `ledge_test` on the same server.
 
@@ -437,6 +441,7 @@ This is the canonical plan. It expands the original suggested build order into p
 | 15  | Plans module                    | `[~]` redesigned; e2e pending |
 | 16  | Task reminders                  | `[~]` built; phone untried    |
 | 17  | Salary cycle                    | `[~]` built; merged           |
+| 18  | Money first (sprint 1)          | `[~]` built; PR open          |
 
 **Phases 0 to 8** (scaffold, auth, data model, CRUD, views, safety, polish, expense tracker, frontend redesign) are done; their deliverables and exit criteria are in `docs/reference/completed-phases.md`. Read it when you need what a finished phase promised or how it was checked.
 
@@ -457,6 +462,7 @@ This is the canonical plan. It expands the original suggested build order into p
 - **Phase 16 (Task reminders):** (O) Tried on his phone over the tunnel: a real notification on Android (Done, Snooze) and on an installed iPhone; the server's `.env` needs the three VAPID keys
 - **Phase 16 (Task reminders):** e2e spec
 - **Phase 17 (Salary cycle):** Light mode, a real phone and an e2e spec
+- **Phase 18 (Money first, `docs/specs/money-first-roadmap.md`):** O merges the PR; real push on his phone (the white badge, one logo, Paid and Snooze, the morning and evening nudges); an `age` key on the server (`BACKUP_AGE_RECIPIENT`, guide §9.2a); e2e run; then the next items in the roadmap's order (cloud server, payments, SMS forwarding and import, Share into Ledge, net worth, daily plan and habits, journal additions, Play Store)
 
 ### After the phases: O's roadmap (plan only, 2026-11-13)
 

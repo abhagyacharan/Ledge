@@ -336,3 +336,11 @@ Plain meanings of words that appear in this project. Terms are in alphabetical o
 **Quiet hours.** A time window (for example 11 pm to 7 am) when reminders wait instead of ringing; they arrive when the window ends.
 
 **Snooze.** Asking a reminder to come back later. In Ledge it comes back after 10 minutes.
+
+**age (encryption tool).** A small, well-known program that locks a file with a public key so only the matching private key can open it. Ledge's backups use it when `BACKUP_AGE_RECIPIENT` is set (Phase 18).
+
+**Expected entry (unconfirmed).** A money entry Ledge adds by itself on the day a repeat is due. It is greyed out and left out of totals until you confirm it, because it may not have happened yet.
+
+**Safe to spend.** Your budget for the month or salary cycle, minus what you have spent and the bills still to come before it ends, shown as what is left and how much that is per day.
+
+**gitleaks.** A tool that scans the code and its history for passwords, API keys and tokens, so none is published by mistake.

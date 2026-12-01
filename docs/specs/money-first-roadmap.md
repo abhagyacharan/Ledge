@@ -12,25 +12,25 @@ Sizes: **S** about half a day, **M** about a day, **L** two days or more (with t
 
 ## Build order
 
-| #   | Feature                                     | Size | Blocked on O?                         |
-| --- | ------------------------------------------- | ---- | ------------------------------------- |
-| 1   | Ledge Wrapped (year in review)              | M    | No                                    |
-| 2   | Safe to spend until salary (budgets)        | M    | Two answers (below)                   |
-| 3   | Recurring entries, subscription finder      | M    | No                                    |
-| 4   | Bill and EMI reminders                      | S    | No                                    |
-| 5   | Rules that learn from edits                 | S    | No                                    |
-| 6   | SMS forwarding and the To review pile       | L    | No (synthetic ICICI samples)          |
-| 7   | Share into Ledge (Android share sheet)      | S    | No (builds on 6)                      |
-| 8   | Statement import (CSV and Excel)            | M    | No (synthetic ICICI statement)        |
-| 9   | Net worth                                   | M    | One answer (below)                    |
-| 10  | Daily plan (morning plan, evening close)    | M    | No                                    |
-| 11  | Habits view for routines                    | S    | No                                    |
-| 12  | Journal: On This Day                        | S    | No                                    |
-| 14  | Journal: weekly review page                 | M    | No                                    |
-| 15  | Play Store listing (TWA)                    | M    | **O's Play account and the hostname** |
-| 16  | Encryption (backups, journal end to end)    | S+M  | Which layers                          |
-| 17  | Payments and plans                          | L    | Hosting, provider, price, limits      |
-| —   | Telegram capture bot                        | M    | O decides whether to add it           |
+| #   | Feature                                  | Size | Blocked on O?                         |
+| --- | ---------------------------------------- | ---- | ------------------------------------- |
+| 1   | Ledge Wrapped (year in review)           | M    | No                                    |
+| 2   | Safe to spend until salary (budgets)     | M    | Two answers (below)                   |
+| 3   | Recurring entries, subscription finder   | M    | No                                    |
+| 4   | Bill and EMI reminders                   | S    | No                                    |
+| 5   | Rules that learn from edits              | S    | No                                    |
+| 6   | SMS forwarding and the To review pile    | L    | No (synthetic ICICI samples)          |
+| 7   | Share into Ledge (Android share sheet)   | S    | No (builds on 6)                      |
+| 8   | Statement import (CSV and Excel)         | M    | No (synthetic ICICI statement)        |
+| 9   | Net worth                                | M    | One answer (below)                    |
+| 10  | Daily plan (morning plan, evening close) | M    | No                                    |
+| 11  | Habits view for routines                 | S    | No                                    |
+| 12  | Journal: On This Day                     | S    | No                                    |
+| 14  | Journal: weekly review page              | M    | No                                    |
+| 15  | Play Store listing (TWA)                 | M    | **O's Play account and the hostname** |
+| 16  | Encryption (backups, journal end to end) | S+M  | Which layers                          |
+| 17  | Payments and plans                       | L    | Hosting, provider, price, limits      |
+| —   | Telegram capture bot                     | M    | O decides whether to add it           |
 
 **Moved up (O, 2026-12-01):** moving Ledge from the laptop to a cloud server open to other people, then payments (17), come straight after the first money features (1 to 5), before SMS forwarding.
 

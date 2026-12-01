@@ -38,6 +38,7 @@ The work is done in thirteen steps, called phases, always in the same order. A p
 | 14    | Goal planner, more languages  | Built (2026-11-22), other languages not spoken yet     | [phase-14-planner-and-languages.md](phase-14-planner-and-languages.md) |
 | 15    | Plans                         | Built (2026-11-23), redesigned 2026-11-26              | [phase-15-plans.md](phase-15-plans.md)                                 |
 | 16    | Task reminders                | Built (2026-11-24), not tried on a phone yet           | [phase-16-reminders.md](phase-16-reminders.md)                         |
+| 18    | Money first (sprint 1)        | Built (2026-12-02), pull request waiting for O         | [phase-18-money-first.md](phase-18-money-first.md)                     |
 
 ## Other pages
 
