@@ -465,6 +465,7 @@ function QuickAddForm({
                   dueDate={due.dueDate}
                   dueTime={due.dueTime}
                   morningTime={reminders.morningTime}
+                  dayNudges={reminders.dayNudges}
                   today={dateCtx.today}
                   timeZone={timeZone}
                   locale={dateCtx.locale}

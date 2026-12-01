@@ -20,6 +20,8 @@ type TodosData = {
     available: boolean;
     morningTime: string;
     defaultChoice: ReminderChoice | null;
+    /** Date-only tasks due today get the grouped morning and evening nudges (Settings). */
+    dayNudges: boolean;
   };
 };
 

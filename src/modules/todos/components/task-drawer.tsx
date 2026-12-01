@@ -568,6 +568,7 @@ function DrawerBody({
                 dueDate={view.dueDate}
                 dueTime={view.dueTime}
                 morningTime={reminders.morningTime}
+                dayNudges={reminders.dayNudges}
                 today={ctx.today}
                 timeZone={timeZone}
                 locale={ctx.locale}

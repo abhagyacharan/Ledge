@@ -32,6 +32,7 @@ export function ReminderField({
   dueDate,
   dueTime,
   morningTime,
+  dayNudges = false,
   today,
   timeZone,
   locale,
@@ -48,6 +49,8 @@ export function ReminderField({
   /** The task's due time, offered as the time of a custom reminder on another day. */
   dueTime: string | null;
   morningTime: string;
+  /** Date-only tasks with no reminder of their own get the morning and evening nudges. */
+  dayNudges?: boolean;
   today: string;
   /** The person's time zone, used to refuse a custom moment that has already passed. */
   timeZone: string;
@@ -64,8 +67,14 @@ export function ReminderField({
   const effective = value ?? defaultChoice;
   const fromDefault = value === null && defaultChoice !== null;
   const labelOptions = { hasTime, morningTime, today, locale };
-  const text =
-    effective && effective.kind !== "none" ? choiceLabel(effective, labelOptions) : "None";
+  // A date-only task with nothing of its own is still nudged on its day (Settings › Notifications),
+  // so the button says that rather than "No reminder" (money-first sprint).
+  const nudged = value === null && !hasTime && dayNudges;
+  const text = nudged
+    ? "Morning and evening"
+    : effective && effective.kind !== "none"
+      ? choiceLabel(effective, labelOptions)
+      : "None";
 
   const [editingCustom, setEditingCustom] = useState(false);
   const [customDate, setCustomDate] = useState("");
@@ -111,7 +120,7 @@ export function ReminderField({
   /** None takes the reminder away; with a default in play it must say "no" out loud. */
   function pickNone() {
     setEditingCustom(false);
-    onChange(defaultChoice ? { kind: "none" } : null);
+    onChange(defaultChoice || nudged ? { kind: "none" } : null);
     setOpen(false);
   }
 
@@ -156,7 +165,7 @@ export function ReminderField({
     {
       key: "none",
       label: "None",
-      on: !editingCustom && selected.kind === "none",
+      on: !editingCustom && selected.kind === "none" && !nudged,
       choose: pickNone,
     },
     {
@@ -186,13 +195,13 @@ export function ReminderField({
           <button
             type="button"
             className={triggerClassName}
-            aria-label={`Reminder: ${text}${fromDefault ? ", from your default" : ""}. Change.`}
+            aria-label={`Reminder: ${text}${fromDefault || nudged ? ", from your default" : ""}. Change.`}
           >
             <Bell aria-hidden className="size-4 shrink-0" />
             <span className={cn("truncate", text === "None" && "text-dash-ink-soft")}>
               {text === "None" ? "No reminder" : text}
             </span>
-            {fromDefault ? (
+            {fromDefault || nudged ? (
               <span className="text-[11px] font-normal text-dash-ink-soft">default</span>
             ) : null}
           </button>
@@ -209,7 +218,7 @@ export function ReminderField({
               )}
             >
               <span className="truncate">{text}</span>
-              {fromDefault ? (
+              {fromDefault || nudged ? (
                 <span className="text-[11px] leading-tight font-normal text-dash-ink-soft">
                   From your default
                 </span>

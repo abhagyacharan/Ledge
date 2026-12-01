@@ -59,6 +59,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         reminders: {
           available: pushConfigured(),
           morningTime: settings.reminderMorningTime.slice(0, 5),
+          dayNudges: settings.dayNudgesOn,
           defaultChoice: defaultReminder.kind === "none" ? null : defaultReminder,
         },
       }}
