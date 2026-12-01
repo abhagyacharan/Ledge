@@ -16,6 +16,8 @@ export const FAB_CLASS =
  * real button there (docs/specs/plans-redesign.md §4).
  */
 export function noFabOnRoute(pathname: string): boolean {
+  // Wrapped is a full-screen story; the + would sit over it.
+  if (/^\/wrapped(\/|$)/.test(pathname)) return true;
   return /^\/plans\/(new|[0-9a-f-]{36}\/(setup|more))(\/|$)/i.test(pathname);
 }
 

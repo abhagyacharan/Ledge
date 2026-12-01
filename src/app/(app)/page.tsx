@@ -27,6 +27,7 @@ import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { formatWhole, safeLineText, untilText } from "@/modules/expenses/safe-to-spend";
 import { getSafeToSpend } from "@/server/data/safe-to-spend";
 import { ensureRecurringMade } from "@/server/data/recurring-today";
+import { WrappedHomeCard } from "@/modules/wrapped/components/wrapped-home-card";
 import { getJournalEntry } from "@/server/data/journal";
 import { listPlans } from "@/server/data/plans";
 import { journalLock } from "@/server/journal-lock";
@@ -204,6 +205,11 @@ export default async function HomePage() {
 
         <div className="mt-5 md:mt-6">
           <HomeActions />
+        </div>
+
+        {/* 20 Dec to 15 Jan only, until dismissed (money-first sprint, Ledge Wrapped). */}
+        <div className="mt-4 empty:hidden">
+          <WrappedHomeCard today={today} dismissedYear={settings.wrappedDismissedYear} />
         </div>
 
         {/* Phone: one card of module rows. */}
