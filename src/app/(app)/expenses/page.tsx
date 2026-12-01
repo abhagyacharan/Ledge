@@ -11,6 +11,8 @@ import { CashFlowCard } from "@/modules/expenses/components/cash-flow-card";
 import { CashFlowChart } from "@/modules/expenses/components/cash-flow-chart";
 import { DownloadReport } from "@/modules/expenses/components/download-report";
 import { SummaryEmpty } from "@/modules/expenses/components/summary-empty";
+import { SafeToSpendCard } from "@/modules/expenses/components/safe-to-spend-card";
+import { getSafeToSpend } from "@/server/data/safe-to-spend";
 import { parsePeriod } from "@/modules/expenses/periods";
 import {
   annualTrend,
@@ -37,13 +39,18 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
   const cycleView = money.view === "cycle";
   const fmt = { currency: money.currency, locale: money.locale };
 
-  const [monthly, previousYear, expenseRows, emiRows] = await Promise.all([
-    money.monthTotalsFor(period.year),
-    // Only January needs last year, to compare with December.
-    period.month === 1 ? money.monthTotalsFor(period.year - 1) : Promise.resolve([]),
-    categoryTotals(userId, "expense", range),
-    emiStatusTotals(userId, range),
-  ]);
+  // Safe to spend is about now, so it shows only on the current month or cycle.
+  const isCurrent =
+    period.year === money.defaultPeriod.year && period.month === money.defaultPeriod.month;
+  const [monthly, previousYear, expenseRows, emiRows, safe] =
+    await Promise.all([
+      money.monthTotalsFor(period.year),
+      // Only January needs last year, to compare with December.
+      period.month === 1 ? money.monthTotalsFor(period.year - 1) : Promise.resolve([]),
+      categoryTotals(userId, "expense", range),
+      emiStatusTotals(userId, range),
+      isCurrent ? getSafeToSpend(userId, money.today) : Promise.resolve(null),
+    ]);
 
   const totals = periodTotals(monthly, period.month);
   const previous =
@@ -90,6 +97,8 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
           fmt={fmt}
         />
       </div>
+
+      {isCurrent ? <SafeToSpendCard data={safe} /> : null}
 
       <div className="grid gap-3 md:gap-4 xl:grid-cols-12 xl:items-start">
         <section

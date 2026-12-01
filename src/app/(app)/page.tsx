@@ -24,6 +24,8 @@ import {
   type TaskCounts,
 } from "@/modules/home/hints";
 import { loadMoneyPeriods } from "@/modules/expenses/money-period";
+import { formatWhole, safeLineText, untilText } from "@/modules/expenses/safe-to-spend";
+import { getSafeToSpend } from "@/server/data/safe-to-spend";
 import { getJournalEntry } from "@/server/data/journal";
 import { listPlans } from "@/server/data/plans";
 import { journalLock } from "@/server/journal-lock";
@@ -47,13 +49,14 @@ export default async function HomePage() {
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
 
-  const [due, done, periods, journal, lock, activePlans] = await Promise.all([
+  const [due, done, periods, journal, lock, activePlans, safe] = await Promise.all([
     getDueByTasks(userId, today),
     getCompletedTasksOn(userId, today, timeZone),
     loadMoneyPeriods(userId),
     getJournalEntry(userId, today),
     journalLock(userId),
     listPlans(userId, { status: "active" }),
+    getSafeToSpend(userId, today),
   ]);
 
   const overdueTasks = due.filter((t) => t.dueDate !== null && t.dueDate < today);
@@ -111,11 +114,37 @@ export default async function HomePage() {
         overdueNote ??
         (counts.doneToday > 0 ? `${counts.doneToday} done today` : "nothing overdue"),
     },
-    expenses: {
-      line: spent > 0 ? `${spentText} spent ${spentWhen}` : `Nothing spent ${spentWhen}`,
-      figure: <span className="font-mono tabular-nums">{spentText}</span>,
-      sub: `spent ${spentWhen}`,
-    },
+    // With a budget the Expense Tracker row says what is safe to spend until salary instead of
+    // what was spent: one line, no new card (money-first sprint, details on the Summary).
+    expenses: safe
+      ? {
+          line: (
+            <span className={safe.state === "over" ? "font-semibold text-dash-bad" : undefined}>
+              {safeLineText(safe, {
+                currency: safe.currency,
+                locale: safe.locale,
+                view: safe.view,
+                periodEnd: safe.range.to,
+              })}
+            </span>
+          ),
+          figure: (
+            <span className="font-mono tabular-nums">
+              {safe.state === "over"
+                ? `−${formatWhole(safe.overByMinor, safe.currency, safe.locale)}`
+                : formatWhole(safe.leftMinor, safe.currency, safe.locale)}
+            </span>
+          ),
+          sub:
+            safe.state === "over"
+              ? "over budget"
+              : `left · ${formatWhole(safe.perDayMinor, safe.currency, safe.locale)} a day ${untilText(safe.view, safe.range.to, safe.locale)}`,
+        }
+      : {
+          line: spent > 0 ? `${spentText} spent ${spentWhen}` : `Nothing spent ${spentWhen}`,
+          figure: <span className="font-mono tabular-nums">{spentText}</span>,
+          sub: `spent ${spentWhen}`,
+        },
     journal: {
       line: writtenAt ? (
         <span className="inline-flex items-center gap-1">
