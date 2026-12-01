@@ -26,6 +26,21 @@ export type PushPayload =
        */
       round: string | null;
     }
+  /** The grouped nudge for date-only tasks due today (docs/specs/reminders.md §14). */
+  | { type: "nudge"; title: string; body: string; url: string; tag: string }
+  /**
+   * A bill due today (§15), with Paid and Snooze. `round` is the entry date, sent back by the
+   * buttons so a press for a bill that has moved is refused.
+   */
+  | {
+      type: "bill";
+      entryId: string;
+      title: string;
+      body: string;
+      url: string;
+      tag: string;
+      round: string;
+    }
   | { type: "test"; title: string; body: string; url: string };
 
 export type PushResult = "ok" | "gone" | "failed";

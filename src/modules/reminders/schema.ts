@@ -40,6 +40,12 @@ export const reminderSettingsSchema = z
   .object({
     reminderDefault: reminderDefaultSchema,
     reminderMorningTime: time,
+    /** The evening nudge for date-only tasks still open today (§14). */
+    reminderEveningTime: time,
+    /** Grouped morning and evening nudges for date-only tasks due today (§14). */
+    dayNudgesOn: z.boolean(),
+    /** Morning reminders for EMIs and unconfirmed repeating entries due today (§15). */
+    billRemindersOn: z.boolean(),
     quietStart: time.nullable(),
     quietEnd: time.nullable(),
   })

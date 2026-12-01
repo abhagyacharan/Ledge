@@ -15,7 +15,9 @@ import {
 } from "drizzle-orm";
 import { todayIn } from "@/lib/dates";
 import {
+  DEFAULT_FIRST_SEEN_LIMIT_MS,
   effectiveChoice,
+  LATE_LIMIT_MS,
   reminderBody,
   reminderMoment,
   roundKey,
@@ -36,6 +38,7 @@ import {
   userSettings,
 } from "@/server/db/schema";
 import { getUserSettings } from "@/server/data/settings";
+import { runDayReminders } from "@/server/day-reminders";
 import {
   completeRecurringTask,
   getTask,
@@ -60,12 +63,19 @@ export type TickCounts = {
   sent: number;
   /** Of those, sent late (the app was away when the moment came). */
   late: number;
-  /** Claimed without a notification: more than six hours late. */
+  /**
+   * Claimed without a notification: more than six hours late, or a default reminder more than
+   * 15 minutes late the first time it is seen.
+   */
   skipped: number;
   /** Snoozes sent (also counted in `sent`). */
   snoozed: number;
-  /** Reminders that failed to claim or send. */
+  /** Reminders that failed to claim or send (day nudges and bills included). */
   errors: number;
+  /** Grouped day nudges sent (not counted in `sent`; §14). */
+  nudges: number;
+  /** Bill reminders sent, snoozes included (not counted in `sent`; §15). */
+  bills: number;
 };
 
 function utcDate(ms: number): string {
@@ -93,13 +103,11 @@ async function loadCandidates(now: Date) {
       title: tasks.title,
       dueDate: tasks.dueDate,
       dueTime: tasks.dueTime,
-      taskCreatedAt: tasks.createdAt,
       taskUpdatedAt: tasks.updatedAt,
       listName: lists.name,
       timezone: userSettings.timezone,
       locale: userSettings.locale,
       reminderDefault: userSettings.reminderDefault,
-      reminderDefaultSince: userSettings.reminderDefaultSince,
       morningTime: userSettings.reminderMorningTime,
       quietStart: userSettings.quietStart,
       quietEnd: userSettings.quietEnd,
@@ -131,13 +139,12 @@ async function loadCandidates(now: Date) {
           and(isNotNull(taskReminders.snoozedUntil), lte(taskReminders.snoozedUntil, now)),
           and(inArray(taskReminders.kind, ["at_due", "before"]), due),
           and(eq(taskReminders.kind, "custom"), between(taskReminders.customDate, lo, hi)),
+          // The default (§5): every open task with a date and time and no row of its own.
           and(
             isNull(taskReminders.id),
             isNotNull(tasks.dueTime),
             due,
             ne(userSettings.reminderDefault, "none"),
-            isNotNull(userSettings.reminderDefaultSince),
-            gt(tasks.createdAt, userSettings.reminderDefaultSince),
           ),
         ),
       ),
@@ -273,8 +280,6 @@ function choiceFor(c: Candidate): ReminderChoice {
   return effectiveChoice({
     own: c.reminder ? rowToChoice(c.reminder) : null,
     reminderDefault: c.reminderDefault,
-    reminderDefaultSince: c.reminderDefaultSince,
-    taskCreatedAt: c.taskCreatedAt,
     dueTime: c.dueTime,
   });
 }
@@ -333,7 +338,10 @@ async function handle(c: Candidate, now: Date, counts: TickCounts): Promise<void
   );
   const changedAt =
     changedTimes.length > 0 ? new Date(Math.max(...changedTimes.map((d) => d.getTime()))) : null;
-  const decision = sendDecision(now, moment.at, changedAt);
+  // A default reminder seen for the first time (no row yet) is sent only up to 15 minutes late,
+  // so switching the default on, or an old task qualifying, sends no backlog (§5).
+  const limit = reminder ? LATE_LIMIT_MS : DEFAULT_FIRST_SEEN_LIMIT_MS;
+  const decision = sendDecision(now, moment.at, changedAt, limit);
   if (decision.action === "wait") return;
 
   const won = reminder
@@ -362,7 +370,16 @@ function logSafely(context: string, error: unknown) {
  * round is claimed in the database before it is sent.
  */
 export async function runReminderTick(now: Date): Promise<TickCounts> {
-  const counts: TickCounts = { considered: 0, sent: 0, late: 0, skipped: 0, snoozed: 0, errors: 0 };
+  const counts: TickCounts = {
+    considered: 0,
+    sent: 0,
+    late: 0,
+    skipped: 0,
+    snoozed: 0,
+    errors: 0,
+    nudges: 0,
+    bills: 0,
+  };
   if (!pushConfigured()) return counts;
   try {
     await dropFinishedSnoozes(now);
@@ -381,6 +398,15 @@ export async function runReminderTick(now: Date): Promise<TickCounts> {
       }
     }),
   );
+  try {
+    const day = await runDayReminders(now);
+    counts.nudges = day.nudges;
+    counts.bills = day.bills;
+    counts.errors += day.errors;
+  } catch (error) {
+    counts.errors += 1;
+    logSafely("Day reminders failed", error);
+  }
   return counts;
 }
 
@@ -500,8 +526,6 @@ export async function snoozeReminder(
   const choice = effectiveChoice({
     own: null,
     reminderDefault: settings.reminderDefault,
-    reminderDefaultSince: settings.reminderDefaultSince,
-    taskCreatedAt: task.createdAt,
     dueTime: task.dueTime,
   });
   const key = roundKey(task.id, task.dueDate, task.dueTime, choice);

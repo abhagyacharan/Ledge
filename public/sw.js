@@ -85,9 +85,13 @@ self.addEventListener("fetch", (event) => {
   // Everything else (api, actions, data, other files) is left to the browser untouched.
 });
 
-/* ---- Reminders (docs/specs/reminders.md §7). Nothing about a task is stored here. ---- */
+/* ---- Reminders (docs/specs/reminders.md §7, §14, §15). Nothing about a task or an entry is
+ * stored here. ---- */
 
-const ICON = "/icons/ledge-192.png";
+/* No `icon`: Android already shows the app's own icon, so a large image showed the logo twice.
+ * The badge is the small status-bar icon; Android uses only its alpha, so it is a white "L." on a
+ * transparent background (scripts/make-icons.py). */
+const BADGE = "/icons/ledge-badge-96.png";
 
 function parsePayload(event) {
   try {
@@ -102,15 +106,20 @@ self.addEventListener("push", (event) => {
   const payload = parsePayload(event);
   if (!payload || typeof payload.title !== "string") return;
   const isReminder = payload.type === "reminder" && typeof payload.taskId === "string";
-  const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/";
+  const isBill = payload.type === "bill" && typeof payload.entryId === "string";
+  // "//evil.example" starts with "/" too, so a second slash is refused.
+  const url =
+    typeof payload.url === "string" && payload.url.startsWith("/") && !payload.url.startsWith("//")
+      ? payload.url
+      : "/";
   const options = {
     body: typeof payload.body === "string" ? payload.body : "",
     tag: typeof payload.tag === "string" ? payload.tag : isReminder ? payload.taskId : "ledge",
-    icon: ICON,
-    badge: ICON,
+    badge: BADGE,
     data: {
       url,
       taskId: isReminder ? payload.taskId : null,
+      entryId: isBill ? payload.entryId : null,
       round: typeof payload.round === "string" ? payload.round : null,
     },
   };
@@ -118,6 +127,13 @@ self.addEventListener("push", (event) => {
     options.renotify = true;
     options.actions = [
       { action: "done", title: "Done" },
+      { action: "snooze", title: "Snooze 10 min" },
+    ];
+  }
+  if (isBill) {
+    options.renotify = true;
+    options.actions = [
+      { action: "paid", title: "Paid" },
       { action: "snooze", title: "Snooze 10 min" },
     ];
   }
@@ -136,8 +152,9 @@ function openApp(url) {
   });
 }
 
-function postReminder(taskId, action, round) {
-  return fetch(`/api/reminders/${encodeURIComponent(taskId)}/${action}`, {
+/* path: "/api/reminders/<taskId>" for a task, "/api/reminders/bill/<entryId>" for a bill. */
+function postAction(path, action, round) {
+  return fetch(`${path}/${action}`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
@@ -145,12 +162,29 @@ function postReminder(taskId, action, round) {
   });
 }
 
-function showMarkedDone(tag) {
+function showBriefly(title, tag) {
   return self.registration
-    .showNotification("Marked done", { tag, icon: ICON, badge: ICON, silent: true })
+    .showNotification(title, { tag, badge: BADGE, silent: true })
     .then(() => new Promise((resolve) => setTimeout(resolve, 3000)))
     .then(() => self.registration.getNotifications({ tag }))
     .then((shown) => shown.forEach((n) => n.close()));
+}
+
+/* Done or Paid: on success a short confirmation, otherwise (409: the round moved on; 401: signed
+ * out) the app opens instead. */
+function confirmAction(path, action, round, confirmation, tag, url) {
+  return postAction(path, action, round).then(
+    (response) => (response.ok ? showBriefly(confirmation, tag) : openApp(url)),
+    () => openApp(url),
+  );
+}
+
+/* Snooze: the server sends the same notification again in 10 minutes; if that fails, open the app. */
+function snoozeAction(path, round, url) {
+  return postAction(path, "snooze", round).then(
+    (response) => (response.ok ? undefined : openApp(url)),
+    () => openApp(url),
+  );
 }
 
 self.addEventListener("notificationclick", (event) => {
@@ -159,24 +193,20 @@ self.addEventListener("notificationclick", (event) => {
   const url = data.url || "/";
   notification.close();
 
-  if (event.action === "done" && data.taskId) {
-    event.waitUntil(
-      // A failure (409: the round already moved on) opens the app instead of saying "Marked done".
-      postReminder(data.taskId, "done", data.round ?? null).then(
-        (response) => (response.ok ? showMarkedDone(notification.tag) : openApp(url)),
-        () => openApp(url),
-      ),
-    );
+  const round = data.round ?? null;
+  const taskPath = data.taskId ? `/api/reminders/${encodeURIComponent(data.taskId)}` : null;
+  const billPath = data.entryId ? `/api/reminders/bill/${encodeURIComponent(data.entryId)}` : null;
+
+  if (event.action === "done" && taskPath) {
+    event.waitUntil(confirmAction(taskPath, "done", round, "Marked done", notification.tag, url));
     return;
   }
-  if (event.action === "snooze" && data.taskId) {
-    // The server sends the reminder again in 10 minutes; if that fails, open the app instead.
-    event.waitUntil(
-      postReminder(data.taskId, "snooze", data.round ?? null).then(
-        (response) => (response.ok ? undefined : openApp(url)),
-        () => openApp(url),
-      ),
-    );
+  if (event.action === "paid" && billPath) {
+    event.waitUntil(confirmAction(billPath, "paid", round, "Marked paid", notification.tag, url));
+    return;
+  }
+  if (event.action === "snooze" && (taskPath || billPath)) {
+    event.waitUntil(snoozeAction(taskPath || billPath, round, url));
     return;
   }
   event.waitUntil(openApp(url));

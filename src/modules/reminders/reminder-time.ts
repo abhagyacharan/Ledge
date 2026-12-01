@@ -26,6 +26,13 @@ export const LATE_LIMIT_MS = 6 * HOUR;
 /** A send this soon after its moment counts as on time (the tick runs every 30 seconds). */
 export const ON_TIME_GRACE_MS = 5 * MINUTE;
 
+/**
+ * A default reminder (the task has no row of its own yet) whose moment is older than this when the
+ * tick first sees it is marked sent without a notification, so turning the default on, or an old
+ * task qualifying for it, never sends a pile of past reminders (§5).
+ */
+export const DEFAULT_FIRST_SEEN_LIMIT_MS = 15 * MINUTE;
+
 /** Snooze sends the same reminder again this long after it was pressed (§7). */
 export const SNOOZE_MS = 10 * MINUTE;
 
@@ -246,21 +253,17 @@ export function snoozeMoment(input: {
 }
 
 /**
- * Which reminder applies to a task: its own choice when it has a row, otherwise the Settings
- * default, but only for a task with a due time created after the default was last changed (§5).
+ * Which reminder applies to a task: its own choice when it has a row (a None row is the task's off
+ * switch), otherwise the Settings default for any task with a due time, old tasks included (§5).
+ * A task with a date but no time never gets the default; the day nudges cover those.
  */
 export function effectiveChoice(input: {
   own: ReminderChoice | null;
   reminderDefault: string;
-  reminderDefaultSince: Date | null;
-  taskCreatedAt: Date;
   dueTime: IsoTime | null;
 }): ReminderChoice {
   if (input.own) return input.own;
-  if (!input.dueTime || !input.reminderDefaultSince) return { kind: "none" };
-  if (input.taskCreatedAt.getTime() <= input.reminderDefaultSince.getTime()) {
-    return { kind: "none" };
-  }
+  if (!input.dueTime) return { kind: "none" };
   return parseReminderDefault(input.reminderDefault);
 }
 
@@ -275,12 +278,19 @@ export type SendDecision =
 /**
  * The six-hour rule (§9). A moment that had already passed when the task or its reminder was
  * last changed (for example "10 minutes before" set on a task due in 5) is sent at once and is
- * not counted as late, since it was just asked for.
+ * not counted as late, since it was just asked for. `limitMs` is how late a send may still be:
+ * six hours for a reminder of the task's own, 15 minutes for a default reminder the tick sees for
+ * the first time (`DEFAULT_FIRST_SEEN_LIMIT_MS`), so switching the rules on sends no backlog.
  */
-export function sendDecision(now: Date, at: Date, changedAt: Date | null): SendDecision {
+export function sendDecision(
+  now: Date,
+  at: Date,
+  changedAt: Date | null,
+  limitMs: number = LATE_LIMIT_MS,
+): SendDecision {
   const lateBy = now.getTime() - at.getTime();
   if (lateBy < 0) return { action: "wait" };
-  if (lateBy > LATE_LIMIT_MS) return { action: "skip" };
+  if (lateBy > limitMs) return { action: "skip" };
   const askedLate = changedAt !== null && changedAt.getTime() > at.getTime();
   return { action: "send", late: !askedLate && lateBy > ON_TIME_GRACE_MS };
 }

@@ -133,9 +133,14 @@ describe("reminder settings", () => {
     const start = await getReminderSettings(a.id);
     // At due time is the default for new accounts since migration 0022.
     expect(start).toMatchObject({ reminderDefault: "at_due", reminderDefaultSince: null });
+    expect(start).toMatchObject({ dayNudgesOn: true, billRemindersOn: true });
+    expect(start?.reminderEveningTime.slice(0, 5)).toBe("20:00");
     const first = await updateReminderSettings(a.id, {
       reminderDefault: "before:15",
       reminderMorningTime: "08:00",
+      reminderEveningTime: "20:00",
+      dayNudgesOn: true,
+      billRemindersOn: true,
       quietStart: "23:00",
       quietEnd: "07:00",
     });
@@ -144,12 +149,21 @@ describe("reminder settings", () => {
     const second = await updateReminderSettings(a.id, {
       reminderDefault: "before:15",
       reminderMorningTime: "10:00",
+      reminderEveningTime: "21:30",
+      dayNudgesOn: false,
+      billRemindersOn: false,
       quietStart: null,
       quietEnd: null,
     });
     expect(second?.reminderDefaultSince?.getTime()).toBe(since);
-    expect(second).toMatchObject({ quietStart: null, quietEnd: null });
+    expect(second).toMatchObject({
+      quietStart: null,
+      quietEnd: null,
+      dayNudgesOn: false,
+      billRemindersOn: false,
+    });
     expect(second?.reminderMorningTime.slice(0, 5)).toBe("10:00");
+    expect(second?.reminderEveningTime.slice(0, 5)).toBe("21:30");
   });
 
   it("the database refuses half a quiet window or an odd default", async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_FIRST_SEEN_LIMIT_MS,
   effectiveChoice,
   isInQuietHours,
   localDateTime,
@@ -201,30 +202,26 @@ describe("isInQuietHours", () => {
 });
 
 describe("effectiveChoice", () => {
-  const since = new Date("2026-11-20T00:00:00Z");
-  const after = new Date("2026-11-21T00:00:00Z");
-  const before = new Date("2026-11-19T00:00:00Z");
-  const common = { reminderDefault: "before:30", reminderDefaultSince: since, dueTime: "17:00" };
+  const common = { reminderDefault: "before:30", dueTime: "17:00" };
 
   it("uses the task's own choice first, None included", () => {
-    expect(effectiveChoice({ ...common, own: { kind: "none" }, taskCreatedAt: after })).toEqual({
-      kind: "none",
-    });
+    expect(effectiveChoice({ ...common, own: { kind: "none" } })).toEqual({ kind: "none" });
+    expect(effectiveChoice({ ...common, own: { kind: "at_due" } })).toEqual({ kind: "at_due" });
   });
 
-  it("applies the default only to timed tasks made after it was set", () => {
-    expect(effectiveChoice({ ...common, own: null, taskCreatedAt: after })).toEqual({
+  it("applies the default to every timed task, however old", () => {
+    expect(effectiveChoice({ ...common, own: null })).toEqual({
       kind: "before",
       offsetMinutes: 30,
     });
-    expect(effectiveChoice({ ...common, own: null, taskCreatedAt: before }).kind).toBe("none");
-    expect(
-      effectiveChoice({ ...common, own: null, dueTime: null, taskCreatedAt: after }).kind,
-    ).toBe("none");
-    expect(
-      effectiveChoice({ ...common, own: null, reminderDefaultSince: null, taskCreatedAt: after })
-        .kind,
-    ).toBe("none");
+    expect(effectiveChoice({ ...common, own: null, reminderDefault: "at_due" })).toEqual({
+      kind: "at_due",
+    });
+  });
+
+  it("never applies the default to a task without a time, or a None default", () => {
+    expect(effectiveChoice({ ...common, own: null, dueTime: null }).kind).toBe("none");
+    expect(effectiveChoice({ ...common, own: null, reminderDefault: "none" }).kind).toBe("none");
   });
 });
 
@@ -247,6 +244,28 @@ describe("sendDecision", () => {
       late: false,
     });
     expect(sendDecision(plus(7 * H), moment, plus(7 * H - 1000))).toEqual({ action: "skip" });
+  });
+
+  it("a default seen for the first time is sent only up to 15 minutes late", () => {
+    const M = 60_000;
+    expect(sendDecision(plus(-1000), moment, null, DEFAULT_FIRST_SEEN_LIMIT_MS)).toEqual({
+      action: "wait",
+    });
+    expect(sendDecision(plus(20_000), moment, null, DEFAULT_FIRST_SEEN_LIMIT_MS)).toEqual({
+      action: "send",
+      late: false,
+    });
+    expect(sendDecision(plus(15 * M), moment, null, DEFAULT_FIRST_SEEN_LIMIT_MS)).toEqual({
+      action: "send",
+      late: true,
+    });
+    expect(sendDecision(plus(15 * M + 1000), moment, null, DEFAULT_FIRST_SEEN_LIMIT_MS)).toEqual({
+      action: "skip",
+    });
+    // Even a task changed after its moment (old, just edited) sends no backlog.
+    expect(sendDecision(plus(H), moment, plus(H - 1000), DEFAULT_FIRST_SEEN_LIMIT_MS)).toEqual({
+      action: "skip",
+    });
   });
 
   it("snoozes older than six hours are dropped", () => {

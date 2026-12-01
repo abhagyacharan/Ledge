@@ -35,7 +35,27 @@ describe("reminderChoiceSchema", () => {
 });
 
 describe("reminderSettingsSchema", () => {
-  const base = { reminderDefault: "none", reminderMorningTime: "09:00" };
+  const base = {
+    reminderDefault: "none",
+    reminderMorningTime: "09:00",
+    reminderEveningTime: "20:00",
+    dayNudgesOn: true,
+    billRemindersOn: true,
+  };
+  it("needs the evening time and both switches", () => {
+    const full = { ...base, quietStart: null, quietEnd: null };
+    expect(reminderSettingsSchema.safeParse(full).success).toBe(true);
+    expect(reminderSettingsSchema.safeParse({ ...full, reminderEveningTime: "8pm" }).success).toBe(
+      false,
+    );
+    const noNudges: Record<string, unknown> = { ...full };
+    delete noNudges.dayNudgesOn;
+    expect(reminderSettingsSchema.safeParse(noNudges).success).toBe(false);
+    expect(reminderSettingsSchema.safeParse({ ...full, billRemindersOn: "yes" }).success).toBe(
+      false,
+    );
+  });
+
   it("needs both quiet hours or neither", () => {
     expect(
       reminderSettingsSchema.safeParse({ ...base, quietStart: null, quietEnd: null }).success,

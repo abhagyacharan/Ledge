@@ -44,6 +44,23 @@ def render(size: int, rounded: bool) -> Image.Image:
     return img.resize((size, size), Image.LANCZOS)
 
 
+def render_badge(size: int = 96) -> Image.Image:
+    """
+    The notification badge (public/sw.js): the mark alone, the L and the rule, white on a
+    transparent background with no tile. Android draws the status-bar icon from the alpha channel
+    only, so a full-colour square showed as a blank white square. The 32-unit grid maps straight
+    onto the image (3 px a unit at 96 px) and the mark is already centred in it, so every edge
+    lands on a whole pixel.
+    """
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    unit = size / 32
+    white = (255, 255, 255, 255)
+    for x1, y1, x2, y2 in [*INK_RECTS, RULE_RECT]:
+        draw.rectangle((x1 * unit, y1 * unit, x2 * unit - 1, y2 * unit - 1), fill=white)
+    return img
+
+
 def main() -> None:
     out = os.path.join("public", "icons")
     os.makedirs(out, exist_ok=True)
@@ -54,6 +71,9 @@ def main() -> None:
     ]:
         render(size, rounded).save(os.path.join(out, name), optimize=True)
         print("wrote", os.path.join(out, name))
+    badge = os.path.join(out, "ledge-badge-96.png")
+    render_badge(96).save(badge, optimize=True)
+    print("wrote", badge)
 
 
 if __name__ == "__main__":
