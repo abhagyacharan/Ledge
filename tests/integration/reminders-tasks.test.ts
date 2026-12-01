@@ -7,7 +7,7 @@ import { getTaskReminder, setTaskReminder, updateReminderSettings } from "@/serv
 import { getTaskDetail } from "@/server/data/tasks";
 import { getAllTasks } from "@/server/data/views";
 import { db } from "@/server/db/client";
-import { tasks } from "@/server/db/schema";
+import { taskReminders, tasks } from "@/server/db/schema";
 import { testAuth } from "../helpers/action-session";
 import { makeList, makeTask } from "../helpers/data";
 import { createUser, resetAuthData, type TestUser } from "../helpers/fast-users";
@@ -162,6 +162,24 @@ describe("the bell on view rows", () => {
     expect(await flag(a.id, fresh)).toBe(true);
     expect(await flag(a.id, dateOnly)).toBe(false);
     expect(await flag(a.id, aTaskId)).toBe(true);
+  });
+
+  it("a row made for a default reminder follows the default, and a duplicate does not copy it", async () => {
+    // What the scheduler leaves after sending a default reminder.
+    await db.insert(taskReminders).values({
+      userId: a.id,
+      taskId: aTaskId,
+      kind: "at_due",
+      sentKey: "sent",
+      fromDefault: true,
+    });
+    await setDefault("before:15");
+    expect(await flag(a.id, aTaskId)).toBe(true);
+    const copy = await duplicateTaskAction({ id: aTaskId });
+    if (!copy.ok) throw new Error("duplicate failed");
+    expect(await getTaskReminder(a.id, copy.data.id)).toBeNull();
+    await setDefault("none");
+    expect(await flag(a.id, aTaskId)).toBe(false);
   });
 
   it("shows for no default task once the default is None", async () => {

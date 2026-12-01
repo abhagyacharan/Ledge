@@ -69,6 +69,9 @@ export async function setTaskReminder(
     offsetMinutes: choice.kind === "before" ? choice.offsetMinutes : null,
     customDate: choice.kind === "custom" ? choice.date : null,
     customTime: choice.kind === "custom" ? choice.time : null,
+    // Picked by the person (drawer, quick add, voice, a duplicate): the task's own choice, even
+    // when a row made for the default reminder was there before.
+    fromDefault: false,
   };
   return db.transaction(async (tx) => {
     const [existing] = await tx

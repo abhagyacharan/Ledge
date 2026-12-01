@@ -162,6 +162,13 @@
       "when": 1796147221505,
       "tag": "0022_money_first",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796152722310,
+      "tag": "0023_reminder_from_default",
+      "breakpoints": true
     }
   ]
 }

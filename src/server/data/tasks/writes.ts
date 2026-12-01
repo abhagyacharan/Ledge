@@ -296,9 +296,10 @@ export async function duplicateTask(userId: string, taskId: string): Promise<Tas
     recurrenceUntil: source.recurrenceUntil,
   });
   if (!copy) return null;
-  // The reminder comes along, "None" included (it may be switching the default off).
+  // The reminder comes along, "None" included (it may be switching the default off). A row made
+  // for a default reminder is not a choice: the copy follows the default by itself.
   const reminder = await getTaskReminder(userId, source.id);
-  if (reminder) {
+  if (reminder && !reminder.fromDefault) {
     await setTaskReminder(userId, copy.id, rowToChoice(reminder));
   }
   if (!source.parentId) {
