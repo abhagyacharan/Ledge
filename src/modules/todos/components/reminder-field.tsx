@@ -37,6 +37,7 @@ export function ReminderField({
   locale,
   onChange,
   triggerClassName,
+  variant = "row",
 }: {
   value: ReminderChoice | null;
   defaultChoice: ReminderChoice | null;
@@ -53,6 +54,11 @@ export function ReminderField({
   locale: string;
   onChange: (choice: ReminderChoice | null) => void;
   triggerClassName?: string;
+  /**
+   * "row" (the drawer's Reminder row and its default label underneath) or "chip" (quick add's
+   * chip: a bell, the choice, and a small "default" when it comes from Settings).
+   */
+  variant?: "row" | "chip";
 }) {
   const [open, setOpen] = useState(false);
   const effective = value ?? defaultChoice;
@@ -176,26 +182,42 @@ export function ReminderField({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={triggerClassName}
-          aria-label={`Reminder: ${text}. Change.`}
-        >
-          <span
-            className={cn(
-              "flex min-w-0 flex-col items-end text-right",
-              text === "None" && "font-normal text-dash-ink-soft",
-            )}
+        {variant === "chip" ? (
+          <button
+            type="button"
+            className={triggerClassName}
+            aria-label={`Reminder: ${text}${fromDefault ? ", from your default" : ""}. Change.`}
           >
-            <span className="truncate">{text}</span>
+            <Bell aria-hidden className="size-4 shrink-0" />
+            <span className={cn("truncate", text === "None" && "text-dash-ink-soft")}>
+              {text === "None" ? "No reminder" : text}
+            </span>
             {fromDefault ? (
-              <span className="text-[11px] leading-tight font-normal text-dash-ink-soft">
-                From your default
-              </span>
+              <span className="text-[11px] font-normal text-dash-ink-soft">default</span>
             ) : null}
-          </span>
-          <ChevronRight aria-hidden className="size-4 shrink-0 text-dash-ink-soft" />
-        </button>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={triggerClassName}
+            aria-label={`Reminder: ${text}. Change.`}
+          >
+            <span
+              className={cn(
+                "flex min-w-0 flex-col items-end text-right",
+                text === "None" && "font-normal text-dash-ink-soft",
+              )}
+            >
+              <span className="truncate">{text}</span>
+              {fromDefault ? (
+                <span className="text-[11px] leading-tight font-normal text-dash-ink-soft">
+                  From your default
+                </span>
+              ) : null}
+            </span>
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-dash-ink-soft" />
+          </button>
+        )}
       </PopoverTrigger>
       <PopoverContent
         align="end"

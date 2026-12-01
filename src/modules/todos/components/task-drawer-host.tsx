@@ -66,7 +66,7 @@ export async function TaskDrawerHost({
       reminder = {
         choice: row ? rowToChoice(row) : null,
         defaultChoice: reminderSettings
-          ? defaultChoiceFor({ dueTime: "00:00", createdAt: task.createdAt }, reminderSettings)
+          ? defaultChoiceFor({ dueTime: "00:00" }, reminderSettings)
           : null,
       };
     }

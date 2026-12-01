@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bell,
   CircleHelp,
   Folder,
   IndianRupee,
@@ -18,7 +19,8 @@ import { formatMoney, minorToInput, parseMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { CATEGORIES_BY_KIND, PAYMENT_METHODS } from "@/modules/expenses/categories";
 import { RepeatField } from "@/modules/todos/components/repeat-field";
-import type { EmiChoice, PlanItem } from "../schema";
+import { BEFORE_CHOICES, beforeLabel } from "@/modules/todos/reminders";
+import type { EmiChoice, PlanItem, PlanReminder } from "../schema";
 
 /**
  * The review sheet's cards (docs/specs/voice.md §4): one per action, every field editable, the
@@ -49,6 +51,59 @@ const KIND_NAME: Record<string, string> = {
   income: "Income",
   investment: "Investment",
 };
+
+const reminderValue = (r: PlanReminder) =>
+  r.kind === "at_due" ? "at_due" : `before_${r.offsetMinutes}`;
+
+/**
+ * The reminder they asked for ("remind me 10 minutes before"): a small line under the task's
+ * fields, changeable, with a button to drop it. Shown only when one was heard.
+ */
+function ReminderLine({
+  value,
+  onChange,
+}: {
+  value: PlanReminder;
+  onChange: (next: PlanReminder | null) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2 text-[13px]">
+      <Bell aria-hidden className="size-4 shrink-0 text-dash-ink-soft" />
+      <label htmlFor={id} className="font-medium text-dash-ink-soft">
+        Reminder
+      </label>
+      <select
+        id={id}
+        value={reminderValue(value)}
+        onChange={(e) => {
+          const next = e.target.value;
+          onChange(
+            next === "at_due"
+              ? { kind: "at_due" }
+              : { kind: "before", offsetMinutes: Number(next.slice("before_".length)) },
+          );
+        }}
+        className="h-11 min-w-0 flex-1 rounded-xl border border-dash-edge bg-dash-card px-2 text-base text-dash-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/40 md:h-9 md:text-sm"
+      >
+        <option value="at_due">At due time</option>
+        {BEFORE_CHOICES.map((minutes) => (
+          <option key={minutes} value={`before_${minutes}`}>
+            {beforeLabel(minutes)}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        aria-label="Remove the reminder"
+        onClick={() => onChange(null)}
+        className="grid size-11 shrink-0 place-items-center rounded-full text-dash-ink-soft outline-none hover:bg-dash-well hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50 md:size-9"
+      >
+        <X aria-hidden className="size-4" />
+      </button>
+    </div>
+  );
+}
 
 function Guessed() {
   return (
@@ -266,6 +321,8 @@ export function ReviewCard({
                       ...item,
                       dueDate,
                       dueTime: dueDate ? item.dueTime : null,
+                      // A reminder counts from the date: no date, no reminder.
+                      reminder: dueDate ? item.reminder : null,
                       // A repeat needs a date: clearing the date stops it repeating.
                       recurrenceRule: dueDate ? item.recurrenceRule : null,
                       recurrenceUntil:
@@ -318,6 +375,12 @@ export function ReviewCard({
               }
             />
           </div>
+          {item.reminder && item.dueDate ? (
+            <ReminderLine
+              value={item.reminder}
+              onChange={(reminder) => onChange({ ...item, reminder })}
+            />
+          ) : null}
         </CardShell>
       );
     }

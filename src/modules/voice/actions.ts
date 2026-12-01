@@ -11,6 +11,7 @@ import {
   trashEntry,
 } from "@/server/data/finance";
 import { createList, listLists, trashList } from "@/server/data/lists";
+import { setTaskReminder } from "@/server/data/reminders";
 import { createTask, trashTask } from "@/server/data/tasks";
 import {
   deleteTrashedEntryForever,
@@ -127,6 +128,13 @@ export async function applyVoicePlanAction(input: unknown) {
           });
           if (!task) throw new Error("task not created");
           receipt.taskIds.push(task.id);
+          // A reminder they asked for ("remind me 10 minutes before"); Undo removes it with the
+          // task (the row cascades).
+          if (item.reminder && item.dueDate) {
+            if (!(await setTaskReminder(userId, task.id, item.reminder))) {
+              throw new Error("reminder not set");
+            }
+          }
         } else if (item.type === "entry") {
           const entry = await createEntry(userId, {
             kind: item.kind,

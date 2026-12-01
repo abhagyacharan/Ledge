@@ -54,22 +54,19 @@ export function choiceLabel(
 
 export type DefaultSettings = {
   reminderDefault: string;
-  reminderDefaultSince: Date | null;
 };
 
 /**
- * The Settings default as it applies to one task (§5): only a task with a due time that was
- * created after the default was last changed. Null when it does not apply or the default is None.
+ * The Settings default as it applies to one task (§5): any task with a due time, old ones
+ * included. Null when it does not apply or the default is None.
  */
 export function defaultChoiceFor(
-  task: { dueTime: string | null; createdAt: Date },
+  task: { dueTime: string | null },
   settings: DefaultSettings,
 ): ReminderChoice | null {
   const choice = effectiveChoice({
     own: null,
     reminderDefault: settings.reminderDefault,
-    reminderDefaultSince: settings.reminderDefaultSince,
-    taskCreatedAt: task.createdAt,
     dueTime: task.dueTime,
   });
   return choice.kind === "none" ? null : choice;
@@ -80,7 +77,7 @@ export function defaultChoiceFor(
  * it has no row) whose date, or custom date, is today or later.
  */
 export function hasActiveReminder(
-  task: { status: string; dueDate: string | null; dueTime: string | null; createdAt: Date },
+  task: { status: string; dueDate: string | null; dueTime: string | null },
   row: ReminderRowLike | null,
   settings: DefaultSettings,
   today: string,

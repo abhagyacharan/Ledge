@@ -1,6 +1,6 @@
 import { addDaysIso } from "@/lib/dates";
 import type { Weekday } from "@/lib/recurrence";
-import type { ModelAction, ModelReply } from "./schema";
+import { REMINDER_WORDS, type ModelAction, type ModelReply, type ReminderWord } from "./schema";
 import type { PromptEmi } from "./prompt";
 
 /**
@@ -33,7 +33,8 @@ const tidy = (text: string) =>
     .replace(/\b(today|tomorrow|yesterday|tonight)\b/gi, "")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/[.,]$/, "");
+    .replace(/[.,]$/, "")
+    .trim();
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -88,18 +89,50 @@ function repeatOf(text: string): { rest: string; repeat: Repeat } {
   };
 }
 
+const REMINDER_PHRASE =
+  /\b(?:and\s+)?remind me\s+(?:(at the time|on time|then|when it'?s due)|(?:(\d+)\s*(minutes?|mins?|hours?|hrs?|days?)|an?\s+(hour|day))\s+(?:before|earlier))/i;
+
+/** "remind me 10 minutes before", "remind me an hour before", "remind me at the time". */
+export function reminderOf(text: string): { rest: string; reminder: ReminderWord | null } {
+  const match = REMINDER_PHRASE.exec(text);
+  if (!match) return { rest: text, reminder: null };
+  const rest = text.replace(match[0], " ");
+  if (match[1]) return { rest, reminder: "at_due" };
+  const count = match[2] ? Number(match[2]) : 1;
+  const unit = (match[3] ?? match[4] ?? "").toLowerCase();
+  const minutes = unit.startsWith("h") ? count * 60 : unit.startsWith("d") ? count * 1440 : count;
+  const word = `before_${minutes}`;
+  return {
+    rest,
+    reminder: (REMINDER_WORDS as readonly string[]).includes(word) ? (word as ReminderWord) : null,
+  };
+}
+
+/** "at 5pm", "at 9:30 am": the time as HH:MM, and the words left over. */
+function timeOf(text: string): { rest: string; time: string | null } {
+  const match = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(text);
+  if (!match) return { rest: text, time: null };
+  const hour = (Number(match[1]) % 12) + (match[3].toLowerCase() === "pm" ? 12 : 0);
+  const minute = match[2] ?? "00";
+  if (hour > 23 || Number(minute) > 59) return { rest: text, time: null };
+  return { rest: text.replace(match[0], " "), time: `${String(hour).padStart(2, "0")}:${minute}` };
+}
+
 function task(title: string, today: string, listRef: string | null = null): ModelAction {
-  const { rest, repeat } = repeatOf(title);
+  const reminded = reminderOf(title);
+  const timed = timeOf(reminded.rest);
+  const { rest, repeat } = repeatOf(timed.rest);
   return {
     type: "create_task",
     title: capital(tidy(rest)),
     list: null,
     listRef,
     dueDate: dayFrom(title, today),
-    dueTime: null,
+    dueTime: timed.time,
     priority: "none",
     notes: null,
     ...repeat,
+    reminder: reminded.reminder,
   };
 }
 
@@ -199,6 +232,7 @@ function indianReply(text: string, today: string): ModelAction[] | null {
       repeatInterval: null,
       repeatDays: [],
       repeatUntil: null,
+      reminder: null,
     });
   }
   if (spent) {
