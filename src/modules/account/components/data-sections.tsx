@@ -9,6 +9,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -131,8 +132,11 @@ export function TasksSettings({ lists }: { lists: { id: string; name: string; ta
 export function ExportSettings({
   thisMonth,
   cycle,
+  wrappedYears = [],
 }: {
   thisMonth: Period;
+  /** Years with anything to look back on, newest first (the year in review's list). */
+  wrappedYears?: number[];
   /** Set in salary cycle view: the picker names cycles, as the PDFs count them. */
   cycle?: Omit<CycleControl, "onViewChange">;
 }) {
@@ -214,6 +218,36 @@ export function ExportSettings({
         />
       </div>
       {list("money")}
+      <GroupLabel>Year in review</GroupLabel>
+      <ul className={settingsCard}>
+        <li className="flex min-h-16 items-center gap-3 px-4 py-2.5">
+          <RowIcon>
+            <Sparkles />
+          </RowIcon>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-medium">Year in review</span>
+            <Sub>
+              {wrappedYears.length > 0
+                ? "A short story of your year"
+                : "Appears once you have a year to look back on"}
+            </Sub>
+          </span>
+          <Link href="/wrapped" className={pill.small}>
+            Open
+            <ChevronRight aria-hidden className="size-3.5" />
+          </Link>
+        </li>
+        {wrappedYears.length > 0 ? (
+          <li className="flex flex-wrap items-center gap-2 border-t border-dash-edge px-4 py-3">
+            <span className="mr-1 text-[13px] text-dash-ink-soft">Past years</span>
+            {wrappedYears.map((y) => (
+              <Link key={y} href={`/wrapped?y=${y}`} className={pill.small}>
+                {y}
+              </Link>
+            ))}
+          </li>
+        ) : null}
+      </ul>
       <GroupLabel>Your data</GroupLabel>
       {list("data")}
     </>
