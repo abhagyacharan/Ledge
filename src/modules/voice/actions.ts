@@ -10,6 +10,7 @@ import {
   setEmiStatus,
   trashEntry,
 } from "@/server/data/finance";
+import { learnRule } from "@/server/data/finance-rules";
 import { createList, listLists, trashList } from "@/server/data/lists";
 import { setTaskReminder } from "@/server/data/reminders";
 import { createTask, trashTask } from "@/server/data/tasks";
@@ -161,6 +162,25 @@ export async function applyVoicePlanAction(input: unknown) {
       );
       await takeBack(userId, receipt);
       return fail("Couldn't save. Nothing was added; try again.");
+    }
+
+    // Remember the category and Need/Want for these names, as the entry sheet does (money-first
+    // roadmap, "Rules"). Only once everything is saved, and never a reason to fail the save.
+    for (const item of wanted) {
+      if (item.type !== "entry") continue;
+      try {
+        await learnRule(userId, {
+          kind: item.kind,
+          title: item.title,
+          category: item.category,
+          ...(item.kind === "expense" ? { spendLabel: item.spendLabel } : {}),
+        });
+      } catch (error) {
+        console.error(
+          "Could not remember the category:",
+          error instanceof Error ? error.name : error,
+        );
+      }
     }
 
     refresh();

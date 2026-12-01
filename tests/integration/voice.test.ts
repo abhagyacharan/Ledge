@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanItem } from "@/modules/voice/schema";
 import { createEntry, getEntry } from "@/server/data/finance";
-import { learnRule } from "@/server/data/finance-rules";
+import { learnRule, listRules } from "@/server/data/finance-rules";
 import { getTaskReminder } from "@/server/data/reminders";
 import { getInbox, listLists } from "@/server/data/lists";
 import { db } from "@/server/db/client";
@@ -258,6 +258,29 @@ describe("understandForUser (fake mode)", () => {
     } finally {
       delete process.env.VOICE_FAKE;
     }
+  });
+
+  it("a spoken entry teaches a rule, like the entry sheet; a failed save teaches nothing", async () => {
+    const general = await getInbox(a.id);
+    const loan = await emi(a.id);
+    const result = await applyVoicePlanAction({ items: plan(general.id, loan.id) });
+    expect(result.ok).toBe(true);
+    expect(await listRules(a.id)).toEqual([
+      expect.objectContaining({
+        kind: "expense",
+        matchKey: "petrol",
+        category: "Transportation",
+        spendLabel: "need",
+      }),
+    ]);
+    expect(await listRules(b.id)).toEqual([]);
+
+    // A save that fails (an EMI already paid) is refused before anything is written or learned.
+    const again = plan(general.id, loan.id).map((item) =>
+      item.type === "entry" ? { ...item, title: "Diesel" } : item,
+    );
+    expect((await applyVoicePlanAction({ items: again })).ok).toBe(false);
+    expect((await listRules(a.id)).map((r) => r.matchKey)).toEqual(["petrol"]);
   });
 
   it("refuses a reminder on a task without a date", async () => {
