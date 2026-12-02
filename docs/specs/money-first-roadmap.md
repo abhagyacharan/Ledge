@@ -202,3 +202,15 @@ Done when: unit tests for the finder; integration test for the actions' ownershi
 Files: `scripts/backup.sh`, `scripts/restore.sh`, `Dockerfile` (a `backup` stage with `age`), `docker-compose.yml`, `.env.production.example`, `docs/guides/deploy.md` §9, `.github/workflows/ci.yml` (a gitleaks job), `.gitleaks.toml` if needed.
 Do: with `BACKUP_AGE_RECIPIENT` set, dumps are written as `.sql.gz.age`, otherwise as today; restore takes `--identity <file>` for `.age` files; the guide explains making a key and keeping the private half off the server; CI fails on a committed secret.
 Done when: backup and restore tried locally with and without a key; the workflow is valid; typecheck, lint, test pass.
+
+---
+
+## Sprint 2 plan: going public (O's choices, 2026-12-02)
+
+Phase 18 (sprint 1) merged as PR #13 on 2026-12-02. Sprint 2 follows O's order: the cloud server, then payments. One branch and one PR, built with `/build-feature` once O says go.
+
+- **Ready for other people:** email verification at sign-up (Resend, already used for password resets); Terms, Privacy and Refund pages (needed by Razorpay); AI limits counted on the server per person per month; a small owner-only view of users and AI cost.
+- **Oracle Cloud Always Free:** an Ampere (ARM) machine running the existing Docker Compose stack behind the Cloudflare Tunnel; images checked to build for arm64; a step-by-step guide (account, machine, firewall, Docker, tunnel, `.env`); encrypted backups copied off the machine; the laptop's data moved across with one trial restore. Oracle's free capacity is sometimes out of stock in a region, and idle free machines can be reclaimed, so the guide covers both. Moving to a paid provider later is the same Compose file plus a restore.
+- **Payments with Razorpay:** Free, and Premium at ₹89 a month. Free gets 3 plans and 30 voice captures a month. A `subscriptions` table written only by Razorpay's signed webhook (signature checked, each event handled once); checkout on Razorpay's page (test mode until O's account is live); an upgrade screen when a limit is reached; cancel from Settings. Nothing the browser sends can switch Premium on.
+- **Not in this sprint:** journal end-to-end encryption (O weighing it); SMS forwarding, Share into Ledge and statement import (Sprint 3); net worth, daily plan, habits, On This Day and the weekly review (Sprint 4); the Play Store (Sprint 5).
+- **Needs from O:** an Oracle Cloud account (a card for the identity check; the free tier is not charged), a Razorpay account (KYC; test keys are enough to build), and the hostname for the public site.
