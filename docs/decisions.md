@@ -956,3 +956,10 @@ O tried the fifteen changes and asked for three fixes.
 - **Plans:** Free, and Premium at ₹89 a month. Free includes 3 plans and 30 voice captures a month, counted on the server.
 - **Journal end-to-end encryption:** parked (O, after hearing the pros and cons). With one user who runs the server, disk encryption, encrypted backups and the PIN lock cover the realistic risks; a real version would need a long passphrase, not the PIN. Revisit if other people use Ledge (`docs/ideas.md`).
 - **Reason:** O's answers in chat (2026-12-02).
+
+## 2026-12-02: Going public built (Phase 19)
+
+- **Email verification** is required for email sign-ups (Better Auth `requireEmailVerification`); existing users were marked verified by migration 0024. Google links only to an account whose own email is verified (`requireLocalEmailVerified`, stated explicitly).
+- **Limits** (Free: 3 plans and 30 voice captures a calendar month in the user's timezone) apply only when Razorpay is configured; the `OWNER_EMAIL` account has none. Voice is checked before transcription, so a used-up month costs nothing. Discarded and deleted plans still count.
+- **Premium** is set from Razorpay's own answer: the webhook checks the signature, then refetches the subscription (late or out-of-order events can't undo a cancellation) and forgets the event id if saving fails, so Razorpay's retry is handled. A second Upgrade reuses the unpaid subscription, so a person can't end up paying for one the app no longer knows.
+- **Reason:** O's Sprint 2 answers and the Opus review (2026-12-02).
