@@ -4,6 +4,7 @@ import {
   journalDay,
   monthEnd,
   monthGrid,
+  recentStreak,
   shiftMonth,
   weekdayInitials,
 } from "./calendar";
@@ -166,6 +167,19 @@ describe("journal calendar", () => {
     expect(journalDay("2026-11-13", "2026-11-12")).toBe("2026-11-12");
     expect(journalDay("2026-02-30", "2026-11-12")).toBe("2026-11-12");
     expect(journalDay(["2026-11-01", "x"], "2026-11-12")).toBe("2026-11-01");
+  });
+
+  it("marks the last 14 days and counts the streak, across a month end", () => {
+    const marked = ["2026-11-29", "2026-11-30", "2026-12-01", "2026-11-20"];
+    const { days, streak } = recentStreak(marked, "2026-12-02");
+    expect(days).toHaveLength(14);
+    expect(days[0]).toEqual({ date: "2026-11-19", done: false });
+    expect(days[1]).toEqual({ date: "2026-11-20", done: true });
+    expect(days[13]).toEqual({ date: "2026-12-02", done: false });
+    // Today is still open, so the streak runs up to yesterday.
+    expect(streak).toBe(3);
+    expect(recentStreak([...marked, "2026-12-02"], "2026-12-02").streak).toBe(4);
+    expect(recentStreak(["2026-11-30"], "2026-12-02").streak).toBe(0);
   });
 });
 

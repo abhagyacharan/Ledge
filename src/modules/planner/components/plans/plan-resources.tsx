@@ -3,6 +3,7 @@
 import {
   BookOpen,
   Check,
+  ChevronDown,
   CirclePlay,
   ExternalLink,
   GraduationCap,
@@ -47,7 +48,7 @@ const smallButton =
  * The plan's resources (docs/design/screens/plans 8j, 8k): suggestions with no links on purpose. The
  * model never writes a web address, so Search opens a search for the name (YouTube for a channel).
  * You can tick one as used, remove it, or add your own with an optional pasted http(s) link, which
- * is the only link ever shown. Always shown as a list (docs/design/screens/plans-redesign 10l), no fold.
+ * is the only link ever shown. The header folds the list away (O, 2026-12-02); it starts folded.
  */
 export function PlanResources({
   planId,
@@ -65,6 +66,7 @@ export function PlanResources({
     setResources(saved);
   }
   const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
   const panelId = useId();
 
@@ -87,7 +89,13 @@ export function PlanResources({
         className,
       )}
     >
-      <div className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 md:px-5">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-4 py-3 text-left outline-none transition-colors duration-150 hover:bg-dash-well/50 focus-visible:ring-3 focus-visible:ring-ring/50 md:px-5"
+      >
         <span
           aria-hidden
           className="grid size-10 shrink-0 place-items-center rounded-full bg-dash-well"
@@ -104,9 +112,16 @@ export function PlanResources({
               : `${resources.length} ${resources.length === 1 ? "suggestion" : "suggested"}${used > 0 ? `, ${used} used` : ""}`}
           </p>
         </div>
-      </div>
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-4 shrink-0 text-dash-ink-soft transition-transform duration-200 ease-snap",
+            open && "rotate-180",
+          )}
+        />
+      </button>
 
-      {
+      {open && (
         <div id={panelId} className="px-4 pb-3 md:px-5">
           <ul>
             {resources.map((r) => {
@@ -205,7 +220,7 @@ export function PlanResources({
             </button>
           ) : null}
         </div>
-      }
+      )}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { Bell, Repeat, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { DeleteTaskButton } from "./task-row";
 import { useTaskLinks } from "./use-task-links";
 
 /**
@@ -35,11 +36,11 @@ export function RoutineRow({
 }) {
   const { hrefFor } = useTaskLinks();
   return (
-    <li className="-mx-2 rounded-xl px-1 transition-colors duration-150 hover:bg-dash-well/70">
+    <li className="group/row -mx-2 flex items-start rounded-xl px-1 transition-colors duration-150 hover:bg-dash-well/70">
       <Link
         href={hrefFor(taskId)}
         scroll={false}
-        className="flex min-h-11 items-start gap-0.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
+        className="flex min-h-11 min-w-0 flex-1 items-start gap-0.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
       >
         <span aria-hidden className="grid size-11 shrink-0 place-items-center md:size-9">
           <span className="grid size-5 place-items-center rounded-full border-[1.5px] border-dashed border-dash-ink-soft/70 text-dash-ink-soft">
@@ -74,6 +75,7 @@ export function RoutineRow({
           </span>
         </span>
       </Link>
+      <DeleteTaskButton id={taskId} title={title} className="mr-1.5" />
     </li>
   );
 }

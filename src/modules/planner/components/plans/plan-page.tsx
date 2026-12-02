@@ -3,7 +3,6 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { daysBetween, formatDate, formatRowDay, todayIn } from "@/lib/dates";
 import { loadDateContext } from "@/modules/todos/date-context";
-import { ListMenu } from "@/modules/todos/components/list-header";
 import { TaskDrawerHost } from "@/modules/todos/components/task-drawer-host";
 import { getPlanAiUsage } from "@/server/data/ai-usage";
 import { countCutTasks, getDoneRounds } from "@/server/data/plan-page";
@@ -143,6 +142,8 @@ export async function PlanPageView({
   const finishedOn = plan.completedAt
     ? formatDate(todayIn(settings.timezone, plan.completedAt), ctx.locale)
     : null;
+  // How much AI this plan has used, in rupees first (also shown in "What you told Ledge").
+  const aiLine = usage.requests > 0 ? planAiLine(usage, settings.usdToInr) : "No AI requests";
   const menuPlan = {
     id: plan.id,
     title: plan.title,
@@ -150,10 +151,7 @@ export async function PlanPageView({
     endDate: plan.endDate,
     taskCount: total,
     doneCount: done,
-    aboutLine: [
-      `Made ${fmt(todayIn(settings.timezone, plan.createdAt))}`,
-      usage.requests > 0 ? planAiLine(usage, settings.usdToInr) : "No AI requests",
-    ].join(" · "),
+    aboutLine: [`Made ${fmt(todayIn(settings.timezone, plan.createdAt))}`, aiLine].join(" · "),
   };
   const openTasks = open.map((t) => ({
     id: t.id,
@@ -265,8 +263,9 @@ export async function PlanPageView({
     }
   }
 
-  const taskOpen = typeof taskParam === "string" && taskParam.length > 0;
-  const showSide = variant === "plans" && !taskOpen && status !== "archived";
+  // The summary column shows on both addresses (O, 2026-12-02); an open task is a sheet over
+  // the page now, so it no longer takes the column's place.
+  const showSide = status !== "archived";
   const week = summary.week;
   const thisWeek = summary.thisWeek;
   const nextMilestones = milestones
@@ -308,8 +307,7 @@ export async function PlanPageView({
       />
     );
 
-  const back =
-    variant === "list" ? { href: "/tasks", label: "Tasks" } : { href: "/plans", label: "Plans" };
+  const back = { href: "/plans", label: "Plans" };
 
   return (
     <div className="dash">
@@ -358,13 +356,8 @@ export async function PlanPageView({
             {health ? <span className="sr-only">{healthWords(health)}</span> : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {variant === "list" && list ? (
-              <ListMenu
-                list={list}
-                taskCount={shownTasks.filter((t) => t.parentId === null).length}
-              />
-            ) : null}
             <PlanMenu
+              listId={plan.listId ?? undefined}
               plan={menuPlan}
               openTasks={openTasks}
               tasks={tasks}
@@ -377,6 +370,7 @@ export async function PlanPageView({
           line={whyLine}
           goal={plan.goal}
           rows={told}
+          aiLine={aiLine}
           className={cn("mt-3", showSide && "min-[1200px]:hidden")}
         />
       </header>
@@ -384,7 +378,7 @@ export async function PlanPageView({
       <div
         className={cn(
           "grid gap-3 md:gap-4",
-          showSide && "min-[1200px]:grid-cols-[minmax(0,1fr)_360px] min-[1200px]:gap-6",
+          showSide && "min-[1200px]:grid-cols-[minmax(0,1fr)_380px] min-[1200px]:gap-6",
         )}
       >
         <div className="flex min-w-0 flex-col gap-3 md:gap-4">
@@ -548,7 +542,7 @@ export async function PlanPageView({
                 <h2 id="side-why" className="mb-1.5 text-[13px] font-semibold">
                   Why
                 </h2>
-                <PlanWhy line={whyLine} goal={plan.goal} rows={told} />
+                <PlanWhy line={whyLine} goal={plan.goal} rows={told} aiLine={aiLine} />
               </section>
             </div>
           </aside>

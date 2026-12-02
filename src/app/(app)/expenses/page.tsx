@@ -70,6 +70,8 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
   const emi = emiProgress(emiRows);
   const nothingYet = totals.income + totals.emi + totals.expense + totals.investment === 0;
   const label = money.labelFor(period);
+  // The summary's figures open their tabs for the same period.
+  const query = `?y=${period.year}&m=${period.month}`;
 
   const breakdownPdf = (
     <DownloadReport
@@ -92,8 +94,9 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
           cycle={cycleView}
           emi={emi}
           fmt={fmt}
+          query={query}
         />
-        <InvestTiles totals={totals} fmt={fmt} />
+        <InvestTiles totals={totals} fmt={fmt} query={query} />
       </div>
       <div className="hidden md:block">
         <SummaryTiles
@@ -104,6 +107,7 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
           emi={emi}
           expenseCount={breakdown.total.count}
           fmt={fmt}
+          query={query}
         />
       </div>
 

@@ -105,7 +105,7 @@ export default async function CompletedPage({ searchParams }: PageProps<"/comple
               </span>
             }
           >
-            <TaskList tasks={group.tasks} allTasks={[]} ctx={ctx} />
+            <TaskList tasks={group.tasks} allTasks={[]} ctx={ctx} plainDone />
           </SectionCard>
         ))}
         <p className="px-1 text-[13px] text-dash-ink-soft">

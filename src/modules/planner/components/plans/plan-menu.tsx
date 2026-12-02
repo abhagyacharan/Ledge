@@ -2,6 +2,8 @@
 
 import {
   Archive,
+  ArrowDown,
+  ArrowUp,
   CalendarClock,
   Check,
   Ellipsis,
@@ -18,6 +20,7 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { dashButton } from "@/components/dash/dash-button";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
+import { moveListAction } from "@/modules/todos/actions/lists";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -94,7 +97,13 @@ export function PlanMenu({
   tasks,
   milestoneTaskIds,
   ctx,
+  listId,
 }: {
+  /**
+   * The plan's own list: adds "Move up / down in Lists", so the page needs only this one menu
+   * (O, 2026-12-02; the list's own menu used to sit beside it).
+   */
+  listId?: string;
   plan: MenuPlan;
   openTasks: OpenTask[];
   /** All the plan's tasks, for the reschedule preview in words. */
@@ -135,6 +144,22 @@ export function PlanMenu({
             hint: `${datedOpen} open ${datedOpen === 1 ? "task" : "tasks"}`,
             icon: CalendarClock,
             onSelect: () => setView("reschedule"),
+          },
+        ]
+      : []),
+    ...(listId
+      ? [
+          {
+            key: "up",
+            label: "Move up in Lists",
+            icon: ArrowUp,
+            onSelect: () => void run(moveListAction({ id: listId, direction: "up" })),
+          },
+          {
+            key: "down",
+            label: "Move down in Lists",
+            icon: ArrowDown,
+            onSelect: () => void run(moveListAction({ id: listId, direction: "down" })),
           },
         ]
       : []),

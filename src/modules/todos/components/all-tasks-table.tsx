@@ -7,7 +7,13 @@ import { addDaysIso, formatRowDay, formatTime, isOverdue } from "@/lib/dates";
 import { describeStored } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import type { ViewTask } from "@/server/data/views";
-import { CheckboxButton, PRIORITY_STYLE, repeatDate, useToggleDone } from "./task-row";
+import {
+  CheckboxButton,
+  DeleteTaskButton,
+  PRIORITY_STYLE,
+  repeatDate,
+  useToggleDone,
+} from "./task-row";
 import { PRIORITY_LABELS, type DateContext } from "./types";
 import { useTaskLinks } from "./use-task-links";
 
@@ -65,6 +71,9 @@ export function AllTasksTable({
               </th>
               <th scope="col" className="px-4 py-3 font-medium">
                 Priority
+              </th>
+              <th scope="col" className="w-12 py-3 pr-3">
+                <span className="sr-only">Delete</span>
               </th>
             </tr>
           </thead>
@@ -164,6 +173,9 @@ function Row({ task, subtasks, ctx }: { task: ViewTask; subtasks: ViewTask[]; ct
           <Minus aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
         )}
         {PRIORITY_LABELS[task.priority]}
+      </td>
+      <td className="py-1 pr-3">
+        <DeleteTaskButton id={task.id} title={task.title} />
       </td>
     </tr>
   );

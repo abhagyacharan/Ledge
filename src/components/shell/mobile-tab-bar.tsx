@@ -43,11 +43,13 @@ function useHideWhileScrolling() {
 }
 
 /**
- * Phone navigation: a fixed full-width bottom bar with five tabs, each an icon over a short label:
- * Home, the first three modules (the Expense Tracker reads "Money" here) and Search. The round +
- * button floats just above its right end (FAB_CLASS). Hidden from tablet width up, where the
- * sidebar takes over, and on Settings, whose sections lead back with "‹ Settings" and "‹ Home"
- * instead (O, 2026-11-23).
+ * Phone navigation (docs/design/new-design.md §3, `LedgeTabBar`; restyled O 2026-12-02): a bar
+ * along the bottom edge, see-through with a blur, with five tabs, each an icon over a short label:
+ * Home, the first three modules (the Expense Tracker reads "Money" here) and Search (money-first
+ * sprint). The round + button floats above it on the right (FAB_CLASS). Trash and Settings are
+ * tiles on Home.
+ * Hidden from tablet width up, where the sidebar takes over, and on Settings, whose sections lead
+ * back with "‹ Settings" and "‹ Home" instead (O, 2026-11-23).
  */
 export function MobileTabBar() {
   const pathname = usePathname();
@@ -76,38 +78,38 @@ export function MobileTabBar() {
     <nav
       aria-label="Main"
       data-tabbar
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-dash-edge bg-card pb-[env(safe-area-inset-bottom,0px)] md:hidden"
+      // Edge to edge on the bottom of the screen, see-through with a blur, like the bar in X
+      // (O, 2026-12-02). A hairline on top; the home bar's inset is padding, not tap area.
+      className="fixed inset-x-0 bottom-0 z-30 h-(--tabbar-h) border-t border-dash-edge bg-background/70 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-xl backdrop-saturate-150 md:hidden supports-[not(backdrop-filter:blur(1px))]:bg-background"
     >
       <ul
-        className="grid h-14"
+        className="mx-auto grid h-14 max-w-md"
         style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
       >
-        {tabs.map((tab) => {
-          // The current tab swaps its line icon for the filled one and turns ink and semibold,
-          // never colour alone.
-          const Filled = tab.current ? FILLED_TAB_ICONS[tab.id] : undefined;
-          return (
-            <li key={tab.id}>
-              <Link
-                href={tab.href}
-                aria-current={tab.current ? "page" : undefined}
-                className={cn(
-                  "flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] leading-none outline-none transition-[color] duration-150 ease-snap focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset active:bg-dash-well",
-                  tab.current
-                    ? "font-semibold text-foreground"
-                    : "font-medium text-muted-foreground",
-                )}
-              >
-                {Filled ? (
+        {tabs.map((tab) => (
+          <li key={tab.id}>
+            <Link
+              href={tab.href}
+              aria-current={tab.current ? "page" : undefined}
+              className={cn(
+                // Icon over a small label. The current tab swaps to its filled icon and its
+                // label turns ink and semibold, never colour alone.
+                "flex h-full w-full flex-col items-center justify-center gap-1 text-[10.5px] leading-none outline-none transition-[color,transform] duration-150 ease-snap focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:scale-[0.94]",
+                tab.current ? "font-semibold text-foreground" : "font-medium text-muted-foreground",
+              )}
+            >
+              {(() => {
+                const Filled = tab.current ? FILLED_TAB_ICONS[tab.id] : undefined;
+                return Filled ? (
                   <Filled className="size-[22px]" />
                 ) : (
-                  <tab.icon aria-hidden className="size-[22px]" strokeWidth={1.85} />
-                )}
-                {tab.label}
-              </Link>
-            </li>
-          );
-        })}
+                  <tab.icon aria-hidden className="size-[22px]" strokeWidth={1.75} />
+                );
+              })()}
+              {tab.label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

@@ -404,213 +404,219 @@ function EntryForm({
             />
           </Field>
 
-          <ChoiceGroup
-            id="entry-category"
-            label={CATEGORY_LABELS[kind]}
-            value={category}
-            onChange={(value) => {
-              touched.current.category = true;
-              setCategory(value);
-            }}
-            options={CATEGORIES_BY_KIND[kind]}
-            iconKind={kind}
-            error={errors.category}
-            limit={3}
-          />
-
-          {kind === "expense" ? (
+          {/* The details, one per row with a line between, like the task sheet (O, 2026-12-02). */}
+          <section
+            aria-label="Details"
+            className="-mt-1 rounded-2xl border border-dash-edge bg-dash-card px-4 shadow-(--dash-card-shadow) md:border-0 md:px-0 md:shadow-none [&>*]:border-t [&>*]:border-dash-edge [&>*]:py-4 [&>*:first-child]:border-t-0 [&>*:first-child]:pt-2"
+          >
             <ChoiceGroup
-              id="entry-payment"
-              label="Paid with"
-              value={paymentMethod}
-              onChange={setPaymentMethod}
-              options={PAYMENT_METHODS}
-              error={errors.paymentMethod}
-              scroll
+              id="entry-category"
+              label={CATEGORY_LABELS[kind]}
+              value={category}
+              onChange={(value) => {
+                touched.current.category = true;
+                setCategory(value);
+              }}
+              options={CATEGORIES_BY_KIND[kind]}
+              iconKind={kind}
+              error={errors.category}
+              limit={3}
             />
-          ) : null}
 
-          {kind === "expense" ? (
-            // Need or want and the day share one line (O, 2026-11-15).
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <ChoiceGroup
-                    id="entry-spend-label"
-                    label="Need or want (optional, tap again to clear)"
-                    value={spendLabel}
-                    onChange={(value) => {
-                      touched.current.spendLabel = true;
-                      setSpendLabel(value);
-                    }}
-                    options={SPEND_LABEL_OPTIONS}
-                    optionLabel={(o) => SPEND_LABEL_NAMES[o as SpendLabel].one}
-                    clearable
-                    segmented
-                    hideLabel
-                    error={errors.spendLabel}
+            {kind === "expense" ? (
+              <ChoiceGroup
+                id="entry-payment"
+                label="Paid with"
+                value={paymentMethod}
+                onChange={setPaymentMethod}
+                options={PAYMENT_METHODS}
+                error={errors.paymentMethod}
+                twoRows
+              />
+            ) : null}
+
+            {kind === "expense" ? (
+              // Need or want and the day share one line (O, 2026-11-15).
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <ChoiceGroup
+                      id="entry-spend-label"
+                      label="Need or want (optional, tap again to clear)"
+                      value={spendLabel}
+                      onChange={(value) => {
+                        touched.current.spendLabel = true;
+                        setSpendLabel(value);
+                      }}
+                      options={SPEND_LABEL_OPTIONS}
+                      optionLabel={(o) => SPEND_LABEL_NAMES[o as SpendLabel].one}
+                      clearable
+                      segmented
+                      hideLabel
+                      error={errors.spendLabel}
+                    />
+                  </div>
+                  <DatePill
+                    id="entry-date"
+                    label={DATE_LABELS[kind]}
+                    value={entryDate}
+                    today={context.today}
+                    onChange={setEntryDate}
+                    invalid={Boolean(errors.entryDate)}
                   />
                 </div>
-                <DatePill
-                  id="entry-date"
-                  label={DATE_LABELS[kind]}
-                  value={entryDate}
-                  today={context.today}
-                  onChange={setEntryDate}
-                  invalid={Boolean(errors.entryDate)}
-                />
+                <FieldError id="entry-date-error" error={errors.entryDate} />
               </div>
-              <FieldError id="entry-date-error" error={errors.entryDate} />
-            </div>
-          ) : null}
+            ) : null}
 
-          {kind === "emi" ? (
-            <>
-              <ChoiceGroup
-                id="entry-emi-type"
-                label="Type"
-                value={emiType}
-                onChange={setEmiType}
-                options={EMI_TYPES}
-                error={errors.emiType}
-              />
-              <Field id="entry-lender" label="Lender (optional)" error={errors.lender}>
-                <input
-                  id="entry-lender"
-                  value={lender}
-                  onChange={(e) => setLender(e.target.value)}
-                  maxLength={120}
-                  className={field}
+            {kind === "emi" ? (
+              <>
+                <ChoiceGroup
+                  id="entry-emi-type"
+                  label="Type"
+                  value={emiType}
+                  onChange={setEmiType}
+                  options={EMI_TYPES}
+                  error={errors.emiType}
                 />
-              </Field>
-              <ChoiceGroup
-                id="entry-status"
-                label="Status"
-                value={status}
-                onChange={(v) => {
-                  setStatus(v);
-                  if (v === "paid" && !paidOn) setPaidOn(context.today);
-                }}
-                options={Object.keys(EMI_STATUS_LABELS)}
-                optionLabel={(v) => EMI_STATUS_LABELS[v as keyof typeof EMI_STATUS_LABELS]}
-                segmented
-              />
-              {status === "paid" ? (
-                <Field id="entry-paid-on" label="Paid on" error={errors.paidOn}>
+                <Field id="entry-lender" label="Lender (optional)" error={errors.lender}>
                   <input
-                    id="entry-paid-on"
-                    type="date"
-                    value={paidOn}
-                    onChange={(e) => setPaidOn(e.target.value)}
+                    id="entry-lender"
+                    value={lender}
+                    onChange={(e) => setLender(e.target.value)}
+                    maxLength={120}
                     className={field}
                   />
                 </Field>
-              ) : null}
-              {editing ? null : (
-                <Field
-                  id="entry-repeat"
-                  label="Also add for the next months"
-                  hint={`0 adds just this one. Up to ${MAX_EXTRA_MONTHS}, each added as Scheduled.`}
-                  error={errors.repeatMonths}
-                >
-                  <Stepper
-                    id="entry-repeat"
-                    value={repeat}
-                    onChange={setRepeat}
-                    max={MAX_EXTRA_MONTHS}
-                  />
-                </Field>
-              )}
-            </>
-          ) : null}
-
-          {kind === "investment" ? (
-            <Field id="entry-platform" label="Platform (optional)" error={errors.platform}>
-              <input
-                id="entry-platform"
-                value={platform}
-                onChange={(e) => setPlatform(e.target.value)}
-                maxLength={120}
-                placeholder="Broker or app"
-                className={field}
-              />
-            </Field>
-          ) : null}
-
-          {kind === "expense" ? null : (
-            <Field id="entry-date" label={DATE_LABELS[kind]} error={errors.entryDate}>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  id="entry-date"
-                  type="date"
-                  value={entryDate}
-                  onChange={(e) => setEntryDate(e.target.value)}
-                  className={cn(field, "w-auto min-w-0 flex-1 basis-40")}
-                  aria-invalid={errors.entryDate ? true : undefined}
-                  aria-describedby={errors.entryDate ? "entry-date-error" : undefined}
+                <ChoiceGroup
+                  id="entry-status"
+                  label="Status"
+                  value={status}
+                  onChange={(v) => {
+                    setStatus(v);
+                    if (v === "paid" && !paidOn) setPaidOn(context.today);
+                  }}
+                  options={Object.keys(EMI_STATUS_LABELS)}
+                  optionLabel={(v) => EMI_STATUS_LABELS[v as keyof typeof EMI_STATUS_LABELS]}
+                  segmented
                 />
-                {showQuickDates ? (
-                  <div className="flex gap-2">
-                    <QuickDate
-                      active={entryDate === context.today}
-                      onClick={() => setEntryDate(context.today)}
-                    >
-                      Today
-                    </QuickDate>
-                    <QuickDate
-                      active={entryDate === yesterday}
-                      onClick={() => setEntryDate(yesterday)}
-                    >
-                      Yesterday
-                    </QuickDate>
-                  </div>
+                {status === "paid" ? (
+                  <Field id="entry-paid-on" label="Paid on" error={errors.paidOn}>
+                    <input
+                      id="entry-paid-on"
+                      type="date"
+                      value={paidOn}
+                      onChange={(e) => setPaidOn(e.target.value)}
+                      className={field}
+                    />
+                  </Field>
                 ) : null}
-              </div>
-            </Field>
-          )}
+                {editing ? null : (
+                  <Field
+                    id="entry-repeat"
+                    label="Also add for the next months"
+                    hint={`0 adds just this one. Up to ${MAX_EXTRA_MONTHS}, each added as Scheduled.`}
+                    error={errors.repeatMonths}
+                  >
+                    <Stepper
+                      id="entry-repeat"
+                      value={repeat}
+                      onChange={setRepeat}
+                      max={MAX_EXTRA_MONTHS}
+                    />
+                  </Field>
+                )}
+              </>
+            ) : null}
 
-          {canRepeat ? (
-            <div className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-dash-well px-3.5 py-2">
-              <div className="min-w-0">
-                <p id="entry-repeats-label" className="text-sm font-medium text-dash-ink">
-                  Repeats monthly
-                </p>
-                <p id="entry-repeats-hint" className="text-xs text-pretty text-dash-ink-soft">
-                  {repeatsMonthly
-                    ? repeatsOnText(repeatDay)
-                    : "Ledge adds it each month for you to confirm."}
-                </p>
-              </div>
-              <Switch
-                on={repeatsMonthly}
-                onChange={setRepeatsMonthly}
-                labelledBy="entry-repeats-label"
-                describedBy="entry-repeats-hint"
-              />
-            </div>
-          ) : null}
+            {kind === "investment" ? (
+              <Field id="entry-platform" label="Platform (optional)" error={errors.platform}>
+                <input
+                  id="entry-platform"
+                  value={platform}
+                  onChange={(e) => setPlatform(e.target.value)}
+                  maxLength={120}
+                  placeholder="Broker or app"
+                  className={field}
+                />
+              </Field>
+            ) : null}
 
-          {!showNotes ? (
-            <button
-              type="button"
-              onClick={() => setShowNotes(true)}
-              className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] font-medium text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8"
-            >
-              <Plus aria-hidden className="size-4" />
-              Add a note
-            </button>
-          ) : (
-            <Field id="entry-notes" label="Notes (optional)" error={errors.notes}>
-              <textarea
-                id="entry-notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                maxLength={1000}
-                rows={2}
-                className={cn(field, "h-auto min-h-20 resize-y py-2.5 leading-relaxed")}
-              />
-            </Field>
-          )}
+            {kind === "expense" ? null : (
+              <Field id="entry-date" label={DATE_LABELS[kind]} error={errors.entryDate}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    id="entry-date"
+                    type="date"
+                    value={entryDate}
+                    onChange={(e) => setEntryDate(e.target.value)}
+                    className={cn(field, "w-auto min-w-0 flex-1 basis-40")}
+                    aria-invalid={errors.entryDate ? true : undefined}
+                    aria-describedby={errors.entryDate ? "entry-date-error" : undefined}
+                  />
+                  {showQuickDates ? (
+                    <div className="flex gap-2">
+                      <QuickDate
+                        active={entryDate === context.today}
+                        onClick={() => setEntryDate(context.today)}
+                      >
+                        Today
+                      </QuickDate>
+                      <QuickDate
+                        active={entryDate === yesterday}
+                        onClick={() => setEntryDate(yesterday)}
+                      >
+                        Yesterday
+                      </QuickDate>
+                    </div>
+                  ) : null}
+                </div>
+              </Field>
+            )}
+
+            {canRepeat ? (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p id="entry-repeats-label" className="text-sm font-medium text-dash-ink">
+                    Repeats monthly
+                  </p>
+                  <p id="entry-repeats-hint" className="text-xs text-pretty text-dash-ink-soft">
+                    {repeatsMonthly
+                      ? repeatsOnText(repeatDay)
+                      : "Ledge adds it each month for you to confirm."}
+                  </p>
+                </div>
+                <Switch
+                  on={repeatsMonthly}
+                  onChange={setRepeatsMonthly}
+                  labelledBy="entry-repeats-label"
+                  describedBy="entry-repeats-hint"
+                />
+              </div>
+            ) : null}
+
+            {!showNotes ? (
+              <button
+                type="button"
+                onClick={() => setShowNotes(true)}
+                className="flex min-h-11 w-full items-center gap-1.5 text-[13px] font-medium text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8"
+              >
+                <Plus aria-hidden className="size-4" />
+                Add a note
+              </button>
+            ) : (
+              <Field id="entry-notes" label="Notes (optional)" error={errors.notes}>
+                <textarea
+                  id="entry-notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={1000}
+                  rows={2}
+                  className={cn(field, "h-auto min-h-20 resize-y py-2.5 leading-relaxed")}
+                />
+              </Field>
+            )}
+          </section>
 
           {formError ? (
             <p

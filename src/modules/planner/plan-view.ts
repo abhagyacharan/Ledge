@@ -200,9 +200,9 @@ export function planAiLine(
   return `${requests} · ${tokens} · ${costWords(usage.costMicros, usdToInr)}`;
 }
 
-/** "about $0.004 (₹0.34)": every cost shown about AI says "about". */
+/** "about ₹0.34 ($0.004)": every cost shown about AI says "about"; rupees first (O, 2026-12-02). */
 export function costWords(micros: number, usdToInr: number): string {
-  return `about ${formatUsd(micros)} (${formatInr(microsToPaise(micros, usdToInr))})`;
+  return `about ${formatInr(microsToPaise(micros, usdToInr))} (${formatUsd(micros)})`;
 }
 
 /** The footer line on Plans home: "AI this month: 9 requests · about $0.01". */

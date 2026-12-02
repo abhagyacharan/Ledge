@@ -312,20 +312,28 @@ export type OverviewPlan = {
 export function OverviewPlans({
   plans,
   canPlan,
+  id = "overview-plans",
+  className,
 }: {
   plans: OverviewPlan[];
   /** The planner is on: "Plan a goal" shows. */
   canPlan: boolean;
+  /** The page draws this card twice (its phone and desktop places), so each needs its own id. */
+  id?: string;
+  className?: string;
 }) {
   if (plans.length === 0 && !canPlan) return null;
   return (
     <section
-      aria-labelledby="overview-plans-heading"
-      className="rounded-2xl border border-dash-edge bg-dash-card p-4 shadow-(--dash-card-shadow) md:p-5"
+      aria-labelledby={`${id}-heading`}
+      className={cn(
+        "rounded-2xl border border-dash-edge bg-dash-card p-4 shadow-(--dash-card-shadow) md:p-5",
+        className,
+      )}
     >
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2
-          id="overview-plans-heading"
+          id={`${id}-heading`}
           className="flex items-center gap-2 text-[15px] font-semibold text-dash-ink"
         >
           Plans
@@ -339,9 +347,9 @@ export function OverviewPlans({
         </Link>
       </div>
       {plans.length > 0 ? (
-        <ul className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6">
+        <ul>
           {plans.map((p, i) => (
-            <li key={p.id} className={cn("border-dash-edge", i > 0 && "border-t md:border-t-0")}>
+            <li key={p.id} className={cn("border-dash-edge", i > 0 && "border-t")}>
               <Link
                 href={`/plans/${p.id}`}
                 className="-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-3 outline-none transition-colors duration-150 hover:bg-dash-well/70 focus-visible:ring-3 focus-visible:ring-ring/50"
