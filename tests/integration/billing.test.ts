@@ -1,0 +1,201 @@
+import { createHmac } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST } from "@/app/api/billing/webhook/route";
+import { cancelPremium, confirmUpgrade, startUpgrade } from "@/modules/billing/actions";
+import { createPendingSubscription, getSubscription } from "@/server/data/billing";
+import { db } from "@/server/db/client";
+import { billingEvents } from "@/server/db/schema";
+import { createUser, resetAuthData, type TestUser } from "../helpers/fast-users";
+import { testAuth } from "../helpers/action-session";
+
+vi.mock("@/server/session", async () => (await import("../helpers/action-session")).sessionModule);
+vi.mock("next/headers", async () => (await import("../helpers/action-session")).headersModule);
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+
+/** Razorpay billing: webhook and actions (docs/specs/going-public.md §3). No network: fetch is mocked. */
+
+const ENV = {
+  RAZORPAY_KEY_ID: "rzp_test_key",
+  RAZORPAY_KEY_SECRET: "keysecret",
+  RAZORPAY_WEBHOOK_SECRET: "whsec",
+  RAZORPAY_PLAN_ID: "plan_test",
+};
+const hmac = (payload: string, secret: string) =>
+  createHmac("sha256", secret).update(payload).digest("hex");
+const future = Math.floor(Date.now() / 1000) + 30 * 86400;
+
+let a: TestUser;
+let b: TestUser;
+let razorpay: Map<string, Record<string, unknown>>;
+let fetchMock: ReturnType<typeof vi.fn>;
+
+function webhook(
+  entity: Record<string, unknown>,
+  eventId: string,
+  secret = ENV.RAZORPAY_WEBHOOK_SECRET,
+) {
+  const body = JSON.stringify({
+    event: `subscription.${String(entity.status)}`,
+    payload: { subscription: { entity } },
+  });
+  return POST(
+    new Request("http://localhost/api/billing/webhook", {
+      method: "POST",
+      body,
+      headers: { "x-razorpay-signature": hmac(body, secret), "x-razorpay-event-id": eventId },
+    }),
+  );
+}
+
+beforeEach(async () => {
+  await resetAuthData();
+  await db.delete(billingEvents);
+  Object.assign(process.env, ENV);
+  a = await createUser("a@example.com", "A");
+  b = await createUser("b@example.com", "B");
+  testAuth.reset(a.id);
+  razorpay = new Map();
+  let n = 0;
+  fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname;
+    if (path === "/v1/subscriptions" && init?.method === "POST") {
+      const sub = { id: `sub_new${++n}`, status: "created", plan_id: ENV.RAZORPAY_PLAN_ID };
+      razorpay.set(sub.id, sub);
+      return Response.json(sub);
+    }
+    const id = path.split("/")[3];
+    const sub = razorpay.get(id);
+    if (!sub) return new Response("{}", { status: 404 });
+    if (path.endsWith("/cancel")) return Response.json(sub);
+    return Response.json(sub);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  for (const k of Object.keys(ENV)) delete process.env[k];
+});
+
+describe("webhook", () => {
+  it("answers 400 to a bad signature and changes nothing", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    const res = await webhook(
+      { id: "sub_a", status: "active", current_end: future },
+      "e1",
+      "wrong",
+    );
+    expect(res.status).toBe(400);
+    expect((await getSubscription(a.id))?.status).toBe("created");
+  });
+
+  it("stores the status and handles one event id once", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    expect(
+      (await webhook({ id: "sub_a", status: "active", current_end: future }, "e1")).status,
+    ).toBe(200);
+    expect((await getSubscription(a.id))?.status).toBe("active");
+    // A redelivery of the same event id with different content does nothing.
+    expect((await webhook({ id: "sub_a", status: "halted" }, "e1")).status).toBe(200);
+    expect((await getSubscription(a.id))?.status).toBe("active");
+    expect((await webhook({ id: "sub_a", status: "halted" }, "e2")).status).toBe(200);
+    expect((await getSubscription(a.id))?.status).toBe("halted");
+  });
+
+  it("acknowledges and ignores unknown subscription ids", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    const res = await webhook({ id: "sub_unknown", status: "active" }, "e3");
+    expect(res.status).toBe(200);
+    expect((await getSubscription(a.id))?.status).toBe("created");
+  });
+});
+
+describe("actions", () => {
+  it("startUpgrade creates and stores a pending subscription", async () => {
+    const result = await startUpgrade({});
+    expect(result).toEqual({
+      ok: true,
+      data: { subscriptionId: "sub_new1", keyId: "rzp_test_key" },
+    });
+    expect((await getSubscription(a.id))?.status).toBe("created");
+    expect(razorpay.size).toBe(1);
+  });
+
+  it("startUpgrade is refused while a subscription is live", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    await webhook({ id: "sub_a", status: "active", current_end: future }, "e1");
+    const result = await startUpgrade({});
+    expect(result.ok).toBe(false);
+    expect(razorpay.size).toBe(0);
+  });
+
+  it("confirmUpgrade verifies against the stored id, then stores what Razorpay says", async () => {
+    await startUpgrade({});
+    razorpay.set("sub_new1", { id: "sub_new1", status: "active", current_end: future });
+    const result = await confirmUpgrade({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_new1",
+      razorpay_signature: hmac("pay_1|sub_new1", ENV.RAZORPAY_KEY_SECRET),
+    });
+    expect(result).toEqual({ ok: true, data: { premium: true } });
+    expect((await getSubscription(a.id))?.status).toBe("active");
+  });
+
+  it("confirmUpgrade refuses a bad signature", async () => {
+    await startUpgrade({});
+    razorpay.set("sub_new1", { id: "sub_new1", status: "active", current_end: future });
+    const result = await confirmUpgrade({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_new1",
+      razorpay_signature: hmac("pay_1|sub_new1", "wrong"),
+    });
+    expect(result.ok).toBe(false);
+    expect((await getSubscription(a.id))?.status).toBe("created");
+  });
+
+  it("someone else's subscription id cannot be used from confirmUpgrade", async () => {
+    // B has a genuinely paid subscription; A holds a validly signed response for it.
+    await createPendingSubscription(b.id, "sub_b", "plan_test");
+    razorpay.set("sub_b", { id: "sub_b", status: "active", current_end: future });
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    const result = await confirmUpgrade({
+      razorpay_payment_id: "pay_b",
+      razorpay_subscription_id: "sub_b",
+      razorpay_signature: hmac("pay_b|sub_b", ENV.RAZORPAY_KEY_SECRET),
+    });
+    expect(result.ok).toBe(false);
+    expect((await getSubscription(a.id))?.status).toBe("created");
+    expect((await getSubscription(a.id))?.razorpaySubscriptionId).toBe("sub_a");
+    expect((await getSubscription(b.id))?.status).toBe("created");
+  });
+
+  it("a webhook carrying another person's subscription id changes only that row", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    await createPendingSubscription(b.id, "sub_b", "plan_test");
+    await webhook(
+      { id: "sub_b", status: "active", current_end: future, notes: { userId: a.id } },
+      "e9",
+    );
+    expect((await getSubscription(a.id))?.status).toBe("created");
+    expect((await getSubscription(b.id))?.status).toBe("active");
+  });
+
+  it("cancelPremium cancels at cycle end and keeps Premium until then", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    await webhook({ id: "sub_a", status: "active", current_end: future }, "e1");
+    razorpay.set("sub_a", { id: "sub_a", status: "active", current_end: future });
+    const result = await cancelPremium({});
+    expect(result.ok).toBe(true);
+    const [, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ cancel_at_cycle_end: true });
+    const row = await getSubscription(a.id);
+    expect(row?.cancelAtCycleEnd).toBe(true);
+    expect(row?.status).toBe("active");
+  });
+
+  it("refuses everything when billing is off", async () => {
+    for (const k of Object.keys(ENV)) delete process.env[k];
+    expect((await startUpgrade({})).ok).toBe(false);
+    expect((await cancelPremium({})).ok).toBe(false);
+  });
+});

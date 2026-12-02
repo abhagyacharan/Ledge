@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AccountContent } from "@/modules/account/account-content";
 import { SettingsHome } from "@/modules/account/components/settings-home";
 import { homeSummaries } from "@/modules/account/settings-data";
+import { billingConfig } from "@/server/env";
 import { pushConfigured } from "@/server/push";
 import { requireUser } from "@/server/session";
 import { APP_VERSION } from "@/server/version";
@@ -22,6 +23,7 @@ export default async function SettingsPage() {
         summaries={summaries}
         version={APP_VERSION}
         pushOn={pushConfigured()}
+        billingOn={billingConfig() !== null}
       />
       <div className="hidden md:contents">
         <AccountContent />

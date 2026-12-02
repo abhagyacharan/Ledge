@@ -16,6 +16,7 @@ export function SettingsHome({
   summaries,
   version,
   pushOn,
+  billingOn = false,
 }: {
   user: { name: string; email: string; image: string | null };
   /** The short line at the end of each row, by section id. */
@@ -23,6 +24,8 @@ export function SettingsHome({
   version: string;
   /** Whether the server has push set up; Notifications is hidden otherwise. */
   pushOn: boolean;
+  /** Whether Razorpay billing is set up; Plan and billing is hidden otherwise. */
+  billingOn?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2 md:hidden">
@@ -55,7 +58,7 @@ export function SettingsHome({
         <section key={group} aria-label={group} className="flex flex-col gap-2">
           <GroupLabel>{group}</GroupLabel>
           <div className={settingsCard}>
-            {visibleSections(pushOn)
+            {visibleSections(pushOn, billingOn)
               .filter((s) => s.group === group && s.id !== "account")
               .map((s) => (
                 <Link
