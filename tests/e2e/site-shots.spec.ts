@@ -3,24 +3,32 @@ import { expect, test, type Page } from "@playwright/test";
 import { AUTH_FILE } from "./constants";
 
 /**
- * Captures the real app for the public page's mockups (src/modules/site). Not part of the normal
+ * Captures the real app for the public site's pictures (src/modules/site). Not part of the normal
  * run: it only does anything with SITE_SHOTS=1.
  *
  *   SITE_SHOTS=1 pnpm exec playwright test tests/e2e/site-shots.spec.ts --project=desktop
  *
  * It signs in as the seeded demo user (fresh e2e database; scripts/seed.ts holds the plan, the
  * reminder, the routines, the photo and the salary rule the shots show), writes a journal page for
- * today, turns on the salary cycle view, and saves phone screens (390 wide, 3x) and one laptop
- * screen (1440 x 900, 2x) to public/site/, plus where the phone tab bar's buttons are, so the page
- * can make them clickable. Run it before 5 pm (India time), while "Pay electricity bill" is still
- * ahead and not overdue.
+ * today, turns on the salary cycle view, sets a budget so "safe to spend" shows, and saves to
+ * public/site/:
+ *
+ * - phone screens (390 x 844, 3x): Home (the hero), Plans, Money and Journal (the tour);
+ * - laptop screens (1440 x 900, 2x): the plan page with today's plan task open, Money and Journal;
+ * - the Ledge Wrapped share card (1080 x 1350, no amounts) for the bento grid.
+ *
+ * Run it before 5 pm (India time), while "Pay electricity bill" is still ahead and not overdue.
+ * Then update the numbers the site quotes from the shots (HERO_CALLOUTS and the Money tour point
+ * in src/modules/site/content.ts).
  */
 test.skip(!process.env.SITE_SHOTS, "Set SITE_SHOTS=1 to capture screenshots for the public page");
 test.use({ storageState: AUTH_FILE });
 
 const OUT = "public/site";
-/** The phone mockup's screen below its status bar: 320 x 594 CSS px, drawn from a 390-wide page. */
-const PHONE = { width: 390, height: 724 };
+/** A modern phone's screen. The mockups crop from the top. */
+const PHONE = { width: 390, height: 844 };
+/** Room for the phone's status bar, so the app's first line clears the mockup's rounded corner. */
+const STATUS_BAR = 34;
 
 async function tidy(page: Page) {
   // Hide the Next.js dev badge and stop the caret blinking, so the shots are clean and stable.
@@ -29,6 +37,17 @@ async function tidy(page: Page) {
   });
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(600);
+}
+
+/** A phone screen with room for the status bar above the app, in the app's own background. */
+async function tidyPhone(page: Page) {
+  await tidy(page);
+  await page.evaluate((pad) => {
+    const bg = getComputedStyle(document.body).backgroundColor;
+    document.documentElement.style.background = bg;
+    document.documentElement.style.paddingTop = `${pad}px`;
+  }, STATUS_BAR);
+  await page.waitForTimeout(300);
 }
 
 test("capture the app for the public page", async ({ browser }) => {
@@ -74,6 +93,17 @@ test("capture the app for the public page", async ({ browser }) => {
     await expect(cycle).toHaveAttribute("aria-checked", "true", { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 
+  // A budget for the cycle, so Home, the Summary and the tour show "safe to spend".
+  const budget = page.getByRole("textbox", { name: "Budget per salary cycle" });
+  await expect(async () => {
+    await budget.click();
+    await budget.fill("35000");
+    await budget.press("Tab");
+    await page.waitForTimeout(1_500);
+    await page.reload();
+    await expect(budget).toHaveValue("35000", { timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+
   // A day that is going well: the overdue tasks the seed leaves (the e2e tests need them) are
   // ticked off, so Today shows what is due today and the Repeating card.
   await page.goto("/today");
@@ -85,49 +115,26 @@ test("capture the app for the public page", async ({ browser }) => {
     "Review pull requests",
     "Write project proposal",
   ]) {
-    await overdue.getByRole("checkbox", { name: `${title}: mark done` }).tap();
+    // Which tasks are overdue depends on the hour the seed ran; tick only the ones that are.
+    const box = overdue.getByRole("checkbox", { name: `${title}: mark done` });
+    if ((await box.count()) === 0) continue;
+    await box.tap();
     await expect(overdue.getByText(title, { exact: true })).toHaveCount(0, { timeout: 10_000 });
   }
 
   const screens = [
     { name: "home", path: "/" },
-    { name: "tasks", path: "/today" },
-    { name: "expenses", path: "/expenses" },
+    { name: "plans", path: "/plans" },
+    { name: "money", path: "/expenses" },
     { name: "journal", path: "/journal" },
   ];
-  let tabs: { label: string; x: number; y: number; width: number; height: number }[] = [];
   for (const screen of screens) {
     await page.goto(screen.path);
-    await tidy(page);
+    await tidyPhone(page);
     await page.screenshot({ path: `${OUT}/phone-${screen.name}.png` });
-    if (screen.name === "home") {
-      tabs = await page.evaluate(() => {
-        // The phone tab bar's links: the ones in the bottom strip of the screen.
-        const links = Array.from(document.querySelectorAll<HTMLElement>("nav a")).filter((a) => {
-          const r = a.getBoundingClientRect();
-          return r.top > window.innerHeight - 140 && r.width > 0;
-        });
-        return links.map((a) => {
-          const r = a.getBoundingClientRect();
-          return {
-            label: (a.textContent ?? "").trim(),
-            x: r.left,
-            y: r.top,
-            width: r.width,
-            height: r.height,
-          };
-        });
-      });
-    }
   }
-  // Ends with a newline, as Prettier writes it.
-  writeFileSync(
-    `${OUT}/phone-tabs.json`,
-    `${JSON.stringify({ viewport: PHONE, tabs }, null, 2)}\n`,
-  );
   await phone.close();
 
-  // The laptop: the plan's own list (its page) with today's plan task open beside it.
   const laptop = await browser.newContext({
     storageState: AUTH_FILE,
     viewport: { width: 1440, height: 900 },
@@ -136,15 +143,40 @@ test("capture the app for the public page", async ({ browser }) => {
     reducedMotion: "reduce",
   });
   const desk = await laptop.newPage();
+
+  // Tasks & Plans: the plan's own page (timeline, Up next today, the weeks). An open task would
+  // cover it, so none is opened.
   await desk.goto("/tasks");
   await desk
     .getByRole("link", { name: /^Start freelancing/ })
     .first()
     .click();
   await desk.waitForURL(/\/lists\//);
-  await desk.getByText("Write your pitch").first().click();
-  await desk.waitForURL(/task=/);
+  await expect(desk.getByRole("heading", { name: "Up next today" })).toBeVisible();
   await tidy(desk);
-  await desk.screenshot({ path: `${OUT}/laptop-list.png` });
+  await desk.screenshot({ path: `${OUT}/laptop-tasks.png` });
+
+  for (const screen of [
+    { name: "money", path: "/expenses" },
+    { name: "journal", path: "/journal" },
+  ]) {
+    await desk.goto(screen.path);
+    await tidy(desk);
+    await desk.screenshot({ path: `${OUT}/laptop-${screen.name}.png` });
+  }
+
+  // Ledge Wrapped: the last card's share picture, straight from its canvas (amounts off).
+  await desk.goto("/wrapped");
+  await tidy(desk);
+  const next = desk.getByRole("button", { name: "Next card" });
+  while (await next.isEnabled()) {
+    await next.click();
+    await desk.waitForTimeout(150);
+  }
+  const canvas = desk.locator("canvas[role=img]");
+  await expect(canvas).toBeVisible();
+  await desk.waitForTimeout(1_000);
+  const dataUrl = await canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL("image/png"));
+  writeFileSync(`${OUT}/wrapped-card.png`, Buffer.from(dataUrl.split(",")[1] ?? "", "base64"));
   await laptop.close();
 });

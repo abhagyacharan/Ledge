@@ -1,31 +1,44 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-/** The public page on a phone: nothing scrolls sideways, the menu and the phone switcher work. */
+/** The public site on a phone: nothing scrolls sideways, the menu and the switches work. */
 test.use({ storageState: { cookies: [], origins: [] } });
+
+async function sideways(page: Page) {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+}
 
 test("the public page fits a phone and its controls work", async ({ page }) => {
   await page.goto("/welcome");
   await page.waitForLoadState("networkidle");
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
 
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-
-  // The link pill becomes a menu.
+  // The links fold into a menu sheet.
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("link", { name: "FAQ" }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Menu" }).click();
+  const sheet = page.getByRole("navigation", { name: "Menu" });
+  await expect(sheet.getByRole("link", { name: "FAQ" })).toBeVisible();
+  await page.getByRole("button", { name: "Close menu" }).click();
+  await expect(sheet.getByRole("link", { name: "FAQ" })).toBeHidden();
 
-  // The screen switcher above the phone changes the screen.
-  await page
-    .getByRole("group", { name: "Screens" })
-    .getByRole("button", { name: "Journal" })
-    .click();
-  await expect(page.getByAltText(/a journal page/)).toContainClass("on");
+  // Before / With shows one card at a time.
+  const compare = page.getByRole("tablist", { name: "Compare" });
+  await compare.getByRole("tab", { name: "With Ledge" }).click();
+  await expect(page.locator("#bw-with")).toContainClass("on");
+  await expect(page.locator("#bw-before")).not.toContainClass("on");
+});
 
-  // The hero phone is on the first screen, without scrolling.
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  const phone = await page.locator(".phone-area .phone").boundingBox();
-  expect(phone?.y ?? 9999).toBeLessThan(page.viewportSize()?.height ?? 0);
+test("/install fits a phone and its step cards move with Next and Back", async ({ page }) => {
+  await page.goto("/install");
+  await page.waitForLoadState("networkidle");
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+
+  // The Pixel is an Android phone, so its steps come first.
+  const pane = page.getByRole("tabpanel", { name: "Android" });
+  await expect(pane.getByText("Open Ledge in Chrome").last()).toBeVisible();
+  await pane.getByRole("button", { name: "Next" }).click();
+  await expect(pane.getByText("Tap the ⋮ menu").last()).toBeVisible();
+  await expect(pane.getByRole("img", { name: /Android, step 2/ })).toBeVisible();
+  await pane.getByRole("button", { name: "Previous step" }).click();
+  await expect(pane.getByRole("img", { name: /Android, step 1/ })).toBeVisible();
 });

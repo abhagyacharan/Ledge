@@ -2,38 +2,31 @@
 
 import { useEffect } from "react";
 
-/** Elements that animate when they scroll into view (see "Scroll reveals" in ../site.css). */
-const TARGETS = "[data-reveal], .bw-card, .step, .foot";
-
 /**
- * Turns on the scroll reveals: adds `.motion` to the page root, then `data-in` to each target the
- * first time a fifth of it is on screen. An attribute, not a class: React rewrites the class list of
- * an element whose className changes (an FAQ item opening), which would wipe a class added here and
- * hide the item again. Does nothing with reduced motion or without IntersectionObserver,
- * so content is never left hidden.
+ * Reveal once (O's design): each `.rv` block starts soft and blurred, sharpens the first time it
+ * scrolls into view, then stays sharp. Without JavaScript, or with reduced motion, every block is
+ * simply there: the server renders them sharp and this never runs.
  */
 export function SiteMotion() {
   useEffect(() => {
-    const root = document.querySelector<HTMLElement>(".lg");
-    if (!root || !("IntersectionObserver" in window)) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const observer = new IntersectionObserver(
+    if (!("IntersectionObserver" in window)) return;
+    const blocks = Array.from(document.querySelectorAll<HTMLElement>(".lg .rv"));
+    const io = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.setAttribute("data-in", "");
-          observer.unobserve(entry.target);
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.replace("out", "in");
+          io.unobserve(e.target);
         }
       },
-      { threshold: 0.2, rootMargin: "0px 0px -8% 0px" },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
     );
-    root.querySelectorAll(TARGETS).forEach((el) => observer.observe(el));
-    root.classList.add("motion");
-    return () => {
-      observer.disconnect();
-      root.classList.remove("motion");
-    };
+    for (const el of blocks) {
+      el.classList.add("out");
+      io.observe(el);
+    }
+    return () => io.disconnect();
   }, []);
   return null;
 }

@@ -1,0 +1,143 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { TOUR } from "../content";
+import { Ico } from "./icons";
+
+const AUTOPLAY_MS = 7000;
+
+/**
+ * The product tour's three tabs (Tasks & Plans, Money, Journal). The panes share one grid cell, so
+ * switching crossfades and never changes the panel's height. It moves on by itself every 7 seconds
+ * while the pointer is away, until the visitor picks a tab; with reduced motion it never moves.
+ */
+export function Tour() {
+  const [tab, setTab] = useState(0);
+  const auto = useRef(true);
+  const hover = useRef(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      if (auto.current && !hover.current && document.visibilityState === "visible") {
+        setTab((t) => (t + 1) % TOUR.length);
+      }
+    }, AUTOPLAY_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const pick = (i: number) => {
+    auto.current = false;
+    setTab(i);
+  };
+
+  return (
+    <div
+      onMouseEnter={() => (hover.current = true)}
+      onMouseLeave={() => (hover.current = false)}
+      onFocus={() => (auto.current = false)}
+    >
+      <div className="tour-tabs">
+        <div
+          className="seg slide"
+          role="tablist"
+          aria-label="Product tour"
+          style={{ "--n": TOUR.length, "--i": tab } as CSSProperties}
+        >
+          <span className="knob" aria-hidden="true" />
+          {TOUR.map((t, i) => (
+            <button
+              key={t.label}
+              type="button"
+              role="tab"
+              id={`tour-tab-${i}`}
+              aria-controls={`tour-pane-${i}`}
+              aria-selected={tab === i}
+              tabIndex={tab === i ? 0 : -1}
+              className={tab === i ? "on" : ""}
+              onClick={() => pick(i)}
+              onKeyDown={(e) => {
+                const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                if (!step) return;
+                e.preventDefault();
+                const next = (i + step + TOUR.length) % TOUR.length;
+                pick(next);
+                document.getElementById(`tour-tab-${next}`)?.focus();
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="tour-stage rv">
+        {TOUR.map((t, i) => (
+          <div
+            key={t.label}
+            id={`tour-pane-${i}`}
+            className={`tpane${tab === i ? " on" : ""}`}
+            role="tabpanel"
+            aria-labelledby={`tour-tab-${i}`}
+            aria-hidden={tab !== i}
+            inert={tab !== i}
+          >
+            <div>
+              <h3 className="tp-h">
+                {t.heading[0]}
+                <span className="ser">{t.heading[1]}</span>
+                {t.heading[2]}
+              </h3>
+              <p className="tp-line">{t.line}</p>
+              <ul className="tp-points">
+                {t.points.map((p) => (
+                  <li key={p.text}>
+                    <span className="ic">
+                      <Ico name={p.icon} size="s" />
+                    </span>
+                    {p.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="tp-shot tp-shots">
+              <div className="dk tp-l">
+                <div className="dk-bar" aria-hidden="true">
+                  <span className="d" />
+                  <span className="d" />
+                  <span className="d" />
+                  <span className="url">{t.url}</span>
+                </div>
+                <div className="dk-shot">
+                  <Image
+                    className="shot-img"
+                    src={t.laptop.src}
+                    alt={t.laptop.alt}
+                    width={1440}
+                    height={900}
+                    sizes="(max-width: 720px) 1px, (max-width: 1080px) 70vw, 560px"
+                  />
+                </div>
+              </div>
+              <div className="tp-m">
+                <div className="phone mini">
+                  <div className="screen">
+                    <Image
+                      className="shot-img"
+                      src={t.phone.src}
+                      alt={t.phone.alt}
+                      width={390}
+                      height={844}
+                      sizes="(max-width: 720px) 224px, 188px"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

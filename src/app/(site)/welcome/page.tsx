@@ -1,20 +1,10 @@
 import type { Metadata } from "next";
-import { Instrument_Serif } from "next/font/google";
 import { SitePage } from "@/modules/site/components/site-page";
-import "@/modules/site/site.css";
-
-// The site's one extra face: a serif italic for one word per headline (docs/design/screens/site/design-system.md).
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["italic"],
-});
 
 export const metadata: Metadata = {
   title: { absolute: "Ledge, the everyday ledger" },
   description:
-    "Tasks, money and a daily journal in one calm, private place. Add anything by typing or by voice.",
+    "Your day and your money, in one calm place: tasks, plans, money and a daily journal that already know about each other. Free to start.",
 };
 
 /**
@@ -22,9 +12,5 @@ export const metadata: Metadata = {
  * signed-in people get Home at / as before.
  */
 export default function WelcomePage() {
-  return (
-    <div className={`${instrumentSerif.variable} flex flex-1 flex-col`}>
-      <SitePage />
-    </div>
-  );
+  return <SitePage />;
 }

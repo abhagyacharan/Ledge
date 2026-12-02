@@ -1,52 +1,45 @@
 "use client";
 
-import { Menu } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { NAV_ITEMS, SITE_LINKS } from "../content";
-
-/** The nav at the top of the hero: wordmark, the frosted link pill (a menu on phones) and Log in. */
-export function SiteNav() {
-  return <NavBar className="nav" label="Main" />;
-}
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Brand } from "@/components/shell/brand";
+import { NAV_SECTIONS, SITE_LINKS } from "../content";
+import { Ico } from "./icons";
 
 /**
- * The same nav as a slim frosted bar that follows the visitor down the page (O, 2026-11-22). It
- * appears only below the hero, slides away while scrolling down to read and comes back on the
- * first scroll up. The link for the section on screen is highlighted. While hidden it is inert, so
- * keyboard users meet one nav, not two.
+ * The site's nav, no pill (O's design, 2026-12-02): the logo on the left, the links floating as
+ * plain text in the middle, Sign in and Start free on the right. Transparent at the top of the page;
+ * once the page scrolls it gets the canvas colour and a hairline under it. It slides away while you
+ * scroll down to read and comes back on the first scroll up. On phones the links move into a
+ * full-width sheet behind a menu button.
+ *
+ * `base` is where the section links point: "" on the home page (same-page jumps), "/welcome" on
+ * /install so they lead back to the home page's sections for everyone, signed in or not.
  */
-export function FloatingNav() {
-  const [show, setShow] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [active, setActive] = useState<string | null>(null);
-  const menuOpenRef = useRef(menuOpen);
+export function SiteNav({ base = "", current }: { base?: string; current?: "install" }) {
+  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(false);
+  const openRef = useRef(open);
 
   useEffect(() => {
-    menuOpenRef.current = menuOpen;
-  }, [menuOpen]);
+    openRef.current = open;
+  }, [open]);
 
-  // Show on scroll up past the hero, hide on scroll down or back at the top.
   useEffect(() => {
-    const hero = document.getElementById("top");
     let lastY = window.scrollY;
     let frame = 0;
     const update = () => {
       frame = 0;
       const y = window.scrollY;
-      const pastHero = y > (hero?.offsetHeight ?? 600) - 40;
-      if (!pastHero) {
-        setShow(false);
-        setMenuOpen(false);
-      } else if (y < lastY - 4) {
-        setShow(true);
-      } else if (y > lastY + 4 && !menuOpenRef.current) {
-        setShow(false);
-      }
-      if (Math.abs(y - lastY) > 4) lastY = y;
+      setScrolled(y > 8);
+      if (y > lastY + 6 && y > 160 && !openRef.current) setHidden(true);
+      else if (y < lastY - 6) setHidden(false);
+      lastY = y;
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
@@ -54,93 +47,93 @@ export function FloatingNav() {
     };
   }, []);
 
-  // Which section is in the middle of the screen.
+  // Escape closes the phone menu.
   useEffect(() => {
-    if (!("IntersectionObserver" in window)) return;
-    const sections = NAV_ITEMS.map((item) => document.querySelector(item.href)).filter(
-      (el): el is Element => el !== null,
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(`#${entry.target.id}`);
-        }
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    sections.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  /** On the home page a section link scrolls in place and keeps the address tidy. */
+  const jump = (id: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+    setOpen(false);
+    if (base) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const top = el.getBoundingClientRect().top + window.scrollY - 80;
+    window.scrollTo({ top: Math.max(0, top), behavior: still ? "auto" : "smooth" });
+    history.replaceState(null, "", `#${id}`);
+  };
+
+  const barClass = `nbar${scrolled ? " scrolled" : ""}${open ? " open" : ""}`;
 
   return (
-    <div className="fnav" data-show={show ? "" : undefined} inert={!show} aria-hidden={!show}>
-      <NavBar
-        className="fnav-in"
-        label="Sections"
-        active={active}
-        menuOpen={menuOpen}
-        onMenuOpenChange={setMenuOpen}
-      />
-    </div>
-  );
-}
-
-function NavBar({
-  className,
-  label,
-  active = null,
-  menuOpen,
-  onMenuOpenChange,
-}: {
-  className: string;
-  label: string;
-  active?: string | null;
-  menuOpen?: boolean;
-  onMenuOpenChange?: (open: boolean) => void;
-}) {
-  const [ownOpen, setOwnOpen] = useState(false);
-  const open = menuOpen ?? ownOpen;
-  const setOpen = onMenuOpenChange ?? setOwnOpen;
-  return (
-    <nav className={className} aria-label={label}>
-      {/* The footer's big "Ledge." in small: the wordmark with its orange full stop (O, 2026-11-22). */}
-      <a className="nav-wm" href="#top" aria-label="Ledge, back to the top">
-        Ledge<b aria-hidden>.</b>
-      </a>
-      <div className="navpill">
-        {NAV_ITEMS.map((item) => (
-          <a
-            key={item.href}
-            href={item.href}
-            aria-current={active === item.href ? "true" : undefined}
-          >
-            {item.label}
+    <div className={`navwrap${hidden ? " hide" : ""}`}>
+      <div className={barClass}>
+        <div className="nbar-in">
+          <a className="brand" href={base ? "/" : "#top"} aria-label="Ledge, home">
+            <Brand />
           </a>
-        ))}
-      </div>
-      <div className="nav-r">
-        <a className="login" href={SITE_LINKS.signIn}>
-          Log in
-        </a>
-        <button
-          className="menubtn"
-          type="button"
-          aria-label="Menu"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          <Menu className="i" aria-hidden />
-        </button>
-      </div>
-      {open ? (
-        <div className="mmenu">
-          {NAV_ITEMS.map((item) => (
-            <a key={item.href} href={item.href} onClick={() => setOpen(false)}>
-              {item.label}
+          <nav className="nlinks2" aria-label="Main">
+            {NAV_SECTIONS.map((s) => (
+              <a key={s.id} href={`${base}#${s.id}`} onClick={jump(s.id)}>
+                {s.label}
+              </a>
+            ))}
+            <a href={SITE_LINKS.install} aria-current={current === "install" ? "page" : undefined}>
+              Install
             </a>
-          ))}
+          </nav>
+          <div className="nright2">
+            <a className="signin" href={SITE_LINKS.signIn}>
+              Sign in
+            </a>
+            <a className="startbtn" href={SITE_LINKS.start}>
+              Start free
+            </a>
+            <button
+              className="menubtn2"
+              type="button"
+              aria-label={open ? "Close menu" : "Menu"}
+              aria-expanded={open}
+              aria-controls="site-menu"
+              onClick={() => setOpen((o) => !o)}
+            >
+              <Ico name={open ? "close" : "menu"} />
+            </button>
+          </div>
         </div>
-      ) : null}
-    </nav>
+        {open ? (
+          <nav className="sheet" id="site-menu" aria-label="Menu">
+            {NAV_SECTIONS.map((s) => (
+              <a key={s.id} className="lk" href={`${base}#${s.id}`} onClick={jump(s.id)}>
+                {s.label}
+                <Ico name="chevronRight" size="s" />
+              </a>
+            ))}
+            <a
+              className="lk"
+              href={SITE_LINKS.install}
+              aria-current={current === "install" ? "page" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              Install
+              <Ico name="chevronRight" size="s" />
+            </a>
+            <a className="cta" href={SITE_LINKS.start}>
+              Start free
+              <span className="arr">
+                <Ico name="arrowUpRight" />
+              </span>
+            </a>
+          </nav>
+        ) : null}
+      </div>
+    </div>
   );
 }
