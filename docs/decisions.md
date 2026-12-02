@@ -954,5 +954,5 @@ O tried the fifteen changes and asked for three fixes.
 - **Hosting:** Oracle Cloud's Always Free tier first. O is likely the only user for now and does not want to pay to keep a server running. It is the same Docker Compose setup, so moving to a paid provider later is a redeploy plus a backup restore. Oracle's free Ampere machines are ARM, so the images must build for arm64 (Node and Postgres both publish arm64 images).
 - **Payments:** Razorpay (UPI AutoPay and cards, pays out in India; Stripe India limits new accounts). Premium is switched on only by Razorpay's signed webhook, and checkout happens on Razorpay's own page.
 - **Plans:** Free, and Premium at ₹89 a month. Free includes 3 plans and 30 voice captures a month, counted on the server.
-- **Journal end-to-end encryption:** O is weighing it; it is not in Sprint 2 unless he says yes.
+- **Journal end-to-end encryption:** parked (O, after hearing the pros and cons). With one user who runs the server, disk encryption, encrypted backups and the PIN lock cover the realistic risks; a real version would need a long passphrase, not the PIN. Revisit if other people use Ledge (`docs/ideas.md`).
 - **Reason:** O's answers in chat (2026-12-02).
