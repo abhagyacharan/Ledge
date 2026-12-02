@@ -139,7 +139,7 @@ Opening a task swaps that column for the task's details. For a plan's task, the 
 
 ## What the AI costs, and where to see it
 
-Every request Ledge makes to Groq is counted (only the numbers, never your words). **Settings → AI usage** shows this month and last month, with an estimated cost in dollars and rupees. On Groq's free plan you pay nothing; the figure is what it would cost on the paid plan. "Ask Ledge to change this" is counted as its own kind of request. A plan costs well under one rupee.
+Every request Ledge makes to Groq is counted (only the numbers, never your words). **Settings → AI usage** shows this month and last month, with an estimated cost in rupees, with dollars beside it (rupees first since 2 December 2026). A plan's "What you told Ledge" sheet ends with that plan's own requests and rough cost. On Groq's free plan you pay nothing; the figure is what it would cost on the paid plan. "Ask Ledge to change this" is counted as its own kind of request. A plan costs well under one rupee.
 
 ## What was checked
 
@@ -171,3 +171,5 @@ Every request Ledge makes to Groq is counted (only the numbers, never your words
   - the View menu.
 - The automatic browser tests (`planner.spec.ts`) haven't been updated or run.
 - Choosing which modules sit in the phone's bottom bar (screen 10u) is left for later, as you agreed.
+
+**One page per plan (2026-12-02):** opening an active plan from Plans now goes to its list page, which has the tasks on the left and progress, milestones and the rest on the right, with a single ⋯ menu (it gained "Move up / down in Lists"). Resources start folded, and "What you told Ledge" shows each answer on its own row. See [phase-8-redesign.md](phase-8-redesign.md), "Fifteen changes from your list".

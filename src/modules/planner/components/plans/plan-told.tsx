@@ -15,11 +15,14 @@ export function PlanWhy({
   line,
   goal,
   rows,
+  aiLine,
   className,
 }: {
   line: string;
   goal: string;
   rows: ToldRow[];
+  /** "4 requests · 9,800 tokens · about ₹0.34 ($0.004)": what the AI used for this plan. */
+  aiLine?: string;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -40,26 +43,66 @@ export function PlanWhy({
           title="What you told Ledge"
           description={`${goal.length.toLocaleString("en-US")} / 1,000`}
         />
-        <SheetBody className="flex flex-col gap-4 pb-4">
-          <blockquote className="rounded-2xl bg-dash-well px-4 py-3.5 text-[15px] leading-relaxed break-words whitespace-pre-line text-dash-ink">
-            &ldquo;{goal}&rdquo;
-          </blockquote>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[13px] leading-snug">
-            {rows.map((row, i) => (
-              <div key={`${row.label}-${i}`} className="contents">
-                <dt className="text-dash-ink-soft">{row.label}</dt>
-                <dd
-                  className={cn(
-                    "text-right font-medium break-words",
-                    row.mono && "font-mono",
-                    row.text === "Skipped" && "font-normal text-dash-ink-soft",
-                  )}
-                >
-                  {row.text}
-                </dd>
-              </div>
-            ))}
-          </dl>
+        {/* Roomier (O, 2026-12-02): each question gets its own row, its answer under it, with a
+            line between, the way the task sheet lays out its details. */}
+        <SheetBody className="flex flex-col gap-6 pb-6">
+          <section aria-labelledby="told-goal">
+            <h3
+              id="told-goal"
+              className="mb-2 font-mono text-[11px] font-medium tracking-wide text-dash-ink-soft uppercase"
+            >
+              Your goal
+            </h3>
+            <blockquote className="rounded-2xl bg-dash-well px-4 py-4 text-[15px] leading-relaxed break-words whitespace-pre-line text-dash-ink">
+              &ldquo;{goal}&rdquo;
+            </blockquote>
+          </section>
+          {rows.length > 0 ? (
+            <section aria-labelledby="told-answers">
+              <h3
+                id="told-answers"
+                className="mb-2 font-mono text-[11px] font-medium tracking-wide text-dash-ink-soft uppercase"
+              >
+                Your answers
+              </h3>
+              <dl className="rounded-2xl border border-dash-edge px-4">
+                {rows.map((row, i) => (
+                  <div
+                    key={`${row.label}-${i}`}
+                    className="border-t border-dash-edge py-3.5 first:border-t-0"
+                  >
+                    <dt className="text-[13px] leading-snug text-dash-ink-soft">{row.label}</dt>
+                    <dd
+                      className={cn(
+                        "mt-1 text-[15px] leading-relaxed font-medium break-words text-dash-ink",
+                        row.mono && "font-mono text-[14px]",
+                        row.text === "Skipped" && "font-normal text-dash-ink-soft italic",
+                      )}
+                    >
+                      {row.text}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}
+          {aiLine ? (
+            // A short line on what making and changing this plan used (O, 2026-12-02).
+            <section aria-labelledby="told-ai">
+              <h3
+                id="told-ai"
+                className="mb-2 font-mono text-[11px] font-medium tracking-wide text-dash-ink-soft uppercase"
+              >
+                AI used for this plan
+              </h3>
+              <p className="rounded-2xl bg-dash-well px-4 py-3 font-mono text-[13px] text-dash-ink">
+                {aiLine}
+              </p>
+              <p className="mt-1.5 text-xs text-dash-ink-soft">
+                An estimate at Groq&apos;s paid prices; nothing is charged on the free plan.
+              </p>
+            </section>
+          ) : null}
         </SheetBody>
       </Sheet>
     </div>

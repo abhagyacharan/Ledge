@@ -206,13 +206,13 @@ describe("visibleTasks", () => {
 });
 
 describe("AI cost words", () => {
-  it("says about, in dollars and rupees", () => {
-    expect(costWords(4000, 8500)).toBe("about $0.004 (₹0.34)");
+  it("says about, in rupees then dollars", () => {
+    expect(costWords(4000, 8500)).toBe("about ₹0.34 ($0.004)");
     expect(planAiLine({ requests: 4, tokens: 9800, costMicros: 4000 }, 8500)).toBe(
-      "4 requests · 9,800 tokens · about $0.004 (₹0.34)",
+      "4 requests · 9,800 tokens · about ₹0.34 ($0.004)",
     );
     expect(planAiLine({ requests: 1, tokens: 500, costMicros: 0 }, 8500)).toBe(
-      "1 request · 500 tokens · about $0 (₹0)",
+      "1 request · 500 tokens · about ₹0 ($0)",
     );
   });
 

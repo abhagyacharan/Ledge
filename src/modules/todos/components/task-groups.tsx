@@ -48,6 +48,7 @@ export function TaskList({
   ctx,
   showList = true,
   timeOnly = false,
+  plainDone = false,
 }: {
   tasks: ViewTask[];
   allTasks: ViewTask[];
@@ -56,6 +57,8 @@ export function TaskList({
   showList?: boolean;
   /** Grouped by day already (Upcoming): rows show only the time. */
   timeOnly?: boolean;
+  /** Done rows keep a readable title (the Completed view). */
+  plainDone?: boolean;
 }) {
   return (
     <ul>
@@ -70,6 +73,7 @@ export function TaskList({
             subtasks={allTasks.filter((t) => t.parentId === task.id)}
             ctx={ctx}
             timeOnly={timeOnly}
+            plainDone={plainDone}
             context={
               showList
                 ? {

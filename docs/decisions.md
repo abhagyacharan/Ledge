@@ -910,3 +910,30 @@ O asked for money to be counted by salary cycle (salary on the second-last worki
 
 - **Decision:** `docs/` is grouped into `specs/` (one per feature, each opening with a `> **Status:**` line), `design/` (`new-design.md`, `dashboard-design.md`, `prompts/`, `screens/`) and `guides/` (`deploy.md`, `agentic-workflow.md`), with `docs/README.md` as the map. The `-spec` suffix is dropped (the folder says it), folder and file names have no spaces, and every reference in code, tests and docs was rewritten. The checklists of Phases 9 to 17 moved from CLAUDE.md §14 to `docs/reference/completed-phases.md`; §14 keeps the table and the open items.
 - **Reason:** O asked for the repo, and the docs especially, to be readable and maintainable. Twenty-odd loose files with mixed naming made specs hard to find and their status unclear; CLAUDE.md was 648 lines, past its own limit of about 500 (§17.4, O's OK in chat).
+
+## 2026-12-02: Fifteen UI changes from O's list
+
+O sent fifteen changes in one message. Built in one session; each is noted where it lives.
+
+- **Tasks rows:** a delete button at the end of each row (mouse, on hover or focus) and swipe on touch screens: right completes (green), left deletes (red), both with Undo. Built on Motion's drag, already a dependency, rather than a swipe library. The reorder handle is left out of the swipe. Every Tasks view gets it, because they all draw the same row.
+- **Task details are always a sheet over the page** (blurred behind, slides in from the right like the + sheet). The docked panel from 1200px is gone, because it squeezed the page. The drawer's own contents are unchanged. Its Delete button is red.
+- **Tasks overview:** Today and overdue shows five rows and "Show N more" (opens in place) instead of six and a link. Plans moved from a full-width card to the right column above Lists on desktop, and under Today and overdue on phones (drawn in both places, one hidden per size).
+- **Completed view:** finished titles are no longer struck through or greyed there; everywhere else they still are.
+- **Light mode colours:** high priority is a clear red (`#c8261b`) and medium a golden yellow (`#a16207`), both 4.5:1 on white; the checkbox rings use brighter versions (`--dash-bad-ring`, `--dash-warn-ring`). The old red and amber were both dark browns.
+- **Expense sheet:** Paid with is two even rows (no sideways scrolling, which ran off the screen). The fields below the title sit in one details card with a line between each, the task sheet's layout; nothing about what the fields do changed.
+- **Expense summary:** Inflows, EMIs and loans, Living expenses and Invested open their tabs for the same period (desktop tiles and phone rows). Invested has a soft green tint.
+- **Journal:** the last 14 days as dots above the day (filled where written, today ringed, each opens its day) with the current streak and "N of 14 days". The streak counts up to yesterday while today is still blank. Pure helper `recentStreak` in `calendar.ts`, tested.
+- **Sidebar:** no "Modules" label and no open-and-close sections. Home, Tasks, Expense Tracker and Journal are one short list; a line; then the views of the module you are in (Tasks: its views, Plans, lists; Expense Tracker: its tabs), scrolling on their own; a line; Search, Trash, Settings, account. Tasks and Expense Tracker go to their home page when clicked. This fixes rows sliding under Search when both sections were open.
+- **Phone tab bar:** an edge-to-edge bar on the bottom of the screen, see-through with a blur and a hairline on top (like X), instead of the floating pill. The + is orange and floats above it on the right. New CSS variable `--tabbar-h`.
+- **Plans:** Resources fold away (closed at first). An active plan with its own list now has one page: `/plans/[id]` redirects to `/lists/[id]`, and that page has the summary column on the right from 1200px (on the wide canvas). The two ⋯ menus became one: the plan menu gained "Move up / down in Lists". Finished and archived plans keep `/plans/[id]`. "What you told Ledge" is now stacked question-and-answer rows with lines between, instead of a squeezed two-column grid.
+- **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3 for §8 UX changes).
+- **Not checked:** an active plan's page in the browser (the demo account has no plans), a real phone, the e2e suite (several specs look for the old sidebar sections and the docked drawer and will need updating).
+
+## 2026-12-02: Swipe in narrow windows, bin on every row, rupees first
+
+O tried the fifteen changes and asked for three fixes.
+
+- **Swipe** turns on for a coarse pointer or a window under 768px, so it works in a desktop browser set to a phone size. Rows get `touch-action: pan-y` by hand (Motion sets it only when its own drag listener is on, and ours is off so the reorder handle can opt out), and the row links are `draggable={false}`, because a native link drag fired `pointercancel` and ended the swipe.
+- **Delete button** added to the All tasks table and the Repeating card rows, and moved 6px in from the right edge everywhere.
+- **AI cost** shows rupees big and dollars small in Settings, and `costWords` reads "about ₹0.34 ($0.004)". "What you told Ledge" gets a short "AI used for this plan" line.
+- **Reason:** O's requests in chat.

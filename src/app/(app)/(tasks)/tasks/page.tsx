@@ -1,4 +1,4 @@
-import { CircleCheckBig, TriangleAlert } from "lucide-react";
+import { CircleCheckBig } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionCard } from "@/components/dash/page-title";
@@ -15,6 +15,7 @@ import {
 } from "@/modules/todos/components/overview-parts";
 import { QuickAddButton } from "@/modules/todos/components/quick-add-button";
 import { TaskDrawerHost } from "@/modules/todos/components/task-drawer-host";
+import { MoreTaskList } from "@/modules/todos/components/more-task-list";
 import { TaskList } from "@/modules/todos/components/task-groups";
 import { TasksHeader } from "@/modules/todos/components/tasks-header";
 import { loadMoneyPeriods } from "@/modules/expenses/money-period";
@@ -36,8 +37,8 @@ import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Tasks" };
 
-/** How many rows the Today and overdue card shows before pointing to Today. */
-const TODAY_ROWS = 6;
+/** How many rows the Today and overdue card shows before its "Show more" button. */
+const TODAY_ROWS = 5;
 const STRIP_DAYS = 7;
 const GRID_DAYS = 14;
 
@@ -129,10 +130,8 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
     };
   });
 
-  // Overdue first, then today, capped so the page stays calm.
+  // Overdue first, then today; the card shows the first five and a "Show more" button.
   const rows = [...overdue, ...today];
-  const shown = rows.slice(0, TODAY_ROWS);
-  const hidden = rows.length - shown.length;
 
   return (
     <>
@@ -145,18 +144,6 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
           overdueSince={overdueSince}
           nextSeven={nextSeven}
           doneThisWeek={doneThisWeek}
-        />
-
-        <OverviewPlans
-          canPlan={plannerAvailable()}
-          plans={activePlans.map((p) => ({
-            id: p.id,
-            title: p.title,
-            done: p.progress.done,
-            total: p.progress.total,
-            health: healthFromCounts({ overdue: p.overdue, endDate: p.endDate, today: ctx.today }),
-            next: p.nextTask ? { title: p.nextTask.title, minutes: p.nextTask.minutes } : null,
-          }))}
         />
 
         <div className="grid gap-3 md:gap-4 lg:grid-cols-12 lg:items-start">
@@ -179,24 +166,28 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
                   action={<QuickAddButton />}
                 />
               ) : (
-                <TaskList tasks={shown} allTasks={[]} ctx={ctx} />
+                <MoreTaskList tasks={rows} ctx={ctx} limit={TODAY_ROWS} />
               )}
-              {hidden > 0 ? (
-                <p className="pb-2 text-[13px] text-dash-ink-soft">
-                  {overdue.length > TODAY_ROWS ? (
-                    <TriangleAlert aria-hidden className="mr-1 inline size-3.5 text-dash-bad" />
-                  ) : null}
-                  And {hidden} more in{" "}
-                  <Link
-                    href="/today"
-                    className="font-medium text-dash-ink underline underline-offset-4"
-                  >
-                    Today
-                  </Link>
-                  .
-                </p>
-              ) : null}
             </SectionCard>
+
+            {/* Phones: Plans sits right under Today and overdue (O, 2026-12-02). */}
+            <OverviewPlans
+              id="overview-plans-phone"
+              className="lg:hidden"
+              canPlan={plannerAvailable()}
+              plans={activePlans.map((p) => ({
+                id: p.id,
+                title: p.title,
+                done: p.progress.done,
+                total: p.progress.total,
+                health: healthFromCounts({
+                  overdue: p.overdue,
+                  endDate: p.endDate,
+                  today: ctx.today,
+                }),
+                next: p.nextTask ? { title: p.nextTask.title, minutes: p.nextTask.minutes } : null,
+              }))}
+            />
 
             <SectionCard
               id="overview-week"
@@ -214,6 +205,24 @@ export default async function TasksOverviewPage({ searchParams }: PageProps<"/ta
           </div>
 
           <div className="flex min-w-0 flex-col gap-3 md:gap-4 lg:col-span-5">
+            {/* Desktop: Plans sits above Lists, in the same column (O, 2026-12-02). */}
+            <OverviewPlans
+              id="overview-plans-desk"
+              className="hidden lg:block"
+              canPlan={plannerAvailable()}
+              plans={activePlans.map((p) => ({
+                id: p.id,
+                title: p.title,
+                done: p.progress.done,
+                total: p.progress.total,
+                health: healthFromCounts({
+                  overdue: p.overdue,
+                  endDate: p.endDate,
+                  today: ctx.today,
+                }),
+                next: p.nextTask ? { title: p.nextTask.title, minutes: p.nextTask.minutes } : null,
+              }))}
+            />
             <SectionCard id="overview-lists" heading="Lists" aside={<NewListButton />}>
               <ListsProgress
                 lists={lists}

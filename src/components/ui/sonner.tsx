@@ -28,7 +28,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // phone tab bar, with its action in bold. Errors keep their icon so they never rest on colour.
       position="bottom-center"
       offset={{ bottom: 24 }}
-      mobileOffset={{ bottom: "calc(var(--tabbar-gap) + 5rem)", left: 16, right: 16 }}
+      mobileOffset={{ bottom: "calc(var(--tabbar-h) + 5.5rem)", left: 16, right: 16 }}
       style={
         {
           "--normal-bg": "var(--dash-ink)",

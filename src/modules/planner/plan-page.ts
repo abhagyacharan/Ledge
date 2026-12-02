@@ -216,4 +216,3 @@ export function applyListView<T extends ViewTask>(
 export function finishLine(done: number, total: number, cut: number): string {
   return `${done} of ${total} done${cut > 0 ? `, ${cut} cut` : ""}`;
 }
-

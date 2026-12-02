@@ -61,6 +61,8 @@
   --color-dash-bad-bg: var(--dash-bad-bg);
   --color-dash-warn: var(--dash-warn);
   --color-dash-warn-bg: var(--dash-warn-bg);
+  --color-dash-bad-ring: var(--dash-bad-ring);
+  --color-dash-warn-ring: var(--dash-warn-ring);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -85,6 +87,8 @@
  */
 :root {
   --tabbar-gap: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  /* The phone tab bar sits on the bottom edge (O, 2026-12-02): 56px plus the home bar. */
+  --tabbar-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 :root {
@@ -192,11 +196,15 @@
   --dash-accent-on-ink: #f58445;
   --dash-good: #166534;
   --dash-good-bg: #dcfce7;
-  --dash-bad: #b42318;
+  /* Light mode red and yellow were too alike (both dark browns, O 2026-12-02): a clear red and
+     a golden yellow, each still 4.5:1 on white for text. The rings use brighter versions. */
+  --dash-bad: #c8261b;
   --dash-bad-bg: #fee4e2;
+  --dash-bad-ring: #ef4444;
   /* Delayed and medium priority (docs/design/new-design.md §2). */
-  --dash-warn: #92400e;
-  --dash-warn-bg: #fef3c7;
+  --dash-warn: #a16207;
+  --dash-warn-bg: #fef9c3;
+  --dash-warn-ring: #eab308;
 }
 .dark,
 .dark .dash {
@@ -217,8 +225,10 @@
   --dash-good-bg: #14532d;
   --dash-bad: #fca5a5;
   --dash-bad-bg: #7f1d1d;
+  --dash-bad-ring: #f87171;
   --dash-warn: #fcd34d;
   --dash-warn-bg: #713f12;
+  --dash-warn-ring: #facc15;
 }
 
 @layer base {
@@ -419,9 +429,12 @@
       transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
       opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  html[data-scrolling] [data-tabbar],
+  html[data-scrolling] [data-tabbar] {
+    transform: translateY(100%);
+    transition-duration: 220ms;
+  }
   html[data-scrolling] [data-fab] {
-    transform: translateY(calc(100% + var(--tabbar-gap) + 1rem));
+    transform: translateY(calc(var(--tabbar-h) + 5rem));
     transition-duration: 220ms;
   }
   html[data-scrolling] [data-tabbar-veil] {

@@ -2,13 +2,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * The round "+" button (docs/design/new-design.md §3). One look and one place for the whole app: Log a
- * transaction on Expense Tracker pages, Add a task everywhere else. On a phone it is 56px and sits
- * beside the 64px tab bar, on the same line (centred on it); with a mouse it floats bottom right.
- * On a phone it matches the tab bar beside it (the card surface, its edge and shadow, an ink
- * plus; O, 2026-11-15). From tablet width up it is filled with the orange.
+ * transaction on Expense Tracker pages, Add a task everywhere else. On a phone it is 56px and
+ * floats above the bottom tab bar on the right (O, 2026-12-02); with a mouse it floats bottom
+ * right. Filled with the orange everywhere.
  */
 export const FAB_CLASS =
-  "[-webkit-touch-callout:none] select-none fixed right-4 bottom-[calc(var(--tabbar-gap)+0.25rem)] z-30 grid size-14 place-items-center rounded-full border border-dash-edge bg-card text-foreground shadow-[0_12px_32px_-12px_rgb(16_24_16/0.28),0_2px_6px_-2px_rgb(16_24_16/0.08)] outline-none transition-transform duration-150 ease-snap focus-visible:ring-4 focus-visible:ring-ring/50 active:scale-95 dark:shadow-[0_14px_36px_-12px_rgb(0_0_0/0.7)] md:right-6 md:bottom-6 md:size-13 md:border-0 md:bg-dash-accent md:text-dash-on-accent md:shadow-[0_10px_28px_-10px_rgb(204_66_11/0.7)] md:dark:shadow-[0_10px_28px_-10px_rgb(204_66_11/0.7)]";
+  "[-webkit-touch-callout:none] select-none fixed right-4 bottom-[calc(var(--tabbar-h)+1rem)] z-30 grid size-14 place-items-center rounded-full bg-dash-accent text-dash-on-accent shadow-[0_10px_28px_-10px_rgb(204_66_11/0.7)] outline-none transition-transform duration-150 ease-snap focus-visible:ring-4 focus-visible:ring-ring/50 active:scale-95 md:right-6 md:bottom-6 md:size-13";
 
 /**
  * The screens of making a plan (new, a draft's steps and review, Add more tasks) have no round

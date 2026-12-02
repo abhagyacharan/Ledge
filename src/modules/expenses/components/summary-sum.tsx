@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatPercent, minorDigits } from "@/lib/money";
@@ -73,7 +74,10 @@ export function SummarySum({
   cycle = false,
   emi,
   fmt,
+  query = "",
 }: {
+  /** The period in the URL ("?y=2026&m=11"), carried to the tab a row opens. */
+  query?: string;
   totals: PeriodTotals;
   previous: PeriodTotals | null;
   previousMonth: number | null;
@@ -88,8 +92,13 @@ export function SummarySum({
       className="rounded-2xl border border-dash-edge bg-dash-card px-4 py-4 shadow-(--dash-card-shadow)"
     >
       <dl className="flex flex-col">
-        <SumRow label="Inflows" value={money(totals.income, fmt)} />
         <SumRow
+          label="Inflows"
+          value={money(totals.income, fmt)}
+          href={`/expenses/income${query}`}
+        />
+        <SumRow
+          href={`/expenses/emis${query}`}
           label="EMIs & loans"
           value={money(totals.emi, fmt, "minus")}
           sub={
@@ -99,7 +108,11 @@ export function SummarySum({
           }
           bad={emi.delayedCount > 0}
         />
-        <SumRow label="Living expenses" value={money(totals.expense, fmt, "minus")} />
+        <SumRow
+          label="Living expenses"
+          value={money(totals.expense, fmt, "minus")}
+          href={`/expenses/spending${query}`}
+        />
       </dl>
       {/* The bottom-line rule is the logo's orange double rule. */}
       <div aria-hidden className="mt-2 border-t-[3px] border-double border-dash-accent" />
@@ -148,14 +161,24 @@ function SumRow({
   value,
   sub,
   bad = false,
+  href,
 }: {
   label: string;
   value: string;
   sub?: string;
   bad?: boolean;
+  /** The tab this row opens (O, 2026-12-02). */
+  href?: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 py-1.5">
+    <div className="relative -mx-2 flex items-start justify-between gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 has-[a:hover]:bg-dash-well/70">
+      {href ? (
+        <Link
+          href={href}
+          aria-label={`Open ${label}`}
+          className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        />
+      ) : null}
       <div className="min-w-0">
         <dt className="text-[15px] font-medium">{label}</dt>
         {sub ? (
@@ -170,19 +193,48 @@ function SumRow({
 }
 
 /** Two small figure cards: what was invested and what is left after investing (screen 3a). */
-export function InvestTiles({ totals, fmt }: { totals: PeriodTotals; fmt: Fmt }) {
+export function InvestTiles({
+  totals,
+  fmt,
+  query = "",
+}: {
+  totals: PeriodTotals;
+  fmt: Fmt;
+  query?: string;
+}) {
   return (
     <dl className="grid grid-cols-2 gap-2.5">
-      <MiniTile label="Invested" value={money(totals.investment, fmt)} />
+      <MiniTile
+        label="Invested"
+        value={money(totals.investment, fmt)}
+        href={`/expenses/investments${query}`}
+        good
+      />
       <MiniTile label="Left after investing" value={money(totals.leftAfterInvesting, fmt)} />
     </dl>
   );
 }
 
-function MiniTile({ label, value }: { label: string; value: string }) {
+function MiniTile({
+  label,
+  value,
+  href,
+  good = false,
+}: {
+  label: string;
+  value: string;
+  href?: string;
+  good?: boolean;
+}) {
   return (
-    <div className="rounded-2xl border border-dash-edge bg-dash-card p-3.5 shadow-(--dash-card-shadow)">
-      <dt className="text-[13px] text-dash-ink-soft">{label}</dt>
+    <div
+      className={cn(
+        "relative rounded-2xl border p-3.5 shadow-(--dash-card-shadow)",
+        good ? GOOD_TILE : "border-dash-edge bg-dash-card",
+      )}
+    >
+      {href ? <TileLink href={href} label={label} /> : null}
+      <dt className={cn("text-[13px]", good ? "text-dash-good" : "text-dash-ink-soft")}>{label}</dt>
       <dd className="mt-1 font-display text-[22px] leading-tight font-semibold tabular-nums">
         {value}
       </dd>
@@ -202,6 +254,7 @@ export function SummaryTiles({
   emi,
   expenseCount,
   fmt,
+  query = "",
 }: {
   totals: PeriodTotals;
   previous: PeriodTotals | null;
@@ -210,11 +263,13 @@ export function SummaryTiles({
   emi: EmiProgress;
   expenseCount: number;
   fmt: Fmt;
+  /** The period in the URL ("?y=2026&m=11"), carried to the tab a tile opens. */
+  query?: string;
 }) {
   const overspent = totals.netSavings < 0;
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-      <Tile label="Inflows" value={money(totals.income, fmt)}>
+      <Tile label="Inflows" value={money(totals.income, fmt)} href={`/expenses/income${query}`}>
         {previous && previousMonth ? (
           <Change
             now={totals.income}
@@ -228,12 +283,16 @@ export function SummaryTiles({
           "money in"
         )}
       </Tile>
-      <Tile label="EMIs & loans" value={money(totals.emi, fmt)}>
+      <Tile label="EMIs & loans" value={money(totals.emi, fmt)} href={`/expenses/emis${query}`}>
         <span className={emi.delayedCount > 0 ? "font-semibold text-dash-bad" : undefined}>
           {money(emi.remainingMinor, fmt)} to pay · {emi.delayedCount} delayed
         </span>
       </Tile>
-      <Tile label="Living expenses" value={money(totals.expense, fmt)}>
+      <Tile
+        label="Living expenses"
+        value={money(totals.expense, fmt)}
+        href={`/expenses/spending${query}`}
+      >
         {expenseCount} {expenseCount === 1 ? "entry" : "entries"}
       </Tile>
       <Tile
@@ -253,7 +312,12 @@ export function SummaryTiles({
         ) : null}
         {totals.savingsRate === null ? null : ` · ${formatPercent(totals.savingsRate, fmt.locale)}`}
       </Tile>
-      <Tile label="Invested" value={money(totals.investment, fmt)}>
+      <Tile
+        label="Invested"
+        value={money(totals.investment, fmt)}
+        href={`/expenses/investments${query}`}
+        tone="good"
+      >
         {money(totals.leftAfterInvesting, fmt)} left after
       </Tile>
     </dl>
@@ -264,23 +328,41 @@ function Tile({
   label,
   value,
   accent = false,
+  tone,
+  href,
   children,
 }: {
   label: string;
   value: string;
   accent?: boolean;
+  /** "good": a hint of green (Invested, O 2026-12-02). */
+  tone?: "good";
+  /** The tab the tile opens (O, 2026-12-02). */
+  href?: string;
   children?: ReactNode;
 }) {
   return (
     <div
       className={cn(
-        "flex min-h-[112px] flex-col rounded-3xl p-4",
+        "relative flex min-h-[112px] flex-col rounded-3xl p-4 transition-[transform,box-shadow] duration-150 ease-snap has-[a:active]:scale-[0.98]",
         accent
           ? "bg-dash-accent-from text-white"
-          : "border border-dash-edge bg-dash-card shadow-(--dash-card-shadow)",
+          : tone === "good"
+            ? cn(GOOD_TILE, "border")
+            : "border border-dash-edge bg-dash-card shadow-(--dash-card-shadow) has-[a:hover]:border-dash-ink-soft/40",
       )}
     >
-      <dt className={cn("text-[13px]", accent ? "font-medium text-white" : "text-dash-ink-soft")}>
+      {href ? <TileLink href={href} label={label} /> : null}
+      <dt
+        className={cn(
+          "text-[13px]",
+          accent
+            ? "font-medium text-white"
+            : tone === "good"
+              ? "text-dash-good"
+              : "text-dash-ink-soft",
+        )}
+      >
         {label}
       </dt>
       <dd className="mt-1 font-display text-[28px] leading-tight font-semibold tabular-nums">
@@ -342,5 +424,20 @@ export function BreakdownList({ rows, fmt }: { rows: BreakdownRow[]; fmt: Fmt })
         );
       })}
     </ul>
+  );
+}
+
+/** Invested: a soft green tile, so money put to work reads apart from money spent. */
+const GOOD_TILE =
+  "border-dash-good/20 bg-[color-mix(in_oklab,var(--dash-good-bg)_55%,var(--dash-card))] shadow-(--dash-card-shadow) has-[a:hover]:border-dash-good/40";
+
+/** A link stretched over a whole tile, so the tile opens its tab while the figures stay a list. */
+function TileLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={`Open ${label}`}
+      className="absolute inset-0 z-10 rounded-[inherit] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    />
   );
 }

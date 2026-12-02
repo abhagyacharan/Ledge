@@ -40,8 +40,9 @@ export function AiUsageCard({
   const month = shown === "this" ? thisMonth : lastMonth;
   const other = shown === "this" ? lastMonth : thisMonth;
 
-  const cost = (micros: number) => formatUsd(micros);
-  const rupees = (micros: number) => formatInr(microsToPaise(micros, usdToInr));
+  // Rupees first, dollars small beside them (O, 2026-12-02).
+  const cost = (micros: number) => formatInr(microsToPaise(micros, usdToInr));
+  const dollars = (micros: number) => formatUsd(micros);
 
   const rows: { key: "voice" | "planner"; label: string; icon: ReactNode }[] = [
     { key: "voice", label: "Voice", icon: <Mic aria-hidden className="size-3.5" /> },
@@ -82,7 +83,7 @@ export function AiUsageCard({
                   {cost(m.total.costMicros)}
                 </span>
                 <span className="font-mono text-[13px] font-medium text-dash-ink-soft">
-                  {rupees(m.total.costMicros)}
+                  {dollars(m.total.costMicros)}
                 </span>
               </p>
               <p className="mt-1.5 font-mono text-xs text-dash-ink-soft">
@@ -191,7 +192,7 @@ export function AiUsageCard({
               {cost(month.total.costMicros)}
             </span>
             <span className="font-mono text-sm font-medium text-dash-ink-soft">
-              {rupees(month.total.costMicros)}
+              {dollars(month.total.costMicros)}
             </span>
           </p>
         </div>

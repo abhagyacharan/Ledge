@@ -10,15 +10,31 @@ import {
   Repeat,
   Target,
   Timer,
+  Trash2,
   TriangleAlert,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
-import { motion, useIsPresent, useReducedMotion, type TargetAndTransition } from "motion/react";
+import {
+  animate,
+  motion,
+  useDragControls,
+  useIsPresent,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+  type PanInfo,
+  type TargetAndTransition,
+} from "motion/react";
 import {
   useOptimistic,
+  useRef,
   useState,
+  useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
+  type MouseEvent as ReactMouseEvent,
   useTransition,
   type CSSProperties,
   type ReactNode,
@@ -38,7 +54,12 @@ import { cn } from "@/lib/utils";
 import { parseEstimateLine } from "@/modules/planner/estimate";
 import { minutesWords } from "@/modules/planner/plan-status";
 import type { TaskRow as TaskRowData } from "@/server/data/tasks";
-import { setTaskDoneAction, undoRecurringCompletionAction } from "../actions/tasks";
+import {
+  restoreTaskAction,
+  setTaskDoneAction,
+  trashTaskAction,
+  undoRecurringCompletionAction,
+} from "../actions/tasks";
 import { run, undoToast } from "./run-action";
 import { useTaskLinks } from "./use-task-links";
 import { useTodos } from "./todos-provider";
@@ -181,9 +202,9 @@ export function CheckboxButton({
           done
             ? "border-[1.5px] border-dash-accent bg-dash-accent text-dash-on-accent"
             : priority === 3
-              ? "border-2 border-dash-bad hover:bg-dash-bad-bg"
+              ? "border-2 border-dash-bad-ring hover:bg-dash-bad-bg"
               : priority === 2
-                ? "border-2 border-dash-warn hover:bg-dash-warn-bg"
+                ? "border-2 border-dash-warn-ring hover:bg-dash-warn-bg"
                 : "border-[1.5px] border-dash-ink-soft hover:border-dash-ink",
         )}
       >
@@ -323,6 +344,7 @@ export function TaskRow({
   dragging = false,
   timeOnly = false,
   marker,
+  plainDone = false,
 }: {
   task: TaskRowData;
   subtasks: TaskRowData[];
@@ -339,6 +361,8 @@ export function TaskRow({
   timeOnly?: boolean;
   /** A word with an icon at the start of the details line (a plan's "Milestone"). */
   marker?: ReactNode;
+  /** Done tasks keep a readable title, with no strike-through (the Completed view). */
+  plainDone?: boolean;
 }) {
   const { done, toggle, ahead } = useToggleDone(
     task.id,
@@ -363,6 +387,7 @@ export function TaskRow({
   // Estimates are the first line of a plan task's notes.
   const estimateMinutes = task.planId ? parseEstimateLine(task.notes).minutes : null;
   const exit = reduceMotion ? exitWithoutMotion(done) : done ? EXIT_AFTER_TICK : EXIT_QUICK;
+  const swipe = useSwipe({ onDone: toggle, onDelete: () => trashWithUndo(task.id) });
 
   return (
     <motion.li
@@ -373,109 +398,275 @@ export function TaskRow({
       exit={exit}
       style={liStyle}
       className={cn(
-        "group/row relative -mx-2 flex items-start gap-0.5 rounded-xl px-1 transition-colors duration-150 hover:bg-dash-well/70",
-        selected && "bg-dash-well",
+        "group/row relative -mx-2 rounded-xl",
+        swipe.active && "overflow-hidden",
         dragging &&
           "z-10 bg-dash-card shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)] ring-1 ring-dash-edge",
       )}
     >
-      {handle}
-      <CheckboxButton
-        title={task.title}
-        done={done}
-        onToggle={toggle}
-        priority={task.priority}
-        ahead={ahead}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Link
-          href={hrefFor(task.id)}
-          data-task-link
-          scroll={false}
-          className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg py-2 pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
-        >
-          <span
-            className={cn(
-              "block text-[15px] leading-snug break-words transition-colors duration-150 md:text-sm",
-              done && "text-dash-ink-soft",
-            )}
+      {swipe.active ? <SwipeBackdrop x={swipe.x} done={done} /> : null}
+      <motion.div
+        drag={swipe.enabled ? "x" : false}
+        dragListener={false}
+        dragControls={swipe.controls}
+        dragDirectionLock
+        dragMomentum={false}
+        style={{ x: swipe.x }}
+        onPointerDown={swipe.onPointerDown}
+        onDragStart={swipe.onDragStart}
+        onDragEnd={swipe.onDragEnd}
+        onClickCapture={swipe.onClickCapture}
+        className={cn(
+          "relative flex items-start gap-0.5 rounded-xl px-1 transition-colors duration-150 hover:bg-dash-well/70",
+          // Motion leaves touch-action alone when it does not listen itself (dragListener off),
+          // and without this the browser claims the touch for scrolling and cancels the swipe.
+          swipe.enabled && "touch-pan-y",
+          swipe.active ? "bg-dash-card" : selected && "bg-dash-well",
+        )}
+      >
+        {handle ? (
+          <span data-no-swipe className="contents">
+            {handle}
+          </span>
+        ) : null}
+        <CheckboxButton
+          title={task.title}
+          done={done}
+          onToggle={toggle}
+          priority={task.priority}
+          ahead={ahead}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Link
+            href={hrefFor(task.id)}
+            data-task-link
+            // No native "drag this link" gesture: it cancels the swipe in a desktop browser.
+            draggable={false}
+            scroll={false}
+            className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg py-2 pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
           >
-            {/* The strike-through draws left to right as the tick fills; a gradient line, so it
-              follows the text over every line of a long title. */}
             <span
               className={cn(
-                "bg-[linear-gradient(var(--dash-ink-soft),var(--dash-ink-soft))] bg-[position:0_58%] bg-no-repeat [box-decoration-break:clone] transition-[background-size] duration-200 ease-out",
-                done ? "bg-[length:100%_1.5px]" : "bg-[length:0%_1.5px]",
+                "block text-[15px] leading-snug break-words transition-colors duration-150 md:text-sm",
+                done && !plainDone && "text-dash-ink-soft",
               )}
             >
-              {task.title}
-            </span>
-          </span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs empty:hidden">
-            {marker}
-            <DueLabel task={task} ctx={ctx} done={done} timeOnly={timeOnly} />
-            {task.hasReminder && !done ? (
-              <span role="img" aria-label="Has a reminder" className="text-dash-ink-soft">
-                <Bell className="size-3.5" aria-hidden />
-              </span>
-            ) : null}
-            {repeatText ? (
-              <span className="inline-flex items-center gap-1 text-dash-ink-soft">
-                <Repeat className="size-3.5" aria-hidden />
-                {repeatText}
-              </span>
-            ) : null}
-            {task.priority > 0 ? (
+              {/* The strike-through draws left to right as the tick fills; a gradient line, so it
+              follows the text over every line of a long title. */}
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 font-medium",
-                  PRIORITY_STYLE[task.priority],
+                  "bg-[linear-gradient(var(--dash-ink-soft),var(--dash-ink-soft))] bg-[position:0_58%] bg-no-repeat [box-decoration-break:clone] transition-[background-size] duration-200 ease-out",
+                  done && !plainDone ? "bg-[length:100%_1.5px]" : "bg-[length:0%_1.5px]",
                 )}
               >
-                <Flag className="size-3.5" aria-hidden />
-                {PRIORITY_LABELS[task.priority]}
-                <span className="sr-only"> priority</span>
+                {task.title}
               </span>
-            ) : null}
-            {subtasks.length > 0 ? (
-              <span className="inline-flex items-center gap-1 text-dash-ink-soft">
-                <ListChecks className="size-3.5" aria-hidden />
-                <span aria-label={`${subtasksDone} of ${subtasks.length} subtasks done`}>
-                  {subtasksDone}/{subtasks.length}
+            </span>
+            <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs empty:hidden">
+              {marker}
+              <DueLabel task={task} ctx={ctx} done={done} timeOnly={timeOnly} />
+              {task.hasReminder && !done ? (
+                <span role="img" aria-label="Has a reminder" className="text-dash-ink-soft">
+                  <Bell className="size-3.5" aria-hidden />
                 </span>
-              </span>
-            ) : null}
-            {estimateMinutes !== null ? (
-              <span className="inline-flex items-center gap-1 font-mono text-dash-ink-soft">
-                <Timer className="size-3.5" aria-hidden />
-                <span className="sr-only">About </span>
-                {minutesWords(estimateMinutes)}
-              </span>
-            ) : null}
-            {context && !planTag ? (
-              <span className="inline-flex min-w-0 items-center gap-1 text-dash-ink-soft">
-                <Folder className="size-3.5 shrink-0" aria-hidden />
-                <span className="sr-only">In </span>
-                <span className="truncate">
-                  {context.parentTitle ? `${context.parentTitle} · ` : ""}
-                  {context.listName}
+              ) : null}
+              {repeatText ? (
+                <span className="inline-flex items-center gap-1 text-dash-ink-soft">
+                  <Repeat className="size-3.5" aria-hidden />
+                  {repeatText}
                 </span>
-              </span>
-            ) : null}
-          </span>
-        </Link>
-        {planTag ? (
-          // Its own tap target (10p): opens the plan, while the rest of the row opens the task.
-          <Link
-            href={`/plans/${task.planId}`}
-            className="-mb-1 inline-flex min-h-11 w-fit max-w-full items-center gap-1 rounded-lg pr-2 text-xs text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <Target aria-hidden className="size-3.5 shrink-0" />
-            <span className="sr-only">Plan: </span>
-            <span className="truncate underline-offset-4 hover:underline">{planTag}</span>
+              ) : null}
+              {task.priority > 0 ? (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 font-medium",
+                    PRIORITY_STYLE[task.priority],
+                  )}
+                >
+                  <Flag className="size-3.5" aria-hidden />
+                  {PRIORITY_LABELS[task.priority]}
+                  <span className="sr-only"> priority</span>
+                </span>
+              ) : null}
+              {subtasks.length > 0 ? (
+                <span className="inline-flex items-center gap-1 text-dash-ink-soft">
+                  <ListChecks className="size-3.5" aria-hidden />
+                  <span aria-label={`${subtasksDone} of ${subtasks.length} subtasks done`}>
+                    {subtasksDone}/{subtasks.length}
+                  </span>
+                </span>
+              ) : null}
+              {estimateMinutes !== null ? (
+                <span className="inline-flex items-center gap-1 font-mono text-dash-ink-soft">
+                  <Timer className="size-3.5" aria-hidden />
+                  <span className="sr-only">About </span>
+                  {minutesWords(estimateMinutes)}
+                </span>
+              ) : null}
+              {context && !planTag ? (
+                <span className="inline-flex min-w-0 items-center gap-1 text-dash-ink-soft">
+                  <Folder className="size-3.5 shrink-0" aria-hidden />
+                  <span className="sr-only">In </span>
+                  <span className="truncate">
+                    {context.parentTitle ? `${context.parentTitle} · ` : ""}
+                    {context.listName}
+                  </span>
+                </span>
+              ) : null}
+            </span>
           </Link>
-        ) : null}
-      </div>
+          {planTag ? (
+            // Its own tap target (10p): opens the plan, while the rest of the row opens the task.
+            <Link
+              href={`/plans/${task.planId}`}
+              draggable={false}
+              className="-mb-1 inline-flex min-h-11 w-fit max-w-full items-center gap-1 rounded-lg pr-2 text-xs text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <Target aria-hidden className="size-3.5 shrink-0" />
+              <span className="sr-only">Plan: </span>
+              <span className="truncate underline-offset-4 hover:underline">{planTag}</span>
+            </Link>
+          ) : null}
+        </div>
+        <DeleteTaskButton id={task.id} title={task.title} className="mr-1.5" />
+      </motion.div>
     </motion.li>
+  );
+}
+
+/**
+ * With a mouse: a delete button at the end of a task row, shown on hover or focus (the rows here
+ * and the All tasks table). Touch screens and narrow windows swipe left instead (O, 2026-12-02).
+ */
+export function DeleteTaskButton({
+  id,
+  title,
+  className,
+}: {
+  id: string;
+  title: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Delete ${title}`}
+      onClick={() => void trashWithUndo(id)}
+      className={cn(
+        "my-auto hidden size-9 shrink-0 place-items-center rounded-full text-dash-ink-soft opacity-0 outline-none transition-[opacity,background-color,color] duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 hover:bg-dash-bad-bg hover:text-dash-bad focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 [@media(hover:hover)]:md:grid",
+        className,
+      )}
+    >
+      <Trash2 aria-hidden className="size-4" />
+    </button>
+  );
+}
+
+/** Moves a task to Trash, with an Undo toast. Used by the delete button and the swipe. */
+async function trashWithUndo(id: string): Promise<boolean> {
+  const result = await run(trashTaskAction({ id }));
+  if (!result.ok) return false;
+  undoToast("Task moved to Trash", () => void run(restoreTaskAction({ id })));
+  return true;
+}
+
+/** How far a row has to travel (or how fast) before letting go completes or deletes it. */
+const SWIPE_DISTANCE = 96;
+const SWIPE_SPEED = 600;
+const SNAP = { type: "spring", stiffness: 500, damping: 40 } as const;
+/**
+ * Swipe is on for touch screens and for any window narrower than the tablet width (where the
+ * delete button is hidden), so it also works in a desktop browser at phone size (O, 2026-12-02).
+ */
+const COARSE = "(pointer: coarse), (max-width: 767px)";
+
+function subscribeCoarse(onChange: () => void) {
+  const mql = window.matchMedia(COARSE);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+/**
+ * Swipe on touch screens and narrow windows (O, 2026-12-02): right to complete (green), left to delete (red). The
+ * row follows the finger; let go past the line (or flick) and it acts, otherwise it springs back.
+ * A vertical scroll never starts it (direction lock), and the reorder handle is left alone.
+ */
+function useSwipe({ onDone, onDelete }: { onDone: () => void; onDelete: () => Promise<boolean> }) {
+  const enabled = useSyncExternalStore(
+    subscribeCoarse,
+    () => window.matchMedia(COARSE).matches,
+    () => false,
+  );
+  const controls = useDragControls();
+  const x = useMotionValue(0);
+  const [active, setActive] = useState(false);
+  const moved = useRef(false);
+
+  function onPointerDown(event: ReactPointerEvent) {
+    if (!enabled) return;
+    if ((event.target as Element).closest("[data-no-swipe]")) return;
+    controls.start(event);
+  }
+
+  function onDragStart() {
+    moved.current = true;
+    setActive(true);
+  }
+
+  async function onDragEnd(_: unknown, info: PanInfo) {
+    const dx = info.offset.x;
+    const flick = Math.abs(info.velocity.x) > SWIPE_SPEED && Math.abs(dx) > 24;
+    // The click that follows a drag must not open the task.
+    window.setTimeout(() => (moved.current = false), 50);
+    if (dx > SWIPE_DISTANCE || (flick && info.velocity.x > 0)) {
+      await animate(x, 0, SNAP);
+      setActive(false);
+      onDone();
+      return;
+    }
+    if (dx < -SWIPE_DISTANCE || (flick && info.velocity.x < 0)) {
+      await animate(x, -window.innerWidth, { duration: 0.2, ease: EASE_OUT });
+      if (await onDelete()) return;
+    }
+    await animate(x, 0, SNAP);
+    setActive(false);
+  }
+
+  function onClickCapture(event: ReactMouseEvent) {
+    if (!moved.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  return { enabled, controls, x, active, onPointerDown, onDragStart, onDragEnd, onClickCapture };
+}
+
+/** The colour under a swiping row: green with a tick on the left, red with a bin on the right. */
+function SwipeBackdrop({ x, done }: { x: MotionValue<number>; done: boolean }) {
+  const right = useTransform(x, [0, 24, SWIPE_DISTANCE], [0, 0.7, 1]);
+  const left = useTransform(x, [-SWIPE_DISTANCE, -24, 0], [1, 0.7, 0]);
+  const tickScale = useTransform(x, [0, SWIPE_DISTANCE], [0.6, 1]);
+  const binScale = useTransform(x, [-SWIPE_DISTANCE, 0], [1, 0.6]);
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <motion.div
+        style={{ opacity: right }}
+        className="absolute inset-0 flex items-center rounded-xl bg-emerald-600 pl-5 text-[13px] font-semibold text-white"
+      >
+        <motion.span style={{ scale: tickScale }} className="flex items-center gap-2">
+          <Check className="size-5" strokeWidth={2.5} />
+          {done ? "Mark open" : "Done"}
+        </motion.span>
+      </motion.div>
+      <motion.div
+        style={{ opacity: left }}
+        className="absolute inset-0 flex items-center justify-end rounded-xl bg-red-600 pr-5 text-[13px] font-semibold text-white"
+      >
+        <motion.span style={{ scale: binScale }} className="flex items-center gap-2">
+          Delete
+          <Trash2 className="size-5" strokeWidth={2.25} />
+        </motion.span>
+      </motion.div>
+    </div>
   );
 }

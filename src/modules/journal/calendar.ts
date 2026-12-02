@@ -56,3 +56,27 @@ export function journalDay(param: string | string[] | undefined, today: IsoDate)
   if (!value || !isIsoDate(value) || value > today) return today;
   return value;
 }
+
+/**
+ * The last `count` days up to `today`, oldest first, each marked if it has a page, and the
+ * current streak: days in a row with a page, ending today (or yesterday, while today is still
+ * open). Drawn as the small dots above the day (O, 2026-12-02).
+ */
+export function recentStreak(
+  marked: readonly IsoDate[],
+  today: IsoDate,
+  count = 14,
+): { days: { date: IsoDate; done: boolean }[]; streak: number } {
+  const set = new Set(marked);
+  const days = Array.from({ length: count }, (_, i) => {
+    const date = addDaysIso(today, i - (count - 1));
+    return { date, done: set.has(date) };
+  });
+  let day = set.has(today) ? today : addDaysIso(today, -1);
+  let streak = 0;
+  while (set.has(day)) {
+    streak += 1;
+    day = addDaysIso(day, -1);
+  }
+  return { days, streak };
+}

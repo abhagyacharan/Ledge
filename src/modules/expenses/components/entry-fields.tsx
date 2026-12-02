@@ -88,13 +88,13 @@ export function ChoiceGroup({
   clearable = false,
   hint,
   limit,
-  scroll = false,
+  twoRows = false,
   hideLabel = false,
 }: {
   /** Show only this many chips (plus the chosen one) until "N more" is tapped. */
   limit?: number;
-  /** One sideways-scrolling row instead of wrapping lines (payment methods). */
-  scroll?: boolean;
+  /** Two even rows of chips that always fit the sheet (payment methods, O 2026-12-02). */
+  twoRows?: boolean;
   /** Keep the label for screen readers only (the segmented Need or want bar). */
   hideLabel?: boolean;
   id: string;
@@ -133,8 +133,8 @@ export function ChoiceGroup({
           className={cn(
             segmented
               ? "grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-dash-well p-1"
-              : scroll
-                ? "no-scrollbar dash-fade-x -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+              : twoRows
+                ? "grid grid-flow-col grid-rows-2 auto-cols-fr gap-2"
                 : "flex flex-wrap gap-2",
           )}
         >
@@ -153,6 +153,7 @@ export function ChoiceGroup({
                       ? "bg-dash-ink text-dash-card"
                       : "bg-dash-well text-dash-ink hover:bg-dash-edge",
                   error && !segmented && !checked && "ring-1 ring-dash-bad/50",
+                  twoRows && "min-w-0 px-2",
                 )}
               >
                 <input

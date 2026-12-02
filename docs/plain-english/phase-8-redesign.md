@@ -276,3 +276,47 @@ After using Ledge on his phone, O asked for these:
 - **The locked Journal keeps the tab bar.** It used to vanish suddenly on the PIN screen. Now it stays, just like on the open Journal, and the keypad fits above it.
 
 Checked in the test browser at phone size, in dark mode. A real phone hasn't been tried yet, and light mode wasn't looked at.
+
+## Fifteen changes from your list (2026-12-02)
+
+You sent fifteen changes in one message. Here is each one in plain words.
+
+**Tasks**
+
+- **Delete from the row.** With a mouse, a small bin appears at the end of a task when you point at it. Click it and the task goes to Trash, with Undo for a few seconds.
+- **Swipe on a phone.** Slide a task to the right and the row turns green with a tick: let go past the line and it is done. Slide it to the left and it turns red with a bin: let go and it goes to Trash, with Undo. If you don't slide far enough, it springs back. Scrolling up and down never starts a swipe, and the grip you drag to reorder still works as before. This works on every Tasks page, because they all use the same row.
+- **Task details open over the page.** Clicking a task now slides its details in from the right, like the + sheet, and blurs the page behind without moving it. Before, on a wide screen, the details pushed the page aside and squeezed it. What is inside the details panel is unchanged. Its Delete button is now red.
+- **The overview is rearranged.** Today and overdue shows the first five tasks and a "Show 3 more" button that opens the rest right there. On a computer, Plans now sits in the right-hand column above Lists, the same width as Lists. On a phone, Plans comes right after Today and overdue.
+- **Completed tasks are readable.** On the Completed page, finished tasks are no longer crossed out or greyed. Everywhere else they still are, because there a line through means "this one is done".
+- **Clearer red and yellow in light mode.** High priority was a dark red and medium a dark brown, which looked almost the same. High is now a clear red and medium a golden yellow, and the round tick boxes use brighter versions of both. The text still meets the contrast rule for easy reading (4.5 to 1).
+
+**Expense Tracker**
+
+- **Paid with fits.** The ways you paid used to be one row you swiped sideways, which ran off the screen. They are now two even rows of three that always fit.
+- **The sheet looks like the task sheet.** Below the amount and the title, the fields sit in one card with a thin line between each, like the task details. Nothing about what the fields do has changed.
+- **Summary figures are buttons.** Tap Inflows, EMIs and loans, Living expenses or Invested to open that tab for the same month. Invested now has a soft green tint, so money put to work stands apart from money spent.
+
+**Journal**
+
+- **A 14-day streak.** Above the day, fourteen small dots stand for the last two weeks: filled where you wrote, an outline where you didn't, with a ring around today. Tap a dot to open that day. Beside them it says your current streak ("3-day streak") and "8 of 14 days". Today doesn't break the streak until it is over: while today's page is still blank, the streak counts up to yesterday.
+
+**The side menu and the phone bar**
+
+- **A simpler side menu.** The "Modules" label and the sections that opened and closed are gone. Home, Tasks, Expense Tracker and Journal are one short list. Under a thin line come the pages of the module you are in: for Tasks, Overview to Completed, Plans and your lists; for the Expense Tracker, its five tabs. Home and Journal have no pages of their own, so that space stays empty there. Another line, then Search, Trash, Settings and your account. Before, with both modules open, the lower rows could slide under Search; now only one module's pages are ever shown.
+- **A new phone bar.** The bottom bar is now a full-width strip along the bottom of the screen, see-through with a blur so the page shows faintly behind it, like the bar in X (Twitter). The round + is orange and floats just above it on the right. It still slides away while you scroll.
+
+**Plans**
+
+- **Resources fold away.** The Resources card on a plan's page starts closed; tap its heading to open it.
+- **One page per plan.** A plan used to have two pages: one under Plans (tasks on the left, progress and milestones on the right) and one under Lists (everything in one column, with two ⋯ buttons). Now opening a plan from Plans takes you to its list page, which has the two-column layout on a wide screen, and there is one ⋯ menu. The plan menu gained "Move up in Lists" and "Move down in Lists", which is what the second button was for. Finished and archived plans keep their page under Plans, because their lists are ordinary lists again.
+- **"What you told Ledge" has room.** Each question now has its own row with your answer under it and a line between rows, instead of a cramped two-column table.
+
+**Checked:** the type check and the code-style check pass. Of 1,134 automatic tests, 1,132 pass; the two that failed are reminder tests that fail at random in a full run (a run without these changes had more failures), and they pass when run alone. In the in-app browser: the overview, the bin on hover, the task details, the expense summary and edit sheet, the journal dots and the side menu on a computer screen; the overview, a swipe to the right and the Completed page on a phone-sized screen, in dark and light. **Not checked:** an active plan's page (the demo account has no plans), a swipe to the left, a real phone, and the browser test suite, whose side-menu and task-details tests will need updating for the new layout.
+
+### Three fixes after you tried them (2026-12-02)
+
+- **Swipe works in a narrow browser window.** Swiping only switched on for touch screens, so in a computer browser set to a phone size nothing happened. It now also switches on whenever the window is phone-narrow. Two more things stopped it there: the browser treated the drag as "drag this link somewhere", which cancelled the swipe, and it had not been told that sideways moves on a row belong to the page. Both are fixed. Swiping left now deletes, with Undo, in a phone-sized window too.
+- **The bin is on every task row.** The All tasks table (on a computer) and the Repeating card in Today were missing it; they have it now. It also sits a little further in from the right edge, so it no longer looks pressed against the side.
+- **Rupees first.** Settings › Voice & AI › AI usage now shows the rupee figure big and the dollar figure small beside it, and the table's cost column is in rupees. "What you told Ledge" on a plan has a short line at the bottom: how many AI requests the plan used and the rough cost, rupees first ("about ₹0.34 ($0.004)"), with a note that nothing is charged on Groq's free plan.
+
+**Checked:** in the in-app browser at phone size, a swipe to the left deleted a task and showed Undo (the task was put back afterwards); the bin shows on the All tasks table and inset on Today's rows; AI usage shows rupees first. **Not checked:** the AI line in "What you told Ledge" (the demo account has no plans), a real phone.

@@ -67,7 +67,6 @@ import { ListGlyph } from "../list-icons";
 import { run, undoToast } from "./run-action";
 import { repeatDate, TaskCheckbox } from "./task-row";
 import { useTodos } from "./todos-provider";
-import { DOCK_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 import { useTaskLinks } from "./use-task-links";
 import { PRIORITY_LABELS, type DateContext } from "./types";
 export type TaskDetailData = {
@@ -106,23 +105,19 @@ export function TaskDrawer({ detail, lists, ctx }: Props) {
   const router = useRouter();
   const { closeHref } = useTaskLinks();
 
-  // From 1200px the detail docks beside the list (screen 6b): no overlay, the list stays usable,
-  // and choosing another row swaps the task in place. Narrower, it is a sheet over the page.
-  const docked = useMediaQuery(DOCK_QUERY);
-
+  // The detail is always a sheet over the page, like the + sheet (O, 2026-12-02): it slides in
+  // from the right and the page behind blurs without moving. (It used to dock beside the list
+  // from 1200px, which squeezed the page.)
   function close() {
     router.replace(closeHref, { scroll: false });
   }
 
   return (
-    <Sheet open={detail !== null} onOpenChange={(open) => !open && close()} modal={!docked}>
+    <Sheet open={detail !== null} onOpenChange={(open) => !open && close()}>
       <SheetContent
         side="right"
         showCloseButton={false}
-        overlay={!docked}
-        onInteractOutside={docked ? (event) => event.preventDefault() : undefined}
-        onOpenAutoFocus={docked ? (event) => event.preventDefault() : undefined}
-        className="dash gap-0 bg-background data-[side=right]:w-full data-[side=right]:sm:max-w-[440px] md:bg-dash-card min-[1200px]:shadow-none"
+        className="dash gap-0 bg-background data-[side=right]:w-full data-[side=right]:sm:max-w-[440px] md:bg-dash-card md:data-open:slide-in-from-right-full! md:data-closed:slide-out-to-right-full! md:data-open:fade-in-100! md:data-closed:fade-out-100! md:duration-300! md:ease-sheet!"
         aria-describedby={undefined}
       >
         <SheetHeader>
@@ -720,7 +715,14 @@ function DrawerBody({
                   <FolderInput aria-hidden /> Move
                 </button>,
               )}
-          <button type="button" className={actionButton} onClick={() => void trash()}>
+          <button
+            type="button"
+            className={cn(
+              actionButton,
+              "bg-dash-bad-bg text-dash-bad hover:bg-dash-bad hover:text-white",
+            )}
+            onClick={() => void trash()}
+          >
             <Trash2 aria-hidden /> Delete
           </button>
         </div>

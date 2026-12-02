@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import { daysBetween, formatShortDay, todayIn } from "@/lib/dates";
+import { addDaysIso, daysBetween, formatShortDay, todayIn } from "@/lib/dates";
 import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import type { Period } from "@/modules/expenses/periods";
-import { journalDay, monthEnd, monthOf, monthStart } from "@/modules/journal/calendar";
+import {
+  journalDay,
+  monthEnd,
+  monthOf,
+  monthStart,
+  recentStreak,
+} from "@/modules/journal/calendar";
+import { JournalStreak } from "@/modules/journal/components/journal-streak";
 import { DayControl } from "@/modules/journal/components/day-control";
 import { JournalDay, type ShownFact } from "@/modules/journal/components/journal-day";
 import {
@@ -88,12 +95,15 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
   const date = journalDay(params.d, today);
   const month = monthOf(date);
 
-  const [entry, factsInput, marked, money] = await Promise.all([
+  const [entry, factsInput, marked, money, recent] = await Promise.all([
     getJournalEntry(userId, date),
     getDayFactsInput(userId, date, settings.timezone),
     getJournalDates(userId, monthStart(month), monthEnd(month)),
     loadMoneyPeriods(userId),
+    // The streak looks further back than 14 days, so a long run is counted in full.
+    getJournalDates(userId, addDaysIso(today, -365), today),
   ]);
+  const streak = recentStreak(recent, today);
   const isToday = date === today;
   const fmt = { currency: settings.currency, locale: settings.locale };
   const facts: ShownFact[] = buildDayFacts(factsInput, isToday, fmt).map((fact) => ({
@@ -106,6 +116,13 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
       <div className="dash mx-auto w-full max-w-[680px] pb-24">
         <header className="mb-4 flex flex-col md:mb-2">
           <h1 className="sr-only">Journal</h1>
+          <JournalStreak
+            days={streak.days}
+            streak={streak.streak}
+            today={today}
+            selected={date}
+            locale={settings.locale}
+          />
           <div className="flex items-center gap-2">
             {/* The day with its arrows (docs/design/new-design.md screens 4a and 4d). */}
             <div className="min-w-0 flex-1">
