@@ -95,18 +95,24 @@ test("the bottom tab bar, Home's tiles, the Lists menu and a list's View panel",
   await expect(bar.getByRole("link", { name: "Home" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Money" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Journal" })).toBeVisible();
-  // Search is the fifth tab; there is no More tab. The header keeps its round Search button too.
-  await expect(bar.getByRole("link", { name: "Search" })).toBeVisible();
+  // Search is the fifth tab (it opens the palette); there is no More tab. The header keeps its
+  // round Search button too.
+  await expect(bar.getByRole("button", { name: "Search" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Search tasks and expenses" })).toBeVisible();
 
-  // Search, Trash and Settings are tiles on Home.
+  // Trash and Settings are tiles on Home (Search is a tab).
   await bar.getByRole("link", { name: "Home" }).tap();
   await expect(bar.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   const more = page.getByRole("navigation", { name: "More" });
   await expect(more.getByRole("link", { name: "Settings" })).toBeVisible();
   await expect(more.getByRole("link", { name: "Trash" })).toBeVisible();
-  await expect(more.getByRole("link", { name: "Search" })).toBeVisible();
+  await expect(more.getByRole("button", { name: "Search" })).toHaveCount(0);
+
+  // The Search tab opens the palette.
+  await bar.getByRole("button", { name: "Search" }).tap();
+  await expect(page.getByPlaceholder("Jump to anything, or search")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/tasks");
 
   // The lists are on the Overview's Lists card (docs/design/new-design.md screen 2a).
