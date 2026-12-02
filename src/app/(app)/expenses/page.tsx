@@ -107,27 +107,30 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
         />
       </div>
 
-      {isCurrent ? <SafeToSpendCard data={safe} /> : null}
       <SubscriptionSuggestion suggestion={suggestion} {...fmt} />
       <SubscriptionsCard templates={templates} today={money.today} {...fmt} />
 
       <div className="grid gap-3 md:gap-4 xl:grid-cols-12 xl:items-start">
-        <section
-          aria-labelledby="breakdown-title"
-          className="order-first rounded-2xl border border-dash-edge bg-dash-card px-4 pt-4 pb-2 text-dash-ink shadow-(--dash-card-shadow) md:rounded-3xl md:px-5 xl:order-last xl:col-span-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="breakdown-title" className="text-[15px] font-semibold">
-              <span className="md:hidden">Where it went</span>
-              <span className="hidden md:inline">Expense breakdown</span>
-            </h2>
-            {breakdownPdf}
-          </div>
-          <BreakdownList
-            rows={[...breakdown.rows].sort((a, b) => b.amountMinor - a.amountMinor)}
-            fmt={fmt}
-          />
-        </section>
+        {/* The budget sits on top of the breakdown, in the same column and at the same width. */}
+        <div className="order-first flex min-w-0 flex-col gap-3 md:gap-4 xl:order-last xl:col-span-5">
+          {isCurrent ? <SafeToSpendCard data={safe} /> : null}
+          <section
+            aria-labelledby="breakdown-title"
+            className="rounded-2xl border border-dash-edge bg-dash-card px-4 pt-4 pb-2 text-dash-ink shadow-(--dash-card-shadow) md:rounded-3xl md:px-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="breakdown-title" className="text-[15px] font-semibold">
+                <span className="md:hidden">Where it went</span>
+                <span className="hidden md:inline">Expense breakdown</span>
+              </h2>
+              {breakdownPdf}
+            </div>
+            <BreakdownList
+              rows={[...breakdown.rows].sort((a, b) => b.amountMinor - a.amountMinor)}
+              fmt={fmt}
+            />
+          </section>
+        </div>
 
         <div className="xl:col-span-7">
           <CashFlowCard
