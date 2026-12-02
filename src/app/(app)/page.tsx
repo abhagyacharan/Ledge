@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { enabledModules, type AppModule } from "@/config/modules";
 import { formatShortDay, timeNowIn, todayIn } from "@/lib/dates";
 import { minorDigits } from "@/lib/money";
-import { HomeActions, SearchTile } from "@/modules/home/home-actions";
+import { HomeActions } from "@/modules/home/home-actions";
 import {
   greeting,
   healthFromCounts,
@@ -43,7 +43,7 @@ export const metadata: Metadata = { title: "Home" };
 /**
  * Home (docs/design/new-design.md §3 and screens 1a, 1b, 1e): the date, a greeting, one sentence about
  * today, the two capture buttons, then every module from the registry with one live hint. On a
- * phone Search, Trash and Settings sit underneath as tiles, since the tab bar has no room for them.
+ * phone Trash and Settings sit underneath as tiles, since the tab bar has no room for them.
  */
 export default async function HomePage() {
   const { userId, user } = await requireUser();
@@ -245,9 +245,8 @@ export default async function HomePage() {
         </nav>
 
         {/* Phone: the places that are not tabs. Desktop has them in the sidebar. */}
-        <nav aria-label="More" className="mt-2.5 grid grid-cols-3 gap-2.5 md:hidden">
-          {/* The same palette as Ctrl K and the sidebar's Search row. */}
-          <SearchTile className={tileClass} />
+        {/* Search is a tab in the bottom bar (money-first sprint), so only Trash and Settings. */}
+        <nav aria-label="More" className="mt-2.5 grid grid-cols-2 gap-2.5 md:hidden">
           <Tile href="/trash" label="Trash" icon={Trash2} />
           <Tile href="/settings" label="Settings" icon={Settings} />
         </nav>

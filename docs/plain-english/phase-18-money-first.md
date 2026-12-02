@@ -15,6 +15,7 @@ One rule applies to everything new: **one sentence or one number first, details 
 - The floating pill is gone. In its place is a plain bar fixed to the bottom of the screen, like Twitter's or Instagram's, with five tabs: **Home, Tasks, Money, Journal, Search**. Each is an icon with its name under it; the one you are on has a filled icon and a bold name.
 - The round **+** now floats just above the bar on the right. It still does what it did: Log a transaction on money pages, Add a task elsewhere, hold to speak.
 - Like before, the bar and + slide away while you scroll and come back when you stop. Tablets and laptops keep the sidebar.
+- **Search** opens the same search box as the sidebar's Search row and Ctrl K (jump to a page, or press Enter to search everything). It slides up from the bottom, and when you tap the field and the keyboard opens, the box rides up so it sits just above the keyboard. Because Search is now a tab, Home only has the Trash and Settings tiles underneath.
 
 ### 2. Reminders that work the way you expected
 
