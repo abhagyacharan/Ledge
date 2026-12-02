@@ -45,6 +45,7 @@ const signIn = (email: string, password: string) =>
 describe("forgot password", () => {
   it("emails a link to a known address and answers the same for an unknown one", async () => {
     await createTestUser("a@example.com", "Asha Rao");
+    outbox.length = 0; // the sign-up's confirmation email
     const known = await auth.api.requestPasswordReset({ body: { email: "a@example.com" } });
     const unknown = await auth.api.requestPasswordReset({ body: { email: "nobody@example.com" } });
     expect(unknown).toEqual(known);
@@ -112,6 +113,8 @@ describe("closed sign-ups", () => {
 describe("Settings › Set a password", () => {
   it("lets an account made with Google set one, then refuses a second", async () => {
     const g = await createUser("g@example.com", "G");
+    // Google vouches for the address, so such an account is verified.
+    await db.update(user).set({ emailVerified: true }).where(eq(user.id, g.id));
     await db
       .insert(account)
       .values({ accountId: "google-1", providerId: "google", userId: g.id, updatedAt: new Date() });
