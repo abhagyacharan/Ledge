@@ -19,6 +19,7 @@ import { listLists } from "@/server/data/lists";
 import { getUserSettings } from "@/server/data/settings";
 import { getVoiceConfig, type VoiceConfig } from "@/server/env";
 import { completeJson, GroqError, transcribe } from "@/server/groq";
+import { checkAllowance, FREE_VOICE_PER_MONTH } from "@/server/entitlements";
 import { takeVoiceRequest } from "@/server/voice-limit";
 
 /**
@@ -28,12 +29,13 @@ import { takeVoiceRequest } from "@/server/voice-limit";
  */
 
 export type VoiceFailure =
-  "off" | "limit_minute" | "limit_day" | "unavailable" | "rate_limited" | "empty";
+  "off" | "limit_minute" | "limit_day" | "limit_month" | "unavailable" | "rate_limited" | "empty";
 
 export const VOICE_MESSAGES: Record<VoiceFailure, string> = {
   off: "Voice capture is off.",
   limit_minute: "That's a lot of voice in a minute. Wait a moment, or type it.",
   limit_day: "That's a lot of voice today. Try again tomorrow, or type it.",
+  limit_month: `You've used your ${FREE_VOICE_PER_MONTH} voice captures this month.`,
   unavailable: "Voice is unavailable right now. Type it instead.",
   rate_limited: "Voice is busy right now. Try again in a minute, or type it.",
   empty: "Didn't catch that. Hold the button and speak.",
@@ -42,11 +44,19 @@ export const VOICE_MESSAGES: Record<VoiceFailure, string> = {
 export type VoiceOutcome<T> = { ok: true; data: T } | { ok: false; failure: VoiceFailure };
 
 /** Checks the switch and the limit, and returns the config to use. */
-async function admit(userId: string): Promise<VoiceOutcome<VoiceConfig>> {
+async function admit(
+  userId: string,
+  opts: { monthly?: boolean } = {},
+): Promise<VoiceOutcome<VoiceConfig>> {
   const config = getVoiceConfig();
   if (!config.enabled) return { ok: false, failure: "off" };
   const settings = await getUserSettings(userId);
   if (!settings.voiceEnabled) return { ok: false, failure: "off" };
+  // The monthly Free allowance counts understood captures. Checked before the daily guard so a
+  // refused request does not use up a daily slot.
+  if (opts.monthly && !(await checkAllowance(userId, "voice")).ok) {
+    return { ok: false, failure: "limit_month" };
+  }
   const taken = takeVoiceRequest(userId, config.dailyLimit);
   if (!taken.ok)
     return { ok: false, failure: taken.reason === "day" ? "limit_day" : "limit_minute" };
@@ -115,7 +125,7 @@ export async function understandForUser(
   transcript: string,
   lastPaymentMethod: string | null,
 ): Promise<VoiceOutcome<VoicePlan>> {
-  const admitted = await admit(userId);
+  const admitted = await admit(userId, { monthly: true });
   if (!admitted.ok) return admitted;
   const config = admitted.data;
 

@@ -2,6 +2,8 @@
 
 import { addDaysIso, todayIn } from "@/lib/dates";
 import { fail, ok } from "@/lib/result";
+import { billingConfig } from "@/server/env";
+import { checkAllowance } from "@/server/entitlements";
 import { guarded, NOT_FOUND, refresh } from "@/server/action-guard";
 import { createList, getList } from "@/server/data/lists";
 import { getInbox } from "@/server/data/lists";
@@ -125,6 +127,7 @@ import {
  * `getPlanAiUsage` (`@/server/data/ai-usage`), `plannerAvailable` (`@/server/planner`).
  */
 
+const UPGRADE_HREF = "/settings/billing";
 const PLAN_GONE = "That plan no longer exists.";
 const BAD_START = `Pick a start date from today up to ${START_WINDOW_DAYS} days ahead.`;
 const STEP_ORDER: PlanStep[] = ["goal", "basics", "questions", "followups", "making", "review"];
@@ -140,6 +143,15 @@ async function loadDraft(userId: string, planId: string): Promise<PlanRecord | n
   return plan && plan.status === "draft" ? plan : null;
 }
 
+/** A new plan draft counts toward the Free allowance; steps inside an existing plan never do. */
+async function monthLimit(userId: string) {
+  if ((await checkAllowance(userId, "plan")).ok) return null;
+  return fail(
+    PLANNER_MESSAGES.limit_month,
+    billingConfig() ? { upgrade: UPGRADE_HREF } : undefined,
+  );
+}
+
 const plural = (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`;
 
 // ---------------------------------------------------------------------------------------------
@@ -147,6 +159,8 @@ const plural = (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`;
 
 export async function startPlanAction(input: unknown) {
   return guarded(startPlanInput, input, async ({ goal }, userId) => {
+    const limited = await monthLimit(userId);
+    if (limited) return limited;
     const plan = await createDraft(userId, { goal, title: titleFromGoal(goal) });
     if (!plan) return fail("You have a lot of unfinished plans. Finish or delete one first.");
     refresh();
@@ -616,6 +630,8 @@ export async function planWhatsNextAction(input: unknown) {
     const plan = await getPlan(userId, planId);
     if (!plan) return fail(PLAN_GONE);
     if (plan.status !== "done") return fail("Finish this plan first, then plan what's next.");
+    const limited = await monthLimit(userId);
+    if (limited) return limited;
     const counts = await getPlanCounts(userId, planId);
     const next = await createDraft(userId, {
       goal: whatsNextGoal(plan.goal, counts),

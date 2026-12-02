@@ -1,5 +1,6 @@
 import { understandInput } from "@/modules/voice/schema";
 import { getSession } from "@/server/session";
+import { billingConfig } from "@/server/env";
 import { understandForUser, VOICE_MESSAGES } from "@/server/voice";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,15 @@ export async function POST(request: Request) {
   );
   if (!result.ok) {
     const status = result.failure === "off" ? 403 : result.failure.startsWith("limit") ? 429 : 503;
-    return json({ ok: false, error: VOICE_MESSAGES[result.failure] }, status);
+    return json(
+      {
+        ok: false,
+        error: VOICE_MESSAGES[result.failure],
+        // Lets the sheet offer Premium, only when billing is set up.
+        ...(result.failure === "limit_month" && billingConfig() ? { upgrade: true } : {}),
+      },
+      status,
+    );
   }
   return json({ ok: true, plan: result.data });
 }
