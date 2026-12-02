@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { auth } from "@/server/auth";
+import { db } from "@/server/db/client";
+import { user as userTable } from "@/server/db/schema";
 import { type TestUser } from "./fast-users";
 
 export { resetAuthData, type TestUser } from "./fast-users";
@@ -14,6 +17,10 @@ export async function createTestUser(email: string, name = "Test User"): Promise
   const result = await auth.api.signUpEmail({
     body: { email, password: TEST_PASSWORD, name },
   });
+  // New accounts must confirm their email first; tests skip the link (verify-email.test.ts follows it).
+  await db.update(userTable).set({ emailVerified: true }).where(eq(userTable.id, result.user.id));
+  // Sign-up used to start a session too; some tests expect two sessions per user (settings.test.ts).
+  await auth.api.signInEmail({ body: { email, password: TEST_PASSWORD } });
   const signIn = await auth.api.signInEmail({
     body: { email, password: TEST_PASSWORD },
     returnHeaders: true,

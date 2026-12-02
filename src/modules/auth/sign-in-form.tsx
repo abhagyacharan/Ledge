@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { FormField } from "./form-field";
 import { GoogleButton, OrDivider } from "./google-button";
+import { ResendVerification } from "./resend-verification";
 import { fieldErrors, signInSchema } from "./schema";
 
 const GENERIC_ERROR = "That email and password don't match.";
@@ -32,6 +33,7 @@ export function SignInForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
 
   // Turn the button back on when the wait is over.
@@ -47,6 +49,7 @@ export function SignInForm({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
+    setUnverifiedEmail(null);
     const parsed = signInSchema.safeParse(Object.fromEntries(new FormData(event.currentTarget)));
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
@@ -59,6 +62,11 @@ export function SignInForm({
     if (error) {
       if (error.status === 429) {
         setLockedUntil(Date.now() + LOCKOUT_MS);
+        return;
+      }
+      // Only reached with the right password, so it reveals nothing to a stranger.
+      if (error.status === 403) {
+        setUnverifiedEmail(parsed.data.email);
         return;
       }
       // Same message for unknown email and wrong password (no account enumeration).
@@ -109,6 +117,15 @@ export function SignInForm({
           <p role="alert" className="text-sm text-destructive">
             {formError}
           </p>
+        ) : null}
+        {unverifiedEmail ? (
+          <div role="alert" className="flex flex-col gap-3 rounded-xl bg-muted/60 p-3">
+            <p className="text-sm">
+              <span className="font-semibold">Confirm your email first.</span> We sent a link to{" "}
+              {unverifiedEmail} when you signed up. Open it, then sign in.
+            </p>
+            <ResendVerification email={unverifiedEmail} />
+          </div>
         ) : null}
         {until ? (
           <div role="alert" className="rounded-xl bg-muted/60 p-3">
