@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultSendDecision,
   effectiveChoice,
+  ownChoiceOf,
   isInQuietHours,
   localDateTime,
   reminderBody,
@@ -201,30 +203,42 @@ describe("isInQuietHours", () => {
 });
 
 describe("effectiveChoice", () => {
-  const since = new Date("2026-11-20T00:00:00Z");
-  const after = new Date("2026-11-21T00:00:00Z");
-  const before = new Date("2026-11-19T00:00:00Z");
-  const common = { reminderDefault: "before:30", reminderDefaultSince: since, dueTime: "17:00" };
+  const common = { reminderDefault: "before:30", dueTime: "17:00" };
 
   it("uses the task's own choice first, None included", () => {
-    expect(effectiveChoice({ ...common, own: { kind: "none" }, taskCreatedAt: after })).toEqual({
-      kind: "none",
-    });
+    expect(effectiveChoice({ ...common, own: { kind: "none" } })).toEqual({ kind: "none" });
+    expect(effectiveChoice({ ...common, own: { kind: "at_due" } })).toEqual({ kind: "at_due" });
   });
 
-  it("applies the default only to timed tasks made after it was set", () => {
-    expect(effectiveChoice({ ...common, own: null, taskCreatedAt: after })).toEqual({
+  it("applies the default to every timed task, however old", () => {
+    expect(effectiveChoice({ ...common, own: null })).toEqual({
       kind: "before",
       offsetMinutes: 30,
     });
-    expect(effectiveChoice({ ...common, own: null, taskCreatedAt: before }).kind).toBe("none");
-    expect(
-      effectiveChoice({ ...common, own: null, dueTime: null, taskCreatedAt: after }).kind,
-    ).toBe("none");
-    expect(
-      effectiveChoice({ ...common, own: null, reminderDefaultSince: null, taskCreatedAt: after })
-        .kind,
-    ).toBe("none");
+    expect(effectiveChoice({ ...common, own: null, reminderDefault: "at_due" })).toEqual({
+      kind: "at_due",
+    });
+  });
+
+  it("a row the scheduler made for the default is not the task's own choice", () => {
+    const row = {
+      kind: "at_due" as const,
+      offsetMinutes: null,
+      customDate: null,
+      customTime: null,
+    };
+    expect(ownChoiceOf(null)).toBeNull();
+    expect(ownChoiceOf(row)).toEqual({ kind: "at_due" });
+    expect(ownChoiceOf({ ...row, fromDefault: true })).toBeNull();
+    // So it follows whatever the default is now, None included.
+    const own = ownChoiceOf({ ...row, fromDefault: true });
+    expect(effectiveChoice({ ...common, own, reminderDefault: "none" }).kind).toBe("none");
+    expect(effectiveChoice({ ...common, own })).toEqual({ kind: "before", offsetMinutes: 30 });
+  });
+
+  it("never applies the default to a task without a time, or a None default", () => {
+    expect(effectiveChoice({ ...common, own: null, dueTime: null }).kind).toBe("none");
+    expect(effectiveChoice({ ...common, own: null, reminderDefault: "none" }).kind).toBe("none");
   });
 });
 
@@ -247,6 +261,35 @@ describe("sendDecision", () => {
       late: false,
     });
     expect(sendDecision(plus(7 * H), moment, plus(7 * H - 1000))).toEqual({ action: "skip" });
+  });
+
+  it("a default moment from before the default last changed is skipped, never sent", () => {
+    const since = plus(30_000);
+    expect(defaultSendDecision(plus(-1000), moment, null, since)).toEqual({ action: "wait" });
+    expect(defaultSendDecision(plus(60_000), moment, null, since)).toEqual({ action: "skip" });
+    // Even a task edited after its moment sends no backlog from before the switch.
+    expect(defaultSendDecision(plus(H), moment, plus(H - 1000), since)).toEqual({
+      action: "skip",
+    });
+  });
+
+  it("a default moment after the change follows the six-hour rule (an outage drops nothing)", () => {
+    const since = plus(-H);
+    expect(defaultSendDecision(plus(20_000), moment, null, since)).toEqual({
+      action: "send",
+      late: false,
+    });
+    expect(defaultSendDecision(plus(2 * H), moment, null, since)).toEqual({
+      action: "send",
+      late: true,
+    });
+    expect(defaultSendDecision(plus(6 * H + 1000), moment, null, since)).toEqual({
+      action: "skip",
+    });
+    expect(defaultSendDecision(plus(2 * H), moment, null, null)).toEqual({
+      action: "send",
+      late: true,
+    });
   });
 
   it("snoozes older than six hours are dropped", () => {

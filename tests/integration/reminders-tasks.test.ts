@@ -7,7 +7,7 @@ import { getTaskReminder, setTaskReminder, updateReminderSettings } from "@/serv
 import { getTaskDetail } from "@/server/data/tasks";
 import { getAllTasks } from "@/server/data/views";
 import { db } from "@/server/db/client";
-import { tasks } from "@/server/db/schema";
+import { taskReminders, tasks } from "@/server/db/schema";
 import { testAuth } from "../helpers/action-session";
 import { makeList, makeTask } from "../helpers/data";
 import { createUser, resetAuthData, type TestUser } from "../helpers/fast-users";
@@ -63,7 +63,8 @@ describe("setting, changing and clearing", () => {
 
     expect(await clearTaskReminderAction({ taskId: aTaskId })).toMatchObject({ ok: true });
     expect(await getTaskReminder(a.id, aTaskId)).toBeNull();
-    expect(await flag(a.id, aTaskId)).toBe(false);
+    // With no row of its own the timed task falls back to the default (At due time).
+    expect(await flag(a.id, aTaskId)).toBe(true);
   });
 
   it("refuses a relative reminder on a task without a date, and bad input", async () => {
@@ -140,23 +141,49 @@ describe("the bell on view rows", () => {
     await updateReminderSettings(a.id, {
       reminderDefault: value,
       reminderMorningTime: "09:00",
+      reminderEveningTime: "20:00",
+      dayNudgesOn: true,
+      billRemindersOn: true,
       quietStart: null,
       quietEnd: null,
     });
-    // Tasks made before the default changed do not get it; backdate the existing one.
+  }
+
+  it("shows for the default on every task with a time, old ones too, not date-only ones", async () => {
+    // The task made before the default changed gets it as well (since 2026-12-01).
     await db
       .update(tasks)
       .set({ createdAt: new Date(Date.now() - 86_400_000) })
       .where(eq(tasks.id, aTaskId));
-  }
-
-  it("shows for the default on a new task with a time, not for older or date-only ones", async () => {
     await setDefault("before:15");
     const fresh = (await makeTask(a.id, listId, "Fresh", { dueDate: tomorrow, dueTime: "09:00" }))
       .id;
     const dateOnly = (await makeTask(a.id, listId, "Date only", { dueDate: tomorrow })).id;
     expect(await flag(a.id, fresh)).toBe(true);
     expect(await flag(a.id, dateOnly)).toBe(false);
+    expect(await flag(a.id, aTaskId)).toBe(true);
+  });
+
+  it("a row made for a default reminder follows the default, and a duplicate does not copy it", async () => {
+    // What the scheduler leaves after sending a default reminder.
+    await db.insert(taskReminders).values({
+      userId: a.id,
+      taskId: aTaskId,
+      kind: "at_due",
+      sentKey: "sent",
+      fromDefault: true,
+    });
+    await setDefault("before:15");
+    expect(await flag(a.id, aTaskId)).toBe(true);
+    const copy = await duplicateTaskAction({ id: aTaskId });
+    if (!copy.ok) throw new Error("duplicate failed");
+    expect(await getTaskReminder(a.id, copy.data.id)).toBeNull();
+    await setDefault("none");
+    expect(await flag(a.id, aTaskId)).toBe(false);
+  });
+
+  it("shows for no default task once the default is None", async () => {
+    await setDefault("none");
     expect(await flag(a.id, aTaskId)).toBe(false);
   });
 

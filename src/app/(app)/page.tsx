@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { enabledModules, type AppModule } from "@/config/modules";
 import { formatShortDay, timeNowIn, todayIn } from "@/lib/dates";
 import { minorDigits } from "@/lib/money";
-import { HomeActions, SearchTile } from "@/modules/home/home-actions";
+import { HomeActions } from "@/modules/home/home-actions";
 import {
   greeting,
   healthFromCounts,
@@ -24,6 +24,12 @@ import {
   type TaskCounts,
 } from "@/modules/home/hints";
 import { loadMoneyPeriods } from "@/modules/expenses/money-period";
+import { formatWhole, safeLineText, untilText } from "@/modules/expenses/safe-to-spend";
+import { getSafeToSpend } from "@/server/data/safe-to-spend";
+import { ensureRecurringMade } from "@/server/data/recurring-today";
+import { WrappedHomeCard } from "@/modules/wrapped/components/wrapped-home-card";
+import { wrappedHomeYear } from "@/modules/wrapped/home-window";
+import { getWrappedYears } from "@/server/data/wrapped";
 import { getJournalEntry } from "@/server/data/journal";
 import { listPlans } from "@/server/data/plans";
 import { journalLock } from "@/server/journal-lock";
@@ -37,23 +43,32 @@ export const metadata: Metadata = { title: "Home" };
 /**
  * Home (docs/design/new-design.md §3 and screens 1a, 1b, 1e): the date, a greeting, one sentence about
  * today, the two capture buttons, then every module from the registry with one live hint. On a
- * phone Search, Trash and Settings sit underneath as tiles, since the tab bar has no room for them.
+ * phone Trash and Settings sit underneath as tiles, since the tab bar has no room for them.
  */
 export default async function HomePage() {
   const { userId, user } = await requireUser();
   const settings = await getUserSettings(userId);
   const { timezone: timeZone, locale, currency } = settings;
   const today = todayIn(timeZone);
+  // Today's repeating entries exist before anything counts them (idempotent, never throws).
+  await ensureRecurringMade(userId, today);
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));
+  // Wrapped's Home card: the year it would offer, kept only if that year has any data.
+  const offerYear = wrappedHomeYear(today, settings.wrappedDismissedYear);
+  const wrappedYear =
+    offerYear !== null && (await getWrappedYears(userId, timeZone)).includes(offerYear)
+      ? offerYear
+      : null;
 
-  const [due, done, periods, journal, lock, activePlans] = await Promise.all([
+  const [due, done, periods, journal, lock, activePlans, safe] = await Promise.all([
     getDueByTasks(userId, today),
     getCompletedTasksOn(userId, today, timeZone),
     loadMoneyPeriods(userId),
     getJournalEntry(userId, today),
     journalLock(userId),
     listPlans(userId, { status: "active" }),
+    getSafeToSpend(userId, today),
   ]);
 
   const overdueTasks = due.filter((t) => t.dueDate !== null && t.dueDate < today);
@@ -111,11 +126,37 @@ export default async function HomePage() {
         overdueNote ??
         (counts.doneToday > 0 ? `${counts.doneToday} done today` : "nothing overdue"),
     },
-    expenses: {
-      line: spent > 0 ? `${spentText} spent ${spentWhen}` : `Nothing spent ${spentWhen}`,
-      figure: <span className="font-mono tabular-nums">{spentText}</span>,
-      sub: `spent ${spentWhen}`,
-    },
+    // With a budget the Expense Tracker row says what is safe to spend until salary instead of
+    // what was spent: one line, no new card (money-first sprint, details on the Summary).
+    expenses: safe
+      ? {
+          line: (
+            <span className={safe.state === "over" ? "font-semibold text-dash-bad" : undefined}>
+              {safeLineText(safe, {
+                currency: safe.currency,
+                locale: safe.locale,
+                view: safe.view,
+                periodEnd: safe.range.to,
+              })}
+            </span>
+          ),
+          figure: (
+            <span className="font-mono tabular-nums">
+              {safe.state === "over"
+                ? `−${formatWhole(safe.overByMinor, safe.currency, safe.locale)}`
+                : formatWhole(safe.leftMinor, safe.currency, safe.locale)}
+            </span>
+          ),
+          sub:
+            safe.state === "over"
+              ? "over budget"
+              : `left · ${formatWhole(safe.perDayMinor, safe.currency, safe.locale)} a day ${untilText(safe.view, safe.range.to, safe.locale)}`,
+        }
+      : {
+          line: spent > 0 ? `${spentText} spent ${spentWhen}` : `Nothing spent ${spentWhen}`,
+          figure: <span className="font-mono tabular-nums">{spentText}</span>,
+          sub: `spent ${spentWhen}`,
+        },
     journal: {
       line: writtenAt ? (
         <span className="inline-flex items-center gap-1">
@@ -174,6 +215,14 @@ export default async function HomePage() {
           <HomeActions />
         </div>
 
+        {/* 20 Dec to 15 Jan only, until dismissed, and only for a year with something in it
+            (money-first sprint, Ledge Wrapped). */}
+        {wrappedYear !== null ? (
+          <div className="mt-4">
+            <WrappedHomeCard today={today} dismissedYear={settings.wrappedDismissedYear} />
+          </div>
+        ) : null}
+
         {/* Phone: one card of module rows. */}
         <nav aria-label="Modules" className="mt-4 md:hidden">
           <ul className="rounded-2xl border border-dash-edge bg-dash-card px-3 shadow-(--dash-card-shadow)">
@@ -196,9 +245,8 @@ export default async function HomePage() {
         </nav>
 
         {/* Phone: the places that are not tabs. Desktop has them in the sidebar. */}
-        <nav aria-label="More" className="mt-2.5 grid grid-cols-3 gap-2.5 md:hidden">
-          {/* The same palette as Ctrl K and the sidebar's Search row. */}
-          <SearchTile className={tileClass} />
+        {/* Search is a tab in the bottom bar (money-first sprint), so only Trash and Settings. */}
+        <nav aria-label="More" className="mt-2.5 grid grid-cols-2 gap-2.5 md:hidden">
           <Tile href="/trash" label="Trash" icon={Trash2} />
           <Tile href="/settings" label="Settings" icon={Settings} />
         </nav>

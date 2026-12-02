@@ -86,6 +86,9 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 
 ## Parked
 
+- 2026-12-01: **Several emotions on a journal day** (O: later, not in the money-first sprint): pick any number from a fixed list besides the one mood score; would feed the weekly review and Wrapped. Needs a column on `journal_entries`.
+- 2026-12-01: **Telegram capture bot** (O to decide): a private bot that takes "chai 20" or "pay rent tomorrow 5pm", parses it with the voice parser and replies with Undo. Details: `docs/specs/money-first-roadmap.md`.
+
 - 2026-11-30: **Salary cycle for the Expense Tracker** (O): salary arrives on the second-last working day of the month, but money is counted calendar month by calendar month, so a month's spending is split across two salaries. Ask when salary comes (optional), then show a "salary cycle" view (payday to the day before the next payday) beside the plain month view, the way CRED tracks a pay cycle. Needs a spec before building; open questions: what counts as a working day (weekends only, or bank holidays too, which need a holiday list); a payday rule (a fixed date, "last working day", "second-last working day") or learned from the Salary income entries; whether the cycle replaces the month view or is a switch in the period picker; how EMIs (counted by due date), the Summary tiles, the yearly chart, PDF reports and the Journal's spending facts follow a cycle; and what happens when a salary comes early or late.
 
 - 2026-11-23: **Sign-in extras left out of Google sign-in and forgot password** (`docs/specs/auth-google-reset.md`): (1) unlock or reset the journal PIN by signing in with Google again, instead of a password (O: "later, we can add the confirm with Google"); (2) change the password while signed in and (3) connect or disconnect Google from Settings, **both built 2026-11-23 with the Settings redesign**; (4) verify email at sign-up, which would let Google link to an existing account without a reset first.
@@ -103,15 +106,15 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
   - **AI reflection card**: a short read of the day from its tasks, spending and entry. Provider not chosen yet (Claude API or a local model); the day's data would leave the server with the Claude API.
   - **AI weekly look-back**: patterns over the last 7 days.
   - **AI prompts to answer** and **AI first draft** of an entry: offered to O, not chosen; revisit when AI is added.
-  - **On this day**: the same date a month and a year ago (entry, tasks, spending).
-  - **Weekly review page**: computed summary of the week with space to write; AI can sit on top later.
+  - **On this day**: the same date a month and a year ago (entry, tasks, spending). **Moved to the roadmap 2026-12-01** (`docs/specs/money-first-roadmap.md` §12).
+  - **Weekly review page**: computed summary of the week with space to write; AI can sit on top later. **Moved to the roadmap 2026-12-01** (§14 there).
   - **Journal in search and export**: journal pages in the app-wide search and in the JSON export (the export is a Phase 10 item).
   - **Post to blog**: a "Post" button that copies an entry into a separate draft post (never flips the private entry public), edited and then published. Open question: public pages inside Ledge (new unauthenticated surface on the same server as the finances) or export as Markdown to a separate static blog.
 - 2026-11-11: **Custom expense categories** (add, rename, recolor, retire) instead of the fixed lists in `src/modules/expenses/categories.ts`. Stored as text already, so no migration is needed to start.
-- 2026-11-11: **Monthly budgets per category**, with over-budget warnings on the summary.
-- 2026-11-11: **Recurring income and expenses** (rent, salary, subscriptions) created automatically, and editing a whole EMI series at once. Today only EMIs can be repeated, once, when added.
-- 2026-11-11: **Import from bank or UPI statements** (CSV or PDF), with duplicate detection.
-- 2026-11-11: **Investments: current value and returns** (gain or loss, XIRR), not only money put in.
+- 2026-11-11: **Monthly budgets per category**, with over-budget warnings on the summary. **Started 2026-12-01:** one total budget with safe to spend (Phase 18); per-category budgets still parked.
+- 2026-11-11: **Recurring income and expenses** (rent, salary, subscriptions) created automatically, and editing a whole EMI series at once. Today only EMIs can be repeated, once, when added. **Started 2026-12-01:** monthly repeating entries and a subscription finder (Phase 18); editing a whole EMI series still parked.
+- 2026-11-11: **Import from bank or UPI statements** (CSV or PDF), with duplicate detection. **Moved to the roadmap 2026-12-01** (§6 and §8 there: SMS forwarding, then CSV and Excel import).
+- 2026-11-11: **Investments: current value and returns** (gain or loss, XIRR), not only money put in. **Moved to the roadmap 2026-12-01** (net worth, §9 there; returns and XIRR still parked).
 - 2026-11-11: **Multi-currency** entries and conversion (today one currency per user, from Settings).
 - 2026-11-11: **More expense charts** (category trends over time, payment-method split) beyond the one cash-flow bar chart.
 - 2026-11-11: **Export expense data** as CSV and JSON. Fits the P1 export item (Phase 10).

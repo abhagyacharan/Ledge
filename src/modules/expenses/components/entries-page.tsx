@@ -10,6 +10,7 @@ import {
   paymentMethodTotals,
 } from "@/server/data/finance";
 import { requireUser } from "@/server/session";
+import { ensureRecurringMade } from "@/server/data/recurring-today";
 import type { EntryKind } from "@/server/db/schema";
 import type { Breakdown } from "./entries-overview";
 import { EntriesView } from "./entries-view";
@@ -41,6 +42,9 @@ export async function EntriesPage({
   const filtered = Boolean(filters.category || filters.q || filters.label || filters.day);
   const listRange = filters.day ? { from: filters.day, to: filters.day } : range;
 
+  // The layout renders alongside this page, so make this month's repeating entries here too.
+  await ensureRecurringMade(userId, money.today);
+
   const needsTotals = kind === "income" || kind === "investment";
   const [entries, all, breakdown, year, lastYear] = await Promise.all([
     listEntries(userId, kind, listRange, filters),
@@ -50,6 +54,8 @@ export async function EntriesPage({
     needsTotals && period.month === 1 ? money.monthTotalsFor(period.year - 1) : Promise.resolve([]),
   ]);
   const inPeriod = all ?? entries;
+  // Expected entries (made by a repeat, not yet confirmed) are listed but not counted.
+  const counted = inPeriod.filter((e) => e.confirmed);
   const totals = needsTotals ? periodTotals(year, period.month) : null;
 
   // Income: the change against the month before (screen 6e).
@@ -82,8 +88,8 @@ export async function EntriesPage({
       today={money.today}
       filters={filters}
       breakdown={breakdown}
-      periodTotalMinor={inPeriod.reduce((sum, e) => sum + e.amountMinor, 0)}
-      periodCount={inPeriod.length}
+      periodTotalMinor={counted.reduce((sum, e) => sum + e.amountMinor, 0)}
+      periodCount={counted.length}
       categoriesUsed={[...new Set(inPeriod.map((e) => e.category))]}
       labelsUsed={inPeriod.some((e) => e.spendLabel !== null)}
       change={change}

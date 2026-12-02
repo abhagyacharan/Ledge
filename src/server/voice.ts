@@ -14,6 +14,7 @@ import { resolvePlan, type ResolveEmi, unclearPlan } from "@/modules/voice/resol
 import { modelReply, type VoicePlan } from "@/modules/voice/schema";
 import { recordAiUsage } from "@/server/data/ai-usage";
 import { frequentEntryTitles, listUnpaidEmis } from "@/server/data/finance";
+import { listRules } from "@/server/data/finance-rules";
 import { listLists } from "@/server/data/lists";
 import { getUserSettings } from "@/server/data/settings";
 import { getVoiceConfig, type VoiceConfig } from "@/server/env";
@@ -120,9 +121,10 @@ export async function understandForUser(
 
   const settings = await getUserSettings(userId);
   const today = todayIn(settings.timezone);
-  const [lists, unpaid] = await Promise.all([
+  const [lists, unpaid, rules] = await Promise.all([
     listLists(userId),
     listUnpaidEmis(userId, addDaysIso(today, -60), addDaysIso(today, 45)),
+    listRules(userId),
   ]);
   const emis: ResolveEmi[] = unpaid.map((e, i) => ({
     ref: `E${i + 1}`,
@@ -195,6 +197,7 @@ export async function understandForUser(
         lists: lists.map((l) => ({ id: l.id, name: l.name, isInbox: l.isInbox })),
         emis,
         lastPaymentMethod,
+        rules,
       })
     : unclearPlan(transcript, "Couldn't work out what to add");
 

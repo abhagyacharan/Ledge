@@ -2,6 +2,8 @@
 
 **Status:** built on 24 November 2026. Checked on this computer (the settings page, setting a reminder, the bell, Done and Snooze). A real notification arriving has not been seen yet: the browser inside the Claude app refuses notifications, and your phone needs the server's real HTTPS address and the keys (below).
 
+> **Changed on 2 December 2026 (Phase 18):** tasks with a time now remind at that time by default, old ones included; date-only tasks get one grouped morning and evening nudge; bills and EMIs get their own reminders; the notification shows the logo once and a white badge. See [phase-18-money-first.md](phase-18-money-first.md). Where this page disagrees, that page wins.
+
 ## What this is
 
 A task can now carry a reminder. At the time you chose, a notification pops up on your phone (and on any computer where you turned reminders on), even when Ledge is closed. Tapping it opens the task.

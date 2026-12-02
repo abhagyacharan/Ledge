@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  Clock,
   Flag,
   FolderOpen,
   Plus,
@@ -15,12 +16,13 @@ import {
 import { AnimatePresence, motion, useReducedMotion, type Transition } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { DashButton } from "@/components/dash/dash-button";
 import { FAB_CLASS, FAB_ICON_CLASS, FabVoiceHint, noFabOnRoute } from "@/components/shell/fab";
 import { MicButton } from "@/modules/voice/components/mic-button";
 import { useHoldToTalk, useVoiceAvailable } from "@/modules/voice/components/voice-events";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -30,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useOpenOnArrival } from "@/hooks/use-open-on-arrival";
-import { timeNowIn, todayIn } from "@/lib/dates";
+import { formatDueDate, formatTime, timeNowIn, todayIn, trimTime } from "@/lib/dates";
 import type { RecurrenceMode } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import { LOG_TRANSACTION_EVENT } from "@/modules/expenses/components/transaction-launcher";
@@ -448,6 +450,32 @@ function QuickAddForm({
             ) : null}
           </div>
 
+          <WhenChips
+            due={due}
+            ctx={dateCtx}
+            onDueChange={changeDue}
+            reminder={
+              reminders.available ? (
+                <ReminderField
+                  variant="chip"
+                  value={reminder}
+                  defaultChoice={due.dueTime ? reminders.defaultChoice : null}
+                  hasDate={Boolean(due.dueDate)}
+                  hasTime={Boolean(due.dueTime)}
+                  dueDate={due.dueDate}
+                  dueTime={due.dueTime}
+                  morningTime={reminders.morningTime}
+                  dayNudges={reminders.dayNudges}
+                  today={dateCtx.today}
+                  timeZone={timeZone}
+                  locale={dateCtx.locale}
+                  onChange={setReminder}
+                  triggerClassName={CHIP_CLASS}
+                />
+              ) : null
+            }
+          />
+
           {showPlanHint ? (
             <div
               role="note"
@@ -502,36 +530,29 @@ function QuickAddForm({
                 className="-mx-1 overflow-hidden px-1"
               >
                 <div id="quick-add-more" className="flex flex-col gap-5 pb-1">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="flex flex-col gap-1.5">
-                      <span className={label}>Due</span>
-                      <DueDateField value={due} ctx={dateCtx} onChange={changeDue} />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label htmlFor="quick-add-list" className={label}>
-                        List
-                      </label>
-                      <Select
-                        value={effectiveListId}
-                        onValueChange={setListId}
-                        disabled={parsed.listId !== null}
-                      >
-                        <SelectTrigger
-                          id="quick-add-list"
-                          className="h-11 w-full rounded-xl md:h-10"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {lists.map((l) => (
-                            <SelectItem key={l.id} value={l.id}>
-                              <ListGlyph icon={l.icon} className="size-4" />
-                              {l.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  {/* Date, time and reminder are chips under the title; More options keeps the
+                      rest, so no field has two controls. */}
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="quick-add-list" className={label}>
+                      List
+                    </label>
+                    <Select
+                      value={effectiveListId}
+                      onValueChange={setListId}
+                      disabled={parsed.listId !== null}
+                    >
+                      <SelectTrigger id="quick-add-list" className="h-11 w-full rounded-xl md:h-10">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {lists.map((l) => (
+                          <SelectItem key={l.id} value={l.id}>
+                            <ListGlyph icon={l.icon} className="size-4" />
+                            {l.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div
@@ -590,26 +611,6 @@ function QuickAddForm({
                     />
                   </div>
 
-                  {reminders.available ? (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className={label}>Reminder</span>
-                      <ReminderField
-                        value={reminder}
-                        defaultChoice={due.dueTime ? reminders.defaultChoice : null}
-                        hasDate={Boolean(due.dueDate)}
-                        hasTime={Boolean(due.dueTime)}
-                        dueDate={due.dueDate}
-                        dueTime={due.dueTime}
-                        morningTime={reminders.morningTime}
-                        today={dateCtx.today}
-                        timeZone={timeZone}
-                        locale={dateCtx.locale}
-                        onChange={setReminder}
-                        triggerClassName="inline-flex min-h-11 min-w-0 items-center justify-end gap-1 rounded-full px-3 text-right text-[14px] font-medium text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50"
-                      />
-                    </div>
-                  ) : null}
-
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="quick-add-notes" className={label}>
                       Notes
@@ -652,6 +653,121 @@ function QuickAddForm({
         </DashButton>
       </SheetFooter>
     </form>
+  );
+}
+
+/** A chip under the title (date, time, reminder): a 44px target on phones, smaller with a mouse. */
+const CHIP_CLASS =
+  "inline-flex h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-dash-edge bg-dash-card px-3.5 text-[13px] font-medium text-dash-ink outline-none transition-colors duration-150 hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9";
+
+/**
+ * Date, Time and Reminder as chips in the sheet's body (docs/specs/reminders.md §3), so a time
+ * and a reminder are set without opening More options. Time and Reminder appear once there is a
+ * date: there is nothing to time or remind about without one.
+ */
+function WhenChips({
+  due,
+  ctx,
+  onDueChange,
+  reminder,
+}: {
+  due: Due;
+  ctx: DateContext;
+  onDueChange: (next: Due) => void;
+  /** The reminder chip, or null when reminders are not set up on this server. */
+  reminder: ReactNode;
+}) {
+  const [timeOpen, setTimeOpen] = useState(false);
+  const dateText = due.dueDate ? formatDueDate(due.dueDate, ctx.today, ctx.locale) : null;
+  const timeText = due.dueTime ? formatTime(due.dueTime, ctx.locale) : null;
+
+  return (
+    <div role="group" aria-label="When" className="flex flex-wrap gap-2">
+      <DueDateField
+        value={due}
+        ctx={ctx}
+        onChange={onDueChange}
+        allowTime={false}
+        trigger={() => (
+          <button
+            type="button"
+            aria-label={`Date: ${dateText ?? "none"}. Change.`}
+            className={CHIP_CLASS}
+          >
+            <CalendarDays aria-hidden className="size-4 shrink-0" />
+            <span className={cn("truncate", !dateText && "text-dash-ink-soft")}>
+              {dateText ?? "Date"}
+            </span>
+          </button>
+        )}
+      />
+      {due.dueDate ? (
+        <Popover open={timeOpen} onOpenChange={setTimeOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Time: ${timeText ?? "none"}. Change.`}
+              className={CHIP_CLASS}
+            >
+              <Clock aria-hidden className="size-4 shrink-0" />
+              <span className={cn("truncate", !timeText && "text-dash-ink-soft")}>
+                {timeText ?? "Time"}
+              </span>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            collisionPadding={16}
+            className="dash w-[min(18rem,calc(100vw-2rem))] rounded-3xl border border-dash-edge bg-dash-card p-4 text-dash-ink shadow-[0_24px_48px_-16px_rgb(0_0_0/0.3)]"
+          >
+            <label
+              htmlFor="quick-add-time"
+              className="mb-2 block font-display text-lg font-semibold"
+            >
+              Time
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="quick-add-time"
+                type="time"
+                value={due.dueTime ? trimTime(due.dueTime) : ""}
+                onChange={(e) =>
+                  onDueChange({ dueDate: due.dueDate, dueTime: e.target.value || null })
+                }
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  // Enter closes the picker; it must not save the task from inside it.
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setTimeOpen(false);
+                }}
+                className="h-11 min-w-0 flex-1 rounded-xl bg-dash-well px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-sm"
+              />
+              {due.dueTime ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDueChange({ dueDate: due.dueDate, dueTime: null });
+                    setTimeOpen(false);
+                  }}
+                  className="h-11 rounded-full px-3 text-[13px] font-medium text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => setTimeOpen(false)}
+              className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-dash-ink text-[14px] font-semibold text-dash-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9"
+            >
+              Done
+            </button>
+          </PopoverContent>
+        </Popover>
+      ) : null}
+      {due.dueDate ? reminder : null}
+    </div>
   );
 }
 

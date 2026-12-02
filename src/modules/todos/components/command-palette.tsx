@@ -18,7 +18,8 @@ import {
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Command as Cmdk } from "cmdk";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import {
   Dialog,
   DialogContent,
@@ -89,6 +90,8 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [creatingList, setCreatingList] = useState(false);
   const voice = useVoiceAvailable();
+  // Phones: the palette sits at the bottom and rides up on top of the keyboard as it opens.
+  const keyboard = useKeyboardInset(open);
 
   useEffect(() => {
     const show = () => {
@@ -142,7 +145,13 @@ export function CommandPalette() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           showCloseButton={false}
-          className="dash top-[18%] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden rounded-2xl! border border-dash-edge bg-dash-card p-0 text-dash-ink sm:max-w-xl"
+          style={
+            {
+              "--kb": `${keyboard.inset}px`,
+              "--vvh": keyboard.visible ? `${keyboard.visible}px` : "100dvh",
+            } as CSSProperties
+          }
+          className="dash top-[18%] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden rounded-2xl! border border-dash-edge bg-dash-card p-0 text-dash-ink max-sm:transition-[bottom,translate] motion-reduce:transition-none max-sm:bottom-(--kb) max-sm:max-h-[calc(var(--vvh)-1rem)] sm:max-w-xl"
         >
           <DialogHeader className="sr-only">
             <DialogTitle>Command palette</DialogTitle>
@@ -159,7 +168,7 @@ export function CommandPalette() {
               />
               <Kbd>Esc</Kbd>
             </div>
-            <Cmdk.List className="max-h-[min(60vh,26rem)] overflow-y-auto pb-2">
+            <Cmdk.List className="max-h-[min(60vh,26rem)] overflow-y-auto pb-2 max-sm:max-h-[min(60vh,calc(var(--vvh)-9rem))]">
               <Cmdk.Empty className="px-4 py-6 text-sm text-dash-ink-soft">
                 Nothing to jump to. Press Enter to search everything.
               </Cmdk.Empty>

@@ -11,6 +11,13 @@ import { CashFlowCard } from "@/modules/expenses/components/cash-flow-card";
 import { CashFlowChart } from "@/modules/expenses/components/cash-flow-chart";
 import { DownloadReport } from "@/modules/expenses/components/download-report";
 import { SummaryEmpty } from "@/modules/expenses/components/summary-empty";
+import { SafeToSpendCard } from "@/modules/expenses/components/safe-to-spend-card";
+import { getSafeToSpend } from "@/server/data/safe-to-spend";
+import { SubscriptionSuggestion } from "@/modules/expenses/components/subscription-suggestion";
+import { SubscriptionsCard } from "@/modules/expenses/components/subscriptions-card";
+import { listRecurring } from "@/server/data/finance-recurring";
+import { ensureRecurringMade } from "@/server/data/recurring-today";
+import { getSubscriptionSuggestion } from "@/server/data/subscription-suggestion";
 import { parsePeriod } from "@/modules/expenses/periods";
 import {
   annualTrend,
@@ -37,13 +44,22 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
   const cycleView = money.view === "cycle";
   const fmt = { currency: money.currency, locale: money.locale };
 
-  const [monthly, previousYear, expenseRows, emiRows] = await Promise.all([
-    money.monthTotalsFor(period.year),
-    // Only January needs last year, to compare with December.
-    period.month === 1 ? money.monthTotalsFor(period.year - 1) : Promise.resolve([]),
-    categoryTotals(userId, "expense", range),
-    emiStatusTotals(userId, range),
-  ]);
+  // Safe to spend is about now, so it shows only on the current month or cycle.
+  // The layout makes today's repeating entries too, but it renders alongside this page.
+  await ensureRecurringMade(userId, money.today);
+  const isCurrent =
+    period.year === money.defaultPeriod.year && period.month === money.defaultPeriod.month;
+  const [monthly, previousYear, expenseRows, emiRows, safe, templates, suggestion] =
+    await Promise.all([
+      money.monthTotalsFor(period.year),
+      // Only January needs last year, to compare with December.
+      period.month === 1 ? money.monthTotalsFor(period.year - 1) : Promise.resolve([]),
+      categoryTotals(userId, "expense", range),
+      emiStatusTotals(userId, range),
+      isCurrent ? getSafeToSpend(userId, money.today) : Promise.resolve(null),
+      listRecurring(userId),
+      isCurrent ? getSubscriptionSuggestion(userId, money.today) : Promise.resolve(null),
+    ]);
 
   const totals = periodTotals(monthly, period.month);
   const previous =
@@ -95,23 +111,30 @@ export default async function ExpensesSummaryPage({ searchParams }: PageProps<"/
         />
       </div>
 
+      <SubscriptionSuggestion suggestion={suggestion} {...fmt} />
+      <SubscriptionsCard templates={templates} today={money.today} {...fmt} />
+
       <div className="grid gap-3 md:gap-4 xl:grid-cols-12 xl:items-start">
-        <section
-          aria-labelledby="breakdown-title"
-          className="order-first rounded-2xl border border-dash-edge bg-dash-card px-4 pt-4 pb-2 text-dash-ink shadow-(--dash-card-shadow) md:rounded-3xl md:px-5 xl:order-last xl:col-span-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="breakdown-title" className="text-[15px] font-semibold">
-              <span className="md:hidden">Where it went</span>
-              <span className="hidden md:inline">Expense breakdown</span>
-            </h2>
-            {breakdownPdf}
-          </div>
-          <BreakdownList
-            rows={[...breakdown.rows].sort((a, b) => b.amountMinor - a.amountMinor)}
-            fmt={fmt}
-          />
-        </section>
+        {/* The budget sits on top of the breakdown, in the same column and at the same width. */}
+        <div className="order-first flex min-w-0 flex-col gap-3 md:gap-4 xl:order-last xl:col-span-5">
+          {isCurrent ? <SafeToSpendCard data={safe} /> : null}
+          <section
+            aria-labelledby="breakdown-title"
+            className="rounded-2xl border border-dash-edge bg-dash-card px-4 pt-4 pb-2 text-dash-ink shadow-(--dash-card-shadow) md:rounded-3xl md:px-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="breakdown-title" className="text-[15px] font-semibold">
+                <span className="md:hidden">Where it went</span>
+                <span className="hidden md:inline">Expense breakdown</span>
+              </h2>
+              {breakdownPdf}
+            </div>
+            <BreakdownList
+              rows={[...breakdown.rows].sort((a, b) => b.amountMinor - a.amountMinor)}
+              fmt={fmt}
+            />
+          </section>
+        </div>
 
         <div className="xl:col-span-7">
           <CashFlowCard

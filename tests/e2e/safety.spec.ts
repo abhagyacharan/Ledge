@@ -221,11 +221,13 @@ test("quick add has every task field: date, priority, notes and repeat", async (
   await page.keyboard.press("q");
   const dialog = page.getByRole("dialog", { name: "Add a task" });
   await dialog.getByLabel("Task", { exact: true }).fill("Full form task");
-  await dialog.getByRole("button", { name: "More options" }).click();
-
-  await dialog.getByRole("button", { name: /^Due date:/ }).click();
+  // Date, Time and Reminder are chips in the sheet's body (docs/specs/reminders.md §3).
+  await dialog.getByRole("button", { name: /^Date:/ }).click();
   // A quick choice closes the date picker straight away (docs/design/new-design.md screen 2e).
   await page.getByRole("button", { name: /^Tomorrow/ }).click();
+  await expect(dialog.getByRole("button", { name: /^Date: Tomorrow/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Time:/ })).toBeVisible();
+  await dialog.getByRole("button", { name: "More options" }).click();
   await dialog.getByRole("radio", { name: "High" }).check();
   await dialog.getByLabel("Notes").fill("Written in quick add");
   await dialog

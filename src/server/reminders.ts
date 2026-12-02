@@ -15,11 +15,12 @@ import {
 } from "drizzle-orm";
 import { todayIn } from "@/lib/dates";
 import {
+  defaultSendDecision,
   effectiveChoice,
+  ownChoiceOf,
   reminderBody,
   reminderMoment,
   roundKey,
-  rowToChoice,
   sendDecision,
   SNOOZE_MS,
   snoozeMoment,
@@ -36,6 +37,7 @@ import {
   userSettings,
 } from "@/server/db/schema";
 import { getUserSettings } from "@/server/data/settings";
+import { runDayReminders } from "@/server/day-reminders";
 import {
   completeRecurringTask,
   getTask,
@@ -60,12 +62,19 @@ export type TickCounts = {
   sent: number;
   /** Of those, sent late (the app was away when the moment came). */
   late: number;
-  /** Claimed without a notification: more than six hours late. */
+  /**
+   * Claimed without a notification: more than six hours late, or a default reminder more than
+   * 15 minutes late the first time it is seen.
+   */
   skipped: number;
   /** Snoozes sent (also counted in `sent`). */
   snoozed: number;
-  /** Reminders that failed to claim or send. */
+  /** Reminders that failed to claim or send (day nudges and bills included). */
   errors: number;
+  /** Grouped day nudges sent (not counted in `sent`; §14). */
+  nudges: number;
+  /** Bill reminders sent, snoozes included (not counted in `sent`; §15). */
+  bills: number;
 };
 
 function utcDate(ms: number): string {
@@ -93,7 +102,6 @@ async function loadCandidates(now: Date) {
       title: tasks.title,
       dueDate: tasks.dueDate,
       dueTime: tasks.dueTime,
-      taskCreatedAt: tasks.createdAt,
       taskUpdatedAt: tasks.updatedAt,
       listName: lists.name,
       timezone: userSettings.timezone,
@@ -112,6 +120,7 @@ async function loadCandidates(now: Date) {
         sentKey: taskReminders.sentKey,
         snoozedUntil: taskReminders.snoozedUntil,
         snoozedKey: taskReminders.snoozedKey,
+        fromDefault: taskReminders.fromDefault,
         updatedAt: taskReminders.updatedAt,
       },
     })
@@ -129,15 +138,23 @@ async function loadCandidates(now: Date) {
         hasLiveSubscription(now),
         or(
           and(isNotNull(taskReminders.snoozedUntil), lte(taskReminders.snoozedUntil, now)),
-          and(inArray(taskReminders.kind, ["at_due", "before"]), due),
-          and(eq(taskReminders.kind, "custom"), between(taskReminders.customDate, lo, hi)),
           and(
-            isNull(taskReminders.id),
+            eq(taskReminders.fromDefault, false),
+            inArray(taskReminders.kind, ["at_due", "before"]),
+            due,
+          ),
+          and(
+            eq(taskReminders.fromDefault, false),
+            eq(taskReminders.kind, "custom"),
+            between(taskReminders.customDate, lo, hi),
+          ),
+          // The default (§5): every open task with a date and time and no choice of its own (no
+          // row, or a row the scheduler made for an earlier default reminder).
+          and(
+            or(isNull(taskReminders.id), eq(taskReminders.fromDefault, true)),
             isNotNull(tasks.dueTime),
             due,
             ne(userSettings.reminderDefault, "none"),
-            isNotNull(userSettings.reminderDefaultSince),
-            gt(tasks.createdAt, userSettings.reminderDefaultSince),
           ),
         ),
       ),
@@ -163,8 +180,9 @@ async function claimRow(userId: string, reminderId: string, key: string): Promis
 }
 
 /**
- * A default reminder has no row yet: the claim inserts one holding the default's choice. A row
- * the person made in the meantime with another choice (None, say) is left alone.
+ * Claims a round of a default reminder. The task has no choice of its own, so the claim inserts
+ * (or updates) a row marked `from_default`: it only remembers what was sent, and the task keeps
+ * following the current default. A row the person made in the meantime (None, say) is left alone.
  */
 async function claimDefault(
   userId: string,
@@ -176,14 +194,13 @@ async function claimDefault(
   const offsetMinutes = choice.kind === "before" ? choice.offsetMinutes : null;
   const rows = await db
     .insert(taskReminders)
-    .values({ userId, taskId, kind: choice.kind, offsetMinutes, sentKey: key })
+    .values({ userId, taskId, kind: choice.kind, offsetMinutes, sentKey: key, fromDefault: true })
     .onConflictDoUpdate({
       target: taskReminders.taskId,
-      set: { sentKey: key, updatedAt: new Date() },
+      set: { kind: choice.kind, offsetMinutes, sentKey: key, updatedAt: new Date() },
       setWhere: sql`${taskReminders.sentKey} is distinct from ${key}
         and ${taskReminders.userId} = ${userId}
-        and ${taskReminders.kind} = ${choice.kind}
-        and ${taskReminders.offsetMinutes} is not distinct from ${offsetMinutes}::int`,
+        and ${taskReminders.fromDefault} = true`,
     })
     .returning({ id: taskReminders.id });
   return rows.length > 0;
@@ -271,10 +288,8 @@ function roundFor(choice: ReminderChoice, dueDate: string | null): string | null
 
 function choiceFor(c: Candidate): ReminderChoice {
   return effectiveChoice({
-    own: c.reminder ? rowToChoice(c.reminder) : null,
+    own: ownChoiceOf(c.reminder),
     reminderDefault: c.reminderDefault,
-    reminderDefaultSince: c.reminderDefaultSince,
-    taskCreatedAt: c.taskCreatedAt,
     dueTime: c.dueTime,
   });
 }
@@ -333,12 +348,18 @@ async function handle(c: Candidate, now: Date, counts: TickCounts): Promise<void
   );
   const changedAt =
     changedTimes.length > 0 ? new Date(Math.max(...changedTimes.map((d) => d.getTime()))) : null;
-  const decision = sendDecision(now, moment.at, changedAt);
+  // A default reminder whose moment came before the default last changed is marked sent without a
+  // notification, so switching the default sends no backlog (§5); otherwise the six-hour rule.
+  const own = ownChoiceOf(reminder) !== null;
+  const decision = own
+    ? sendDecision(now, moment.at, changedAt)
+    : defaultSendDecision(now, moment.at, changedAt, c.reminderDefaultSince);
   if (decision.action === "wait") return;
 
-  const won = reminder
-    ? await claimRow(c.userId, reminder.id, moment.key)
-    : await claimDefault(c.userId, c.taskId, choice, moment.key);
+  const won =
+    own && reminder
+      ? await claimRow(c.userId, reminder.id, moment.key)
+      : await claimDefault(c.userId, c.taskId, choice, moment.key);
   if (!won) return;
   if (decision.action === "skip") {
     counts.skipped += 1;
@@ -362,7 +383,16 @@ function logSafely(context: string, error: unknown) {
  * round is claimed in the database before it is sent.
  */
 export async function runReminderTick(now: Date): Promise<TickCounts> {
-  const counts: TickCounts = { considered: 0, sent: 0, late: 0, skipped: 0, snoozed: 0, errors: 0 };
+  const counts: TickCounts = {
+    considered: 0,
+    sent: 0,
+    late: 0,
+    skipped: 0,
+    snoozed: 0,
+    errors: 0,
+    nudges: 0,
+    bills: 0,
+  };
   if (!pushConfigured()) return counts;
   try {
     await dropFinishedSnoozes(now);
@@ -381,6 +411,15 @@ export async function runReminderTick(now: Date): Promise<TickCounts> {
       }
     }),
   );
+  try {
+    const day = await runDayReminders(now);
+    counts.nudges = day.nudges;
+    counts.bills = day.bills;
+    counts.errors += day.errors;
+  } catch (error) {
+    counts.errors += 1;
+    logSafely("Day reminders failed", error);
+  }
   return counts;
 }
 
@@ -487,24 +526,23 @@ export async function snoozeReminder(
     .select()
     .from(taskReminders)
     .where(and(eq(taskReminders.taskId, taskId), eq(taskReminders.userId, userId)));
+  const settings = await getUserSettings(userId);
+  // The task's own choice, or the current default (a row made for a default reminder follows it).
+  const choice = effectiveChoice({
+    own: ownChoiceOf(row),
+    reminderDefault: settings.reminderDefault,
+    dueTime: task.dueTime,
+  });
+  const key = roundKey(task.id, task.dueDate, task.dueTime, choice);
   if (row) {
-    const snoozedKey = roundKey(task.id, task.dueDate, task.dueTime, rowToChoice(row));
     await db
       .update(taskReminders)
-      .set({ snoozedUntil: until, snoozedKey })
+      .set({ snoozedUntil: until, snoozedKey: key })
       .where(and(eq(taskReminders.id, row.id), eq(taskReminders.userId, userId)));
     return until;
   }
 
-  const settings = await getUserSettings(userId);
-  const choice = effectiveChoice({
-    own: null,
-    reminderDefault: settings.reminderDefault,
-    reminderDefaultSince: settings.reminderDefaultSince,
-    taskCreatedAt: task.createdAt,
-    dueTime: task.dueTime,
-  });
-  const key = roundKey(task.id, task.dueDate, task.dueTime, choice);
+  // No row yet: one marked from_default remembers the snooze, and this round as sent.
   const values =
     choice.kind === "at_due" || choice.kind === "before"
       ? {
@@ -515,7 +553,7 @@ export async function snoozeReminder(
       : { kind: "none" as const, offsetMinutes: null, sentKey: null };
   await db
     .insert(taskReminders)
-    .values({ userId, taskId, ...values, snoozedUntil: until, snoozedKey: key })
+    .values({ userId, taskId, ...values, fromDefault: true, snoozedUntil: until, snoozedKey: key })
     .onConflictDoUpdate({
       target: taskReminders.taskId,
       set: { snoozedUntil: until, snoozedKey: key },

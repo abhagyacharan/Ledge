@@ -1,12 +1,13 @@
 import { formatRowDay, formatTime } from "@/lib/dates";
 import {
   effectiveChoice,
+  ownChoiceOf,
   rowToChoice,
   type ReminderRowLike,
 } from "@/modules/reminders/reminder-time";
 import type { ReminderChoice } from "@/modules/reminders/schema";
 
-export { rowToChoice, type ReminderRowLike };
+export { ownChoiceOf, rowToChoice, type ReminderRowLike };
 
 /**
  * Pure helpers for a task's reminder in the task screens (docs/specs/reminders.md §3, §5): the
@@ -54,22 +55,19 @@ export function choiceLabel(
 
 export type DefaultSettings = {
   reminderDefault: string;
-  reminderDefaultSince: Date | null;
 };
 
 /**
- * The Settings default as it applies to one task (§5): only a task with a due time that was
- * created after the default was last changed. Null when it does not apply or the default is None.
+ * The Settings default as it applies to one task (§5): any task with a due time, old ones
+ * included. Null when it does not apply or the default is None.
  */
 export function defaultChoiceFor(
-  task: { dueTime: string | null; createdAt: Date },
+  task: { dueTime: string | null },
   settings: DefaultSettings,
 ): ReminderChoice | null {
   const choice = effectiveChoice({
     own: null,
     reminderDefault: settings.reminderDefault,
-    reminderDefaultSince: settings.reminderDefaultSince,
-    taskCreatedAt: task.createdAt,
     dueTime: task.dueTime,
   });
   return choice.kind === "none" ? null : choice;
@@ -80,13 +78,14 @@ export function defaultChoiceFor(
  * it has no row) whose date, or custom date, is today or later.
  */
 export function hasActiveReminder(
-  task: { status: string; dueDate: string | null; dueTime: string | null; createdAt: Date },
+  task: { status: string; dueDate: string | null; dueTime: string | null },
   row: ReminderRowLike | null,
   settings: DefaultSettings,
   today: string,
 ): boolean {
   if (task.status !== "open") return false;
-  const choice = row ? rowToChoice(row) : defaultChoiceFor(task, settings);
+  // Its own choice, or the default (no row, or a row the scheduler made for a default reminder).
+  const choice = ownChoiceOf(row) ?? defaultChoiceFor(task, settings);
   if (!choice || choice.kind === "none") return false;
   const date = choice.kind === "custom" ? choice.date : task.dueDate;
   return date !== null && date >= today;

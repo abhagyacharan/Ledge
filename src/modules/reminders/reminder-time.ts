@@ -213,7 +213,18 @@ export type ReminderRowLike = {
   offsetMinutes: number | null;
   customDate: string | null;
   customTime: string | null;
+  /** A row the scheduler made for a default reminder: not the task's own choice (§5). */
+  fromDefault?: boolean;
 };
+
+/**
+ * The task's own choice from its row, or null when it has none: no row, or a row the scheduler
+ * made for a default reminder (which follows the current default).
+ */
+export function ownChoiceOf(row: ReminderRowLike | null | undefined): ReminderChoice | null {
+  if (!row || row.fromDefault) return null;
+  return rowToChoice(row);
+}
 
 /** A stored row as a choice; custom times lose their seconds. A broken row reads as None. */
 export function rowToChoice(row: ReminderRowLike): ReminderChoice {
@@ -246,21 +257,17 @@ export function snoozeMoment(input: {
 }
 
 /**
- * Which reminder applies to a task: its own choice when it has a row, otherwise the Settings
- * default, but only for a task with a due time created after the default was last changed (§5).
+ * Which reminder applies to a task: its own choice when it has a row (a None row is the task's off
+ * switch), otherwise the Settings default for any task with a due time, old tasks included (§5).
+ * A task with a date but no time never gets the default; the day nudges cover those.
  */
 export function effectiveChoice(input: {
   own: ReminderChoice | null;
   reminderDefault: string;
-  reminderDefaultSince: Date | null;
-  taskCreatedAt: Date;
   dueTime: IsoTime | null;
 }): ReminderChoice {
   if (input.own) return input.own;
-  if (!input.dueTime || !input.reminderDefaultSince) return { kind: "none" };
-  if (input.taskCreatedAt.getTime() <= input.reminderDefaultSince.getTime()) {
-    return { kind: "none" };
-  }
+  if (!input.dueTime) return { kind: "none" };
   return parseReminderDefault(input.reminderDefault);
 }
 
@@ -283,6 +290,23 @@ export function sendDecision(now: Date, at: Date, changedAt: Date | null): SendD
   if (lateBy > LATE_LIMIT_MS) return { action: "skip" };
   const askedLate = changedAt !== null && changedAt.getTime() > at.getTime();
   return { action: "send", late: !askedLate && lateBy > ON_TIME_GRACE_MS };
+}
+
+/**
+ * The same for a reminder that comes from the Settings default (§5): a moment from before the
+ * default last changed (`defaultSince`, also set for everyone by migration 0023) is marked sent
+ * without a notification, so switching the default sends no backlog. Otherwise the six-hour rule,
+ * so a restart or a short outage does not drop default reminders.
+ */
+export function defaultSendDecision(
+  now: Date,
+  at: Date,
+  changedAt: Date | null,
+  defaultSince: Date | null,
+): SendDecision {
+  if (now.getTime() < at.getTime()) return { action: "wait" };
+  if (defaultSince && at.getTime() < defaultSince.getTime()) return { action: "skip" };
+  return sendDecision(now, at, changedAt);
 }
 
 /** True when a snooze that ended at `until` is too old to send (the same six hours). */

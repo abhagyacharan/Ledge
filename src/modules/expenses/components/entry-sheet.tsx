@@ -28,8 +28,16 @@ import { MAX_EXTRA_MONTHS } from "../emi-series";
 import { QUICK_ADD_EVENT } from "@/modules/todos/components/quick-add-button";
 import { CaptureTypeRow, PLAN_CAPTURE_EVENT } from "@/modules/todos/components/capture-type-row";
 import { ChoiceGroup, DatePill, Field, FieldError, QuickDate, Stepper } from "./entry-fields";
+import { Switch } from "@/modules/account/components/ui";
+import { applyRules, type RuleLike } from "../rules";
+import { repeatsOnText } from "../recurring-text";
 
-export type EntryFormContext = { currency: string; today: string };
+export type EntryFormContext = {
+  currency: string;
+  today: string;
+  /** What Ledge remembers (small): fills an untouched category and Need/Want from the name. */
+  rules?: readonly RuleLike[];
+};
 
 type Props = {
   open: boolean;
@@ -189,21 +197,42 @@ function EntryForm({
   const [paidOn, setPaidOn] = useState(entry?.paidOn ?? "");
   const [platform, setPlatform] = useState(entry?.platform ?? "");
   const [repeat, setRepeat] = useState("0");
+  const [repeatsMonthly, setRepeatsMonthly] = useState(false);
+  // Rules only fill what the user has not chosen themselves.
+  const touched = useRef({ category: false, spendLabel: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const symbol = context.currency === "INR" ? "₹" : context.currency;
 
+  /** When the name is typed (new entries): fill an untouched category and Need/Want from rules. */
+  function fillFromRules() {
+    if (editing || !context.rules?.length) return;
+    const fill = applyRules(context.rules, { kind, title });
+    if (
+      fill.category &&
+      !touched.current.category &&
+      CATEGORIES_BY_KIND[kind].includes(fill.category)
+    ) {
+      setCategory(fill.category);
+    }
+    if (fill.spendLabel && !touched.current.spendLabel) setSpendLabel(fill.spendLabel);
+  }
+
+  const canRepeat = !editing && (kind === "income" || kind === "expense" || kind === "investment");
+  const repeatDay = Number(entryDate.slice(8, 10)) || 1;
+
   function payload() {
     const base = { entryDate, title, category, amount, notes };
+    const repeatFlag = canRepeat && repeatsMonthly ? { repeatMonthly: true } : {};
     switch (kind) {
       case "income":
-        return { kind, ...base };
+        return { kind, ...base, ...repeatFlag };
       case "expense":
-        return { kind, ...base, paymentMethod, spendLabel };
+        return { kind, ...base, paymentMethod, spendLabel, ...repeatFlag };
       case "investment":
-        return { kind, ...base, platform };
+        return { kind, ...base, platform, ...repeatFlag };
       case "emi":
         return {
           kind,
@@ -231,14 +260,21 @@ function EntryForm({
           return;
         }
         const created = !entry && result.data && "created" in result.data ? result.data.created : 1;
+        const repeatsOn =
+          !entry && result.data && "repeatsOn" in result.data ? result.data.repeatsOn : null;
         if (!entry) writeLast(kind, { category, paymentMethod });
         toast.success(
           entry
-            ? "Saved"
+            ? entry.confirmed
+              ? "Saved"
+              : "Confirmed"
             : created > 1
               ? `Added ${created} ${KIND_LABELS.emi.plural}`
               : `Added "${title.trim()}"`,
-          entry || !addedAction ? undefined : { action: addedAction(entryDate, category) },
+          {
+            ...(repeatsOn ? { description: repeatsOnText(repeatsOn) } : {}),
+            ...(entry || !addedAction ? {} : { action: addedAction(entryDate, category) }),
+          },
         );
         if (!entry && another.current) {
           // Ready for the next one: a clean form of the same type (O, 2026-11-30). Only the
@@ -257,6 +293,8 @@ function EntryForm({
           setPaidOn("");
           setPlatform("");
           setRepeat("0");
+          setRepeatsMonthly(false);
+          touched.current = { category: false, spendLabel: false };
           setErrors({});
           amountRef.current?.focus();
           return;
@@ -313,6 +351,13 @@ function EntryForm({
             </>
           ) : null}
 
+          {entry && !entry.confirmed ? (
+            <p className="rounded-xl bg-dash-well px-3.5 py-2.5 text-sm text-dash-ink">
+              Expected from a repeat. Change anything that is different this time, then save to
+              confirm it.
+            </p>
+          ) : null}
+
           {/* The amount: the one big field, no box (screen 1c). */}
           <div>
             <label htmlFor="entry-amount" className="sr-only">
@@ -350,6 +395,7 @@ function EntryForm({
               placeholder={TITLE_LABELS[kind]}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              onBlur={fillFromRules}
               maxLength={200}
               enterKeyHint="next"
               className={cn(field, "h-12 bg-dash-well border-transparent md:h-11")}
@@ -367,7 +413,10 @@ function EntryForm({
               id="entry-category"
               label={CATEGORY_LABELS[kind]}
               value={category}
-              onChange={setCategory}
+              onChange={(value) => {
+                touched.current.category = true;
+                setCategory(value);
+              }}
               options={CATEGORIES_BY_KIND[kind]}
               iconKind={kind}
               error={errors.category}
@@ -395,7 +444,10 @@ function EntryForm({
                       id="entry-spend-label"
                       label="Need or want (optional, tap again to clear)"
                       value={spendLabel}
-                      onChange={setSpendLabel}
+                      onChange={(value) => {
+                        touched.current.spendLabel = true;
+                        setSpendLabel(value);
+                      }}
                       options={SPEND_LABEL_OPTIONS}
                       optionLabel={(o) => SPEND_LABEL_NAMES[o as SpendLabel].one}
                       clearable
@@ -522,6 +574,27 @@ function EntryForm({
               </Field>
             )}
 
+            {canRepeat ? (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p id="entry-repeats-label" className="text-sm font-medium text-dash-ink">
+                    Repeats monthly
+                  </p>
+                  <p id="entry-repeats-hint" className="text-xs text-pretty text-dash-ink-soft">
+                    {repeatsMonthly
+                      ? repeatsOnText(repeatDay)
+                      : "Ledge adds it each month for you to confirm."}
+                  </p>
+                </div>
+                <Switch
+                  on={repeatsMonthly}
+                  onChange={setRepeatsMonthly}
+                  labelledBy="entry-repeats-label"
+                  describedBy="entry-repeats-hint"
+                />
+              </div>
+            ) : null}
+
             {!showNotes ? (
               <button
                 type="button"
@@ -586,7 +659,7 @@ function EntryForm({
           onClick={() => (another.current = false)}
           className="h-12! font-semibold max-md:flex-1 md:h-10!"
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? "Saving…" : entry && !entry.confirmed ? "Save and confirm" : "Save"}
         </DashButton>
         {editing ? null : (
           <DashButton

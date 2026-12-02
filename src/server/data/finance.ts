@@ -61,6 +61,13 @@ function columnsFor(input: EntryInput) {
 const live = (userId: string) =>
   and(eq(financeEntries.userId, userId), isNull(financeEntries.deletedAt));
 
+/**
+ * Live entries that count: confirmed ones only. An entry a repeating template made stays out of
+ * every total (summaries, categories, months, payment methods, EMI status, reports, salary dates,
+ * search) until the user confirms it; the entry lists still show it, muted.
+ */
+const counted = (userId: string) => and(live(userId), eq(financeEntries.confirmed, true));
+
 const owned = (userId: string, id: string) => and(live(userId), eq(financeEntries.id, id));
 
 export async function createEntry(userId: string, input: EntryInput): Promise<FinanceEntry> {
@@ -170,7 +177,10 @@ function likePattern(q: string): string {
   return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
-/** Entries of one kind with an entry date from `from` to `to` (inclusive), filtered and sorted. */
+/**
+ * Entries of one kind with an entry date from `from` to `to` (inclusive), filtered and sorted.
+ * Unconfirmed entries are included (check `confirmed`), so the tabs can show them muted.
+ */
 export async function listEntries(
   userId: string,
   kind: EntryKind,
@@ -210,7 +220,7 @@ export async function listEntries(
 
 /**
  * Entries of every kind whose name, notes, lender, platform or category contains `text` (any
- * date), newest first. Used by the app-wide search (CLAUDE.md §6.2, Search).
+ * date), newest first, confirmed only. Used by the app-wide search (CLAUDE.md §6.2, Search).
  */
 export async function searchEntries(
   userId: string,
@@ -223,7 +233,7 @@ export async function searchEntries(
     .from(financeEntries)
     .where(
       and(
-        live(userId),
+        counted(userId),
         or(
           ilike(financeEntries.title, pattern),
           ilike(financeEntries.notes, pattern),
@@ -248,7 +258,7 @@ export async function monthlyTotals(userId: string, year: number): Promise<Month
     .from(financeEntries)
     .where(
       and(
-        live(userId),
+        counted(userId),
         gte(financeEntries.entryDate, `${year}-01-01`),
         lte(financeEntries.entryDate, `${year}-12-31`),
       ),
@@ -281,7 +291,7 @@ export async function categoryTotals(
     .from(financeEntries)
     .where(
       and(
-        live(userId),
+        counted(userId),
         eq(financeEntries.kind, kind),
         gte(financeEntries.entryDate, range.from),
         lte(financeEntries.entryDate, range.to),
@@ -302,7 +312,7 @@ export async function paymentMethodTotals(
     .from(financeEntries)
     .where(
       and(
-        live(userId),
+        counted(userId),
         eq(financeEntries.kind, "expense"),
         gte(financeEntries.entryDate, range.from),
         lte(financeEntries.entryDate, range.to),
@@ -322,7 +332,7 @@ export async function emiStatusTotals(
     .from(financeEntries)
     .where(
       and(
-        live(userId),
+        counted(userId),
         eq(financeEntries.kind, "emi"),
         gte(financeEntries.entryDate, range.from),
         lte(financeEntries.entryDate, range.to),
@@ -399,14 +409,17 @@ export async function setEmiStatus(
   return rows.length > 0;
 }
 
-/** Dates of the user's Salary income from `from` to `to` (inclusive), oldest first (salary cycles). */
+/**
+ * Dates of the user's confirmed Salary income from `from` to `to` (inclusive), oldest first
+ * (salary cycles). A repeating salary not yet confirmed has not arrived, so it does not move a cycle.
+ */
 export async function salaryDates(userId: string, from: string, to: string): Promise<string[]> {
   const rows = await db
     .selectDistinct({ date: financeEntries.entryDate })
     .from(financeEntries)
     .where(
       and(
-        live(userId),
+        counted(userId),
         eq(financeEntries.kind, "income"),
         eq(financeEntries.category, "Salary"),
         gte(financeEntries.entryDate, from),
@@ -427,7 +440,7 @@ export async function dailyKindTotals(
     .from(financeEntries)
     .where(
       and(
-        live(userId),
+        counted(userId),
         gte(financeEntries.entryDate, range.from),
         lte(financeEntries.entryDate, range.to),
       ),

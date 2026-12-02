@@ -4,7 +4,7 @@ import { getPlan } from "@/server/data/plans";
 import { plannerAvailable } from "@/server/planner";
 import { getReminderSettings, getTaskReminder } from "@/server/data/reminders";
 import { pushConfigured } from "@/server/push";
-import { defaultChoiceFor, rowToChoice } from "../reminders";
+import { defaultChoiceFor, ownChoiceOf } from "../reminders";
 import { getTask, getTaskDetail } from "@/server/data/tasks";
 import { id as uuid } from "../schema";
 import { TaskDrawer, type TaskDetailData } from "./task-drawer";
@@ -64,9 +64,10 @@ export async function TaskDrawerHost({
         getReminderSettings(userId),
       ]);
       reminder = {
-        choice: row ? rowToChoice(row) : null,
+        // A row made for a default reminder is not the task's own: the drawer says "From your default".
+        choice: ownChoiceOf(row),
         defaultChoice: reminderSettings
-          ? defaultChoiceFor({ dueTime: "00:00", createdAt: task.createdAt }, reminderSettings)
+          ? defaultChoiceFor({ dueTime: "00:00" }, reminderSettings)
           : null,
       };
     }

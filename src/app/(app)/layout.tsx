@@ -7,6 +7,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { enabledModules } from "@/config/modules";
 import { TodosProvider } from "@/modules/todos/components/todos-provider";
 import { getInbox, listLists } from "@/server/data/lists";
+import { listRules } from "@/server/data/finance-rules";
 import { getUserSettings } from "@/server/data/settings";
 import { maybePurgeTrash } from "@/server/data/trash";
 import { loadMoneyPeriods } from "@/modules/expenses/money-period";
@@ -28,7 +29,7 @@ import { plannerAvailable } from "@/server/planner";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Real auth check (the proxy only looks for a cookie).
   const { userId, user } = await requireUser();
-  const [inbox, lists, [settings, money], voice, journal, activePlans] = await Promise.all([
+  const [inbox, lists, [settings, money], voice, journal, activePlans, rules] = await Promise.all([
     // Erases items that have been in Trash for 30 days (at most once an hour per user).
     maybePurgeTrash(userId).then(() => getInbox(userId)),
     listLists(userId),
@@ -40,6 +41,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     voiceAvailable(userId),
     journalLock(userId),
     listActivePlanLinks(userId),
+    // Rules learnt from saved entries fill the sheet's category and Need/Want (money-first sprint).
+    listRules(userId),
   ]);
   const defaultReminder = parseReminderDefault(settings.reminderDefault);
   const account = { name: user.name, email: user.email, image: user.image };
@@ -56,6 +59,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         reminders: {
           available: pushConfigured(),
           morningTime: settings.reminderMorningTime.slice(0, 5),
+          dayNudges: settings.dayNudgesOn,
           defaultChoice: defaultReminder.kind === "none" ? null : defaultReminder,
         },
       }}
@@ -75,6 +79,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 currency={settings.currency}
                 today={todayIn(settings.timezone)}
                 cycle={money?.view === "cycle" ? money.cycle : null}
+                rules={rules.map(({ kind, matchKey, category, spendLabel }) => ({
+                  kind,
+                  matchKey,
+                  category,
+                  spendLabel,
+                }))}
                 button={false}
                 listen
               >

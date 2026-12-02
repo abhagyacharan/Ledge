@@ -114,10 +114,26 @@ export function NotebookPenFilled(props: Props) {
   );
 }
 
+export function SearchFilled(props: Props) {
+  return (
+    <Solid
+      {...props}
+      shape={
+        <>
+          <circle cx="11" cy="11" r="8" strokeWidth={0.5} />
+          <path d="m21 21-4.3-4.3" fill="none" strokeWidth={2.6} />
+        </>
+      }
+      holes={<circle cx="11" cy="11" r="4.2" strokeWidth={0} />}
+    />
+  );
+}
+
 /** The filled icon for each tab, by tab id (Home, then module ids). */
 export const FILLED_TAB_ICONS: Record<string, (props: Props) => ReactNode> = {
   home: HouseFilled,
   todos: ListChecksFilled,
   expenses: WalletFilled,
   journal: NotebookPenFilled,
+  search: SearchFilled,
 };

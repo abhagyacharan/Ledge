@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isIsoDate } from "@/lib/dates";
 import { parseRule, WEEKDAYS } from "@/lib/recurrence";
+import { REMINDER_OFFSET_MINUTES } from "@/modules/reminders/schema";
 
 /**
  * Voice capture shapes (docs/specs/voice.md §6). Three layers:
@@ -13,6 +14,21 @@ export const ENTRY_KINDS_BY_VOICE = ["expense", "income", "investment"] as const
 export const PRIORITY_WORDS = ["none", "low", "medium", "high"] as const;
 /** How often a spoken repeat comes round ("every day", "every 2 weeks"); none = it doesn't. */
 export const REPEAT_UNITS = ["none", "day", "week", "month", "year"] as const;
+/**
+ * A spoken reminder ("remind me 10 minutes before"): at the due time, or one of the "before"
+ * offsets of docs/specs/reminders.md §3 (REMINDER_OFFSET_MINUTES), as `before_<minutes>`.
+ */
+export const REMINDER_WORDS = [
+  "at_due",
+  "before_5",
+  "before_10",
+  "before_15",
+  "before_30",
+  "before_60",
+  "before_120",
+  "before_1440",
+] as const;
+export type ReminderWord = (typeof REMINDER_WORDS)[number];
 export const MAX_VOICE_ACTIONS = 10;
 export const MAX_TRANSCRIPT = 2000;
 
@@ -42,6 +58,11 @@ export const modelCreateTask = z.object({
   repeatDays: z.array(z.enum(WEEKDAYS)),
   /** The last day it may repeat on ("for a month", "until 31 Dec"), or null. */
   repeatUntil: nullableString,
+  /**
+   * Only when they ask for one ("remind me 10 minutes before"), else null. A reply without it, or
+   * with a value Ledge does not know, reads as null rather than failing the whole reply.
+   */
+  reminder: z.enum(REMINDER_WORDS).nullable().catch(null),
 });
 
 export const modelLogEntry = z.object({
@@ -94,6 +115,21 @@ const time = z
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a valid time")
   .nullable();
 
+/** The reminders voice can set: at the due time, or a "before" offset. */
+export const planReminder = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("at_due") }),
+  z.object({
+    kind: z.literal("before"),
+    offsetMinutes: z
+      .number()
+      .refine(
+        (v) => (REMINDER_OFFSET_MINUTES as readonly number[]).includes(v),
+        "Not an allowed offset",
+      ),
+  }),
+]);
+export type PlanReminder = z.infer<typeof planReminder>;
+
 export const planList = z.object({
   type: z.literal("list"),
   key,
@@ -120,6 +156,8 @@ export const planTask = z.object({
     .nullable(),
   recurrenceMode: z.enum(["fixed", "after_completion"]),
   recurrenceUntil: isoDate.nullable(),
+  /** A reminder they asked for, saved with the task (needs a date); null or absent for none. */
+  reminder: planReminder.nullable().optional(),
 });
 
 export const planEntry = z.object({
@@ -205,6 +243,13 @@ export const applyVoicePlanInput = z
         const target = (item.listId ? 1 : 0) + (item.listKey ? 1 : 0);
         if (target > 1 || (item.listKey && !listKeys.has(item.listKey))) {
           ctx.addIssue({ code: "custom", path: ["items", index], message: "Pick a list" });
+        }
+        if (item.reminder && !item.dueDate) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["items", index],
+            message: "A reminder needs a date",
+          });
         }
         if (item.recurrenceRule && !item.dueDate) {
           ctx.addIssue({

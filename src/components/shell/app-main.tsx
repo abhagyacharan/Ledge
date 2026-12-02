@@ -9,7 +9,7 @@ import { onSettings } from "./mobile-tab-bar";
 /**
  * The page area. The Expense Tracker gets the wide canvas. Every other page, including every Tasks
  * tab, is one centred column of the same width, so the Tasks header and tab bar never shift when
- * you switch tabs (O, 2026-11-12). Phones leave room at the bottom for the tab bar and + button.
+ * you switch tabs (O, 2026-11-12). Phones leave room at the bottom for the bottom bar and + button.
  */
 export function AppMain({ children }: { children: ReactNode }) {
   const pathname = usePathname();

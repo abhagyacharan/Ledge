@@ -93,20 +93,26 @@ test("the bottom tab bar, Home's tiles, the Lists menu and a list's View panel",
   const bar = page.getByRole("navigation", { name: "Main" });
   await expect(bar.getByRole("link", { name: "Tasks" })).toHaveAttribute("aria-current", "page");
   await expect(bar.getByRole("link", { name: "Home" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Expenses" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Money" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Journal" })).toBeVisible();
-  // No Search or More tab (docs/design/new-design.md §3): the header keeps its round Search button.
-  await expect(bar.getByRole("link", { name: "Search" })).toHaveCount(0);
+  // Search is the fifth tab (it opens the palette); there is no More tab. The header keeps its
+  // round Search button too.
+  await expect(bar.getByRole("button", { name: "Search" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Search tasks and expenses" })).toBeVisible();
 
-  // Search, Trash and Settings are tiles on Home.
+  // Trash and Settings are tiles on Home (Search is a tab).
   await bar.getByRole("link", { name: "Home" }).tap();
   await expect(bar.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   const more = page.getByRole("navigation", { name: "More" });
   await expect(more.getByRole("link", { name: "Settings" })).toBeVisible();
   await expect(more.getByRole("link", { name: "Trash" })).toBeVisible();
-  await expect(more.getByRole("link", { name: "Search" })).toBeVisible();
+  await expect(more.getByRole("button", { name: "Search" })).toHaveCount(0);
+
+  // The Search tab opens the palette.
+  await bar.getByRole("button", { name: "Search" }).tap();
+  await expect(page.getByPlaceholder("Jump to anything, or search")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/tasks");
 
   // The lists are on the Overview's Lists card (docs/design/new-design.md screen 2a).

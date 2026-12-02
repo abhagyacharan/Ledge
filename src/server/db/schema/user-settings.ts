@@ -67,12 +67,23 @@ export const userSettings = pgTable(
     journalRelock: text("journal_relock", { enum: JOURNAL_RELOCK }).notNull().default("leave"),
     /** Paise per US dollar, for showing AI costs in rupees (docs/specs/plans-module.md §5). */
     usdToInr: integer("usd_to_inr").notNull().default(8500),
-    /** Default reminder for tasks that get a time: none, at_due or before:<minutes> (docs/specs/reminders.md §5). */
-    reminderDefault: text("reminder_default").notNull().default("none"),
+    /**
+     * Default reminder for tasks that have a time: none, at_due or before:<minutes> (docs/specs/reminders.md §5).
+     * At due time by default since the money-first sprint (2026-12-01).
+     */
+    reminderDefault: text("reminder_default").notNull().default("at_due"),
     /** When the default last changed; it applies only to tasks created after this. */
     reminderDefaultSince: timestamp("reminder_default_since", { withTimezone: true }),
     /** Time of day a reminder for a task with a date but no time goes out. */
     reminderMorningTime: time("reminder_morning_time").notNull().default("09:00"),
+    /** Time of the evening grouped nudge for date-only tasks still open today. */
+    reminderEveningTime: time("reminder_evening_time").notNull().default("20:00"),
+    /** Grouped morning and evening nudges for date-only tasks due today. */
+    dayNudgesOn: boolean("day_nudges_on").notNull().default(true),
+    /** Morning reminders for EMIs and repeating entries due today. */
+    billRemindersOn: boolean("bill_reminders_on").notNull().default(true),
+    /** The year whose Ledge Wrapped card was dismissed on Home, or null. */
+    wrappedDismissedYear: integer("wrapped_dismissed_year"),
     /** Quiet hours in the user's timezone: both set or both null. */
     quietStart: time("quiet_start"),
     quietEnd: time("quiet_end"),

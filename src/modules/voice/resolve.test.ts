@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseRule } from "@/lib/recurrence";
-import { repeatFrom, resolvePlan, type ResolveContext, unclearPlan } from "./resolve";
+import { reminderFrom, repeatFrom, resolvePlan, type ResolveContext, unclearPlan } from "./resolve";
 import type { ModelAction, PlanItem } from "./schema";
 
 const GENERAL = "11111111-1111-4111-8111-111111111111";
@@ -51,6 +51,7 @@ const task = (over: Partial<Extract<ModelAction, { type: "create_task" }>> = {})
   repeatInterval: null,
   repeatDays: [],
   repeatUntil: null,
+  reminder: null,
   ...over,
 });
 
@@ -314,5 +315,61 @@ describe("resolvePlan: limits and fallbacks", () => {
     expect(unclearPlan("blah", "why")).toEqual([
       { type: "unclear", key: "v1", text: "blah", reason: "why" },
     ]);
+  });
+});
+
+describe("resolvePlan: reminders", () => {
+  it("turns a spoken reminder into a reminder choice", () => {
+    expect(reminderFrom(null)).toBeNull();
+    expect(reminderFrom("at_due")).toEqual({ kind: "at_due" });
+    expect(reminderFrom("before_10")).toEqual({ kind: "before", offsetMinutes: 10 });
+    expect(reminderFrom("before_1440")).toEqual({ kind: "before", offsetMinutes: 1440 });
+  });
+
+  it("keeps the reminder on the task, and gives a dateless one today", () => {
+    const [timed] = resolve(
+      task({ dueDate: "2026-11-16", dueTime: "17:00", reminder: "before_10" }),
+    );
+    expect(timed).toMatchObject({
+      dueDate: "2026-11-16",
+      dueTime: "17:00",
+      reminder: { kind: "before", offsetMinutes: 10 },
+    });
+    const [dateless] = resolve(task({ reminder: "at_due" }));
+    expect(dateless).toMatchObject({ dueDate: "2026-11-15", reminder: { kind: "at_due" } });
+    const [none] = resolve(task());
+    expect(none).toMatchObject({ dueDate: null, reminder: null });
+  });
+});
+
+describe("resolvePlan: learned rules", () => {
+  const rules = [
+    {
+      kind: "expense" as const,
+      matchKey: "petrol",
+      category: "Miscellaneous",
+      spendLabel: "want" as const,
+    },
+    { kind: "expense" as const, matchKey: "chai", category: "Not a category", spendLabel: null },
+    { kind: "income" as const, matchKey: "lunch", category: "Bonus", spendLabel: null },
+  ];
+  const withRules = (...actions: ModelAction[]) => resolvePlan({ actions }, { ...ctx, rules });
+
+  it("a rule's category and Need/Want beat the model's guess, and are not marked guessed", () => {
+    const [entry] = withRules(
+      expense({ title: " Petrol ", category: "Transportation", spendLabel: "need" }),
+    );
+    expect(entry).toMatchObject({
+      category: "Miscellaneous",
+      spendLabel: "want",
+      guessed: { category: false, spendLabel: false },
+    });
+  });
+
+  it("ignores a rule naming a category that does not exist, and rules of another kind", () => {
+    const [chai] = withRules(expense({ title: "Chai", category: "Food & Groceries" }));
+    expect(chai).toMatchObject({ category: "Food & Groceries" });
+    const [lunch] = withRules(expense({ title: "Lunch", category: "Dining & Entertainment" }));
+    expect(lunch).toMatchObject({ category: "Dining & Entertainment" });
   });
 });

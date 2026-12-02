@@ -8,7 +8,7 @@ import { getSession } from "@/server/session";
  * user and a checked task id, or the JSON answer to send instead.
  */
 
-const taskIdSchema = z.uuid();
+const idSchema = z.uuid();
 
 /** The optional body of Done and Snooze: the round the notification was for. */
 const roundBodySchema = z.object({
@@ -72,11 +72,39 @@ export async function reminderRequest(
 ): Promise<
   { ok: true; userId: string; taskId: string; round: string | null | undefined } | Refusal
 > {
+  const req = await idRequest(request, (await params).taskId, TASK_GONE);
+  if (!req.ok) return req;
+  return { ok: true, userId: req.userId, taskId: req.id, round: req.round };
+}
+
+export const BILL_GONE = "That entry no longer exists.";
+
+/**
+ * The same checks for a bill reminder's Paid and Snooze (docs/specs/reminders.md §15): same
+ * origin, signed in, a checked entry id and an optional `{ round }` (the entry date it was sent
+ * for). Ownership is checked by the data functions, which treat another user's entry as missing.
+ */
+export async function billRequest(
+  request: Request,
+  params: Promise<{ entryId: string }>,
+): Promise<
+  { ok: true; userId: string; entryId: string; round: string | null | undefined } | Refusal
+> {
+  const req = await idRequest(request, (await params).entryId, BILL_GONE);
+  if (!req.ok) return req;
+  return { ok: true, userId: req.userId, entryId: req.id, round: req.round };
+}
+
+async function idRequest(
+  request: Request,
+  rawId: string,
+  gone: string,
+): Promise<{ ok: true; userId: string; id: string; round: string | null | undefined } | Refusal> {
   const req = await routeSession(request);
   if (!req.ok) return req;
-  const parsed = taskIdSchema.safeParse((await params).taskId);
+  const parsed = idSchema.safeParse(rawId);
   if (!parsed.success) {
-    return { ok: false, response: json({ ok: false, error: TASK_GONE }, 404) };
+    return { ok: false, response: json({ ok: false, error: gone }, 404) };
   }
   // Notifications sent before the round was added post no body; that still works.
   let body: unknown;
@@ -89,5 +117,5 @@ export async function reminderRequest(
   if (!round.success) {
     return { ok: false, response: json({ ok: false, error: "Bad request." }, 400) };
   }
-  return { ok: true, userId: req.userId, taskId: parsed.data, round: round.data?.round };
+  return { ok: true, userId: req.userId, id: parsed.data, round: round.data?.round };
 }

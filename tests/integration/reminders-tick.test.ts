@@ -13,6 +13,7 @@ import { saveSubscription, setTaskReminder } from "@/server/data/reminders";
 import { completeRecurringTask, getTask, setTaskDone, updateTask } from "@/server/data/tasks";
 import { db } from "@/server/db/client";
 import { pushSubscriptions, session, taskReminders, tasks, userSettings } from "@/server/db/schema";
+import { ownChoiceOf } from "@/modules/reminders/reminder-time";
 import { runReminderTick, snoozeReminder } from "@/server/reminders";
 import { testAuth } from "../helpers/action-session";
 import { sendNotification } from "../helpers/web-push-mock";
@@ -151,14 +152,100 @@ describe("the default reminder", () => {
       .where(eq(userSettings.userId, a.id));
   });
 
-  it("applies only to timed tasks created after it was set", async () => {
+  it("applies to every timed task, old ones included, never to date-only ones", async () => {
     await task("New", { createdAt: new Date("2030-06-05T00:00:00Z") });
-    await task("Old", { createdAt: new Date("2030-05-01T00:00:00Z") });
+    await task("Old", { createdAt: new Date("2020-05-01T00:00:00Z") });
     await task("No time", { dueTime: null, createdAt: new Date("2030-06-05T00:00:00Z") });
     const counts = await runReminderTick(at(-30));
-    expect(counts.sent).toBe(1);
-    expect(sentPayloads().map((p) => p.title)).toEqual(["New"]);
+    expect(counts.sent).toBe(2);
+    expect(
+      sentPayloads()
+        .map((p) => p.title)
+        .sort(),
+    ).toEqual(["New", "Old"]);
     expect((await runReminderTick(at(-29))).sent).toBe(0);
+  });
+
+  it("the new-account default (At due time) reminds an old timed task", async () => {
+    await db
+      .update(userSettings)
+      .set({ reminderDefault: "at_due", reminderDefaultSince: null })
+      .where(eq(userSettings.userId, a.id));
+    const t = await task("Old bill", { createdAt: new Date("2020-01-01T00:00:00Z") });
+    expect((await runReminderTick(at(-1))).sent).toBe(0);
+    expect((await runReminderTick(NOW)).sent).toBe(1);
+    expect(sentPayloads()[0]).toMatchObject({ title: "Old bill", late: false });
+    const [row] = await db.select().from(taskReminders).where(eq(taskReminders.taskId, t.id));
+    expect(row).toMatchObject({ kind: "at_due" });
+  });
+
+  it("sends no backlog: a default moment from before the default changed is marked sent silently", async () => {
+    // The default changed at 16:40 IST. 30 minutes before: Stale's reminder was at 15:30, before
+    // the change; Recent's at 16:50, after it.
+    await db
+      .update(userSettings)
+      .set({ reminderDefaultSince: at(-20) })
+      .where(eq(userSettings.userId, a.id));
+    const stale = await task("Stale", { dueTime: "16:00" });
+    await task("Recent", { dueTime: "17:20" });
+    const counts = await runReminderTick(NOW);
+    expect(counts).toMatchObject({ sent: 1, skipped: 1 });
+    expect(sentPayloads().map((p) => p.title)).toEqual(["Recent"]);
+    const [row] = await db.select().from(taskReminders).where(eq(taskReminders.taskId, stale.id));
+    expect(row.sentKey).not.toBeNull();
+    expect((await runReminderTick(at(1))).sent).toBe(0);
+  });
+
+  it("after the change, an outage drops nothing: a default sends up to six hours late", async () => {
+    // Due at 13:00 IST, reminder at 12:30; the default changed long before.
+    await task("Missed while down", { dueTime: "13:00" });
+    expect(await runReminderTick(NOW)).toMatchObject({ sent: 1, late: 1 });
+  });
+
+  it("a default that fired stays the default: None in Settings stops the next round", async () => {
+    const t = await task("Standup", { recurrenceRule: "FREQ=DAILY" });
+    expect((await runReminderTick(at(-30))).sent).toBe(1);
+    const [row] = await db.select().from(taskReminders).where(eq(taskReminders.taskId, t.id));
+    expect(row).toMatchObject({ fromDefault: true, sentKey: expect.any(String) });
+    // Not the task's own choice: the drawer shows "From your default", and the bell follows it.
+    expect(ownChoiceOf(row)).toBeNull();
+    await completeRecurringTask(a.id, t.id, DAY);
+    await db
+      .update(userSettings)
+      .set({ reminderDefault: "none" })
+      .where(eq(userSettings.userId, a.id));
+    expect((await runReminderTick(at(24 * 60 - 30))).sent).toBe(0);
+    expect((await runReminderTick(at(24 * 60))).sent).toBe(0);
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it("a repeating timed task follows a changed default after round one", async () => {
+    const t = await task("Meds", { recurrenceRule: "FREQ=DAILY" });
+    expect((await runReminderTick(at(-30))).sent).toBe(1);
+    await completeRecurringTask(a.id, t.id, DAY);
+    // The default moves to At due time, changed an hour from now (before the next round).
+    await db
+      .update(userSettings)
+      .set({ reminderDefault: "at_due", reminderDefaultSince: at(60) })
+      .where(eq(userSettings.userId, a.id));
+    expect((await runReminderTick(at(24 * 60 - 30))).sent).toBe(0);
+    expect((await runReminderTick(at(24 * 60))).sent).toBe(1);
+    const [row] = await db.select().from(taskReminders).where(eq(taskReminders.taskId, t.id));
+    expect(row).toMatchObject({ fromDefault: true, kind: "at_due" });
+  });
+
+  it("picking a reminder on the task after the default fired makes it the task's own", async () => {
+    const t = await task("Pick", { recurrenceRule: "FREQ=DAILY" });
+    await runReminderTick(at(-30));
+    await setTaskReminder(a.id, t.id, { kind: "before", offsetMinutes: 60 });
+    const [row] = await db.select().from(taskReminders).where(eq(taskReminders.taskId, t.id));
+    expect(row).toMatchObject({ fromDefault: false, kind: "before", offsetMinutes: 60 });
+    await db
+      .update(userSettings)
+      .set({ reminderDefault: "none" })
+      .where(eq(userSettings.userId, a.id));
+    await completeRecurringTask(a.id, t.id, DAY);
+    expect((await runReminderTick(at(24 * 60 - 60))).sent).toBe(1);
   });
 
   it("None on the task stops it", async () => {
@@ -166,6 +253,13 @@ describe("the default reminder", () => {
     await setTaskReminder(a.id, t.id, { kind: "none" });
     expect((await runReminderTick(at(-30))).sent).toBe(0);
     expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("a reminder of the task's own keeps the six-hour rule", async () => {
+    // Due four hours ago.
+    const t = await task("Own", { dueTime: "13:00" });
+    await setTaskReminder(a.id, t.id, { kind: "at_due" });
+    expect(await runReminderTick(NOW)).toMatchObject({ sent: 1, late: 1 });
   });
 });
 

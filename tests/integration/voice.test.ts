@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanItem } from "@/modules/voice/schema";
 import { createEntry, getEntry } from "@/server/data/finance";
+import { learnRule, listRules } from "@/server/data/finance-rules";
+import { getTaskReminder } from "@/server/data/reminders";
 import { getInbox, listLists } from "@/server/data/lists";
 import { db } from "@/server/db/client";
 import { financeEntries, tasks, userSettings } from "@/server/db/schema";
@@ -220,6 +222,126 @@ describe("understandForUser (fake mode)", () => {
       await emi(b.id);
       const again = await understandForUser(a.id, "paid the bike loan emi", null);
       expect(again.ok && again.data.emis.map((e) => e.id)).toEqual([loan.id]);
+    } finally {
+      delete process.env.VOICE_FAKE;
+    }
+  });
+
+  it("hears a reminder, shows it on the card and saves it with the task", async () => {
+    process.env.VOICE_FAKE = "1";
+    try {
+      const result = await understandForUser(
+        a.id,
+        "Create a task to call mom tomorrow at 5pm and remind me 10 minutes before",
+        null,
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const [item] = result.data.items;
+      expect(item).toMatchObject({
+        type: "task",
+        title: "Call mom",
+        dueTime: "17:00",
+        reminder: { kind: "before", offsetMinutes: 10 },
+      });
+      const saved = await applyVoicePlanAction({ items: result.data.items });
+      expect(saved.ok).toBe(true);
+      if (!saved.ok) return;
+      const [taskId] = saved.data.taskIds;
+      expect(await getTaskReminder(a.id, taskId)).toMatchObject({
+        kind: "before",
+        offsetMinutes: 10,
+      });
+      // Undo takes the reminder away with the task.
+      await undoVoicePlanAction(saved.data);
+      expect(await getTaskReminder(a.id, taskId)).toBeNull();
+    } finally {
+      delete process.env.VOICE_FAKE;
+    }
+  });
+
+  it("a spoken entry teaches a rule, like the entry sheet; a failed save teaches nothing", async () => {
+    const general = await getInbox(a.id);
+    const loan = await emi(a.id);
+    const result = await applyVoicePlanAction({ items: plan(general.id, loan.id) });
+    expect(result.ok).toBe(true);
+    expect(await listRules(a.id)).toEqual([
+      expect.objectContaining({
+        kind: "expense",
+        matchKey: "petrol",
+        category: "Transportation",
+        spendLabel: "need",
+      }),
+    ]);
+    expect(await listRules(b.id)).toEqual([]);
+
+    // A save that fails (an EMI already paid) is refused before anything is written or learned.
+    const again = plan(general.id, loan.id).map((item) =>
+      item.type === "entry" ? { ...item, title: "Diesel" } : item,
+    );
+    expect((await applyVoicePlanAction({ items: again })).ok).toBe(false);
+    expect((await listRules(a.id)).map((r) => r.matchKey)).toEqual(["petrol"]);
+  });
+
+  it("refuses a reminder on a task without a date", async () => {
+    const general = await getInbox(a.id);
+    const result = await applyVoicePlanAction({
+      items: [
+        {
+          type: "task",
+          key: "v1",
+          title: "Someday",
+          listId: general.id,
+          listKey: null,
+          dueDate: null,
+          dueTime: null,
+          priority: 0,
+          notes: null,
+          recurrenceRule: null,
+          recurrenceMode: "fixed",
+          recurrenceUntil: null,
+          reminder: { kind: "at_due" },
+        },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    expect(await db.select().from(tasks).where(eq(tasks.userId, a.id))).toHaveLength(0);
+  });
+
+  it("a learned rule beats the model's category and Need/Want for a spoken entry", async () => {
+    process.env.VOICE_FAKE = "1";
+    try {
+      // The fake model guesses Transportation and need for petrol.
+      await learnRule(a.id, {
+        kind: "expense",
+        title: "  PETROL ",
+        category: "Miscellaneous",
+        spendLabel: "want",
+      });
+      // B's rule for the same name is never used for A.
+      await learnRule(b.id, { kind: "expense", title: "Swiggy dinner", category: "Shopping" });
+      const result = await understandForUser(
+        a.id,
+        "Spent 500 on petrol today and spent 300 on swiggy dinner",
+        null,
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.data.items).toEqual([
+        expect.objectContaining({
+          type: "entry",
+          title: "Petrol",
+          category: "Miscellaneous",
+          spendLabel: "want",
+          guessed: { category: false, spendLabel: false },
+        }),
+        expect.objectContaining({
+          type: "entry",
+          title: "Swiggy dinner",
+          category: "Dining & Entertainment",
+          guessed: { category: true, spendLabel: true },
+        }),
+      ]);
     } finally {
       delete process.env.VOICE_FAKE;
     }

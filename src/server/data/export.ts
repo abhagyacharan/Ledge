@@ -4,7 +4,11 @@ import { toCsv } from "@/lib/csv";
 import { db } from "@/server/db/client";
 import {
   aiUsage,
+  budgets,
   financeEntries,
+  financeRecurring,
+  financeRules,
+  financeSuggestionDismissals,
   journalEntries,
   lists,
   plans,
@@ -58,6 +62,24 @@ export async function exportEverything(userId: string) {
         .orderBy(asc(taskReminders.createdAt)),
     ],
   );
+  const [myBudgets, recurring, rules, dismissals] = await Promise.all([
+    db.select().from(budgets).where(eq(budgets.userId, userId)).orderBy(asc(budgets.createdAt)),
+    db
+      .select()
+      .from(financeRecurring)
+      .where(eq(financeRecurring.userId, userId))
+      .orderBy(asc(financeRecurring.createdAt)),
+    db
+      .select()
+      .from(financeRules)
+      .where(eq(financeRules.userId, userId))
+      .orderBy(asc(financeRules.kind), asc(financeRules.matchKey)),
+    db
+      .select()
+      .from(financeSuggestionDismissals)
+      .where(eq(financeSuggestionDismissals.userId, userId))
+      .orderBy(asc(financeSuggestionDismissals.createdAt)),
+  ]);
   // The PIN hash and lock counters are not data the user wrote either.
   const shownSettings = settings[0]
     ? (() => {
@@ -84,6 +106,10 @@ export async function exportEverything(userId: string) {
     lists: myLists,
     tasks: cleanTasks,
     moneyEntries: entries,
+    budgets: myBudgets,
+    repeatingMoney: recurring,
+    moneyRules: rules,
+    dismissedSuggestions: dismissals,
     journal: pages,
     plans: myPlans,
     aiUsage: usage,

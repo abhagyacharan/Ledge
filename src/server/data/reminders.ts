@@ -69,6 +69,9 @@ export async function setTaskReminder(
     offsetMinutes: choice.kind === "before" ? choice.offsetMinutes : null,
     customDate: choice.kind === "custom" ? choice.date : null,
     customTime: choice.kind === "custom" ? choice.time : null,
+    // Picked by the person (drawer, quick add, voice, a duplicate): the task's own choice, even
+    // when a row made for the default reminder was there before.
+    fromDefault: false,
   };
   return db.transaction(async (tx) => {
     const [existing] = await tx
@@ -179,6 +182,9 @@ export type ReminderSettings = {
   reminderDefault: string;
   reminderDefaultSince: Date | null;
   reminderMorningTime: string;
+  reminderEveningTime: string;
+  dayNudgesOn: boolean;
+  billRemindersOn: boolean;
   quietStart: string | null;
   quietEnd: string | null;
 };
@@ -187,6 +193,9 @@ const settingsColumns = {
   reminderDefault: userSettings.reminderDefault,
   reminderDefaultSince: userSettings.reminderDefaultSince,
   reminderMorningTime: userSettings.reminderMorningTime,
+  reminderEveningTime: userSettings.reminderEveningTime,
+  dayNudgesOn: userSettings.dayNudgesOn,
+  billRemindersOn: userSettings.billRemindersOn,
   quietStart: userSettings.quietStart,
   quietEnd: userSettings.quietEnd,
 };
@@ -199,7 +208,11 @@ export async function getReminderSettings(userId: string): Promise<ReminderSetti
   return row ?? null;
 }
 
-/** Saves the reminder settings; `reminderDefaultSince` is set to now whenever the default changes. */
+/**
+ * Saves the reminder settings. `reminderDefaultSince` is still set to now whenever the default
+ * changes, as a record of when; since 2026-12-01 the default applies to every timed task, old ones
+ * included, so nothing reads it to decide.
+ */
 export async function updateReminderSettings(
   userId: string,
   input: ReminderSettingsInput,
@@ -212,6 +225,9 @@ export async function updateReminderSettings(
     .set({
       reminderDefault: input.reminderDefault,
       reminderMorningTime: input.reminderMorningTime,
+      reminderEveningTime: input.reminderEveningTime,
+      dayNudgesOn: input.dayNudgesOn,
+      billRemindersOn: input.billRemindersOn,
       quietStart: input.quietStart,
       quietEnd: input.quietEnd,
       ...(changed ? { reminderDefaultSince: new Date() } : {}),

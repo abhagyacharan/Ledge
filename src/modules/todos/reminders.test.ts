@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { choiceLabel, defaultChoiceFor, hasActiveReminder, rowToChoice } from "./reminders";
 
-const since = new Date("2026-11-20T00:00:00Z");
-const settings = { reminderDefault: "before:30", reminderDefaultSince: since };
-const fresh = new Date("2026-11-21T00:00:00Z");
-const old = new Date("2026-11-19T00:00:00Z");
+const settings = { reminderDefault: "before:30" };
 const task = (over = {}) => ({
   status: "open",
   dueDate: "2026-11-25",
   dueTime: "17:00",
-  createdAt: fresh,
   ...over,
 });
 const row = (kind: "none" | "at_due" | "before" | "custom", over = {}) => ({
@@ -21,13 +17,11 @@ const row = (kind: "none" | "at_due" | "before" | "custom", over = {}) => ({
 });
 
 describe("defaultChoiceFor", () => {
-  it("applies to a new task with a time", () => {
+  it("applies to any task with a time, however old", () => {
     expect(defaultChoiceFor(task(), settings)).toEqual({ kind: "before", offsetMinutes: 30 });
   });
-  it("skips tasks without a time, older tasks, an unset date and a None default", () => {
+  it("skips tasks without a time and a None default", () => {
     expect(defaultChoiceFor(task({ dueTime: null }), settings)).toBeNull();
-    expect(defaultChoiceFor(task({ createdAt: old }), settings)).toBeNull();
-    expect(defaultChoiceFor(task(), { ...settings, reminderDefaultSince: null })).toBeNull();
     expect(defaultChoiceFor(task(), { ...settings, reminderDefault: "none" })).toBeNull();
   });
 });
