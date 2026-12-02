@@ -37,6 +37,11 @@ export async function startUpgrade(
     if (existing && isPremiumStatus(existing.status, existing.currentEnd, new Date())) {
       return fail("You already have Premium.");
     }
+    // Reuse an unpaid subscription instead of making a second one: a replaced subscription could
+    // later be paid in another tab and leave the person charged but on Free.
+    if (existing && existing.status === "created" && existing.planId === config.planId) {
+      return ok({ subscriptionId: existing.razorpaySubscriptionId, keyId: config.keyId });
+    }
     let subscriptionId: string;
     try {
       subscriptionId = (await createSubscription(config.planId, userId)).id;
@@ -93,9 +98,8 @@ export async function cancelPremium(input: unknown = {}): Promise<Result<void>> 
     if (stored.cancelAtCycleEnd) return ok();
     try {
       const fresh = await cancelAtCycleEnd(stored.razorpaySubscriptionId);
-      if (fresh.id === stored.razorpaySubscriptionId) {
-        await upsertSubscriptionFromRazorpay(fresh, userId);
-      }
+      if (fresh.id !== stored.razorpaySubscriptionId) return fail(RAZORPAY_DOWN);
+      await upsertSubscriptionFromRazorpay(fresh, userId);
     } catch (error) {
       console.error("Razorpay cancel failed:", error);
       return fail(RAZORPAY_DOWN);

@@ -34,6 +34,17 @@ function webhook(
   eventId: string,
   secret = ENV.RAZORPAY_WEBHOOK_SECRET,
 ) {
+  // The webhook refetches the subscription, so Razorpay's (mocked) current state follows the event.
+  razorpay.set(String(entity.id), entity);
+  return deliver(entity, eventId, secret);
+}
+
+/** Sends a signed event without changing what the mocked Razorpay reports. */
+function deliver(
+  entity: Record<string, unknown>,
+  eventId: string,
+  secret = ENV.RAZORPAY_WEBHOOK_SECRET,
+) {
   const body = JSON.stringify({
     event: `subscription.${String(entity.status)}`,
     payload: { subscription: { entity } },
@@ -96,10 +107,27 @@ describe("webhook", () => {
     ).toBe(200);
     expect((await getSubscription(a.id))?.status).toBe("active");
     // A redelivery of the same event id with different content does nothing.
-    expect((await webhook({ id: "sub_a", status: "halted" }, "e1")).status).toBe(200);
+    expect((await deliver({ id: "sub_a", status: "halted" }, "e1")).status).toBe(200);
     expect((await getSubscription(a.id))?.status).toBe("active");
     expect((await webhook({ id: "sub_a", status: "halted" }, "e2")).status).toBe(200);
     expect((await getSubscription(a.id))?.status).toBe("halted");
+  });
+
+  it("a failed save answers 500 and Razorpay's retry of the same event is handled", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    fetchMock.mockImplementationOnce(async () => new Response("{}", { status: 503 }));
+    const entity = { id: "sub_a", status: "active", current_end: future };
+    expect((await webhook(entity, "e1")).status).toBe(500);
+    expect((await getSubscription(a.id))?.status).toBe("created");
+    expect((await deliver(entity, "e1")).status).toBe(200);
+    expect((await getSubscription(a.id))?.status).toBe("active");
+  });
+
+  it("a late event can't undo a cancellation: Razorpay's current state wins", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    await webhook({ id: "sub_a", status: "cancelled" }, "e1");
+    await deliver({ id: "sub_a", status: "active", current_end: future }, "e2");
+    expect((await getSubscription(a.id))?.status).toBe("cancelled");
   });
 
   it("acknowledges and ignores unknown subscription ids", async () => {
@@ -121,12 +149,22 @@ describe("actions", () => {
     expect(razorpay.size).toBe(1);
   });
 
+  it("a second Upgrade reuses the unpaid subscription instead of making another", async () => {
+    const first = await startUpgrade({});
+    const second = await startUpgrade({});
+    expect(second).toEqual(first);
+    expect(razorpay.size).toBe(1);
+    // Paying the first tab's checkout still reaches the stored row.
+    await webhook({ id: "sub_new1", status: "active", current_end: future }, "e1");
+    expect((await getSubscription(a.id))?.status).toBe("active");
+  });
+
   it("startUpgrade is refused while a subscription is live", async () => {
     await createPendingSubscription(a.id, "sub_a", "plan_test");
     await webhook({ id: "sub_a", status: "active", current_end: future }, "e1");
     const result = await startUpgrade({});
     expect(result.ok).toBe(false);
-    expect(razorpay.size).toBe(0);
+    expect(razorpay.size).toBe(1);
   });
 
   it("confirmUpgrade verifies against the stored id, then stores what Razorpay says", async () => {

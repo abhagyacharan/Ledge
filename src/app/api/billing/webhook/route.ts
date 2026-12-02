@@ -1,7 +1,12 @@
 import { z } from "zod";
-import { recordEventOnce, upsertSubscriptionFromRazorpay } from "@/server/data/billing";
+import {
+  forgetEvent,
+  getSubscriptionByRazorpayId,
+  recordEventOnce,
+  upsertSubscriptionFromRazorpay,
+} from "@/server/data/billing";
 import { billingConfig } from "@/server/env";
-import { verifyWebhookSignature } from "@/server/razorpay";
+import { fetchSubscription, verifyWebhookSignature } from "@/server/razorpay";
 
 /**
  * Razorpay webhooks (docs/specs/going-public.md §3): raw body, constant-time signature check, each
@@ -54,6 +59,20 @@ export async function POST(request: Request): Promise<Response> {
   const eventId = request.headers.get("x-razorpay-event-id");
   if (eventId && !(await recordEventOnce(eventId))) return new Response("OK");
 
-  await upsertSubscriptionFromRazorpay(entity);
+  try {
+    if (await getSubscriptionByRazorpayId(entity.id)) {
+      // Razorpay is the source of truth: fetching the current state makes late or out-of-order
+      // events harmless (a stale "charged" can't undo a "cancelled").
+      const fresh = await fetchSubscription(entity.id);
+      if (fresh.id === entity.id) await upsertSubscriptionFromRazorpay(fresh);
+    } else {
+      console.warn("Razorpay webhook for an unknown subscription:", entity.id, entity.status);
+    }
+  } catch (error) {
+    // Forget the event so Razorpay's retry is not dropped as a duplicate.
+    if (eventId) await forgetEvent(eventId).catch(() => undefined);
+    console.error("Razorpay webhook save failed:", error);
+    return new Response("Try again.", { status: 500 });
+  }
   return new Response("OK");
 }

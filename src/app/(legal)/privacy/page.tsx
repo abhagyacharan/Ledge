@@ -28,15 +28,17 @@ export default function PrivacyPage() {
       <Section title="Who can see it">
         <p>
           The owner of Ledge can see account emails and usage counts, so the service can be run and
-          limits can be applied. The owner does not read your tasks, money entries, journal or
-          plans.
+          limits can be applied. As the person who runs the server and its backups, the owner could
+          technically open the database; the owner does not read your tasks, money entries, journal
+          or plans. Backups are encrypted when the server is set up to do so.
         </p>
       </Section>
 
       <Section title="AI features">
         <p>
           When you use voice capture or the plan maker, the text of that request (or the audio of a
-          voice recording) is sent to Groq, our AI provider, to get an answer. Nothing is sent
+          voice recording) is sent to Groq, our AI provider, to get an answer, together with a
+          little context it needs, such as your list names and recent entries. Nothing is sent
           unless you use these features.
         </p>
       </Section>

@@ -113,6 +113,11 @@ export async function getSubscriptionByRazorpayId(
 }
 
 /** True the first time an event id is seen, false for a redelivery. */
+/** Forgets an event id so Razorpay's retry is handled (used when saving the event failed). */
+export async function forgetEvent(eventId: string): Promise<void> {
+  await db.delete(billingEvents).where(eq(billingEvents.eventId, eventId));
+}
+
 export async function recordEventOnce(eventId: string): Promise<boolean> {
   const rows = await db
     .insert(billingEvents)

@@ -84,7 +84,14 @@ export const auth = betterAuth({
     // Google with the same email lands in the existing account (O, 2026-11-23). Better Auth does
     // this only when the local account's email is verified, so nobody can sign up with someone
     // else's address first and catch their Google sign-in (see onPasswordReset).
-    accountLinking: { enabled: true, trustedProviders: ["google"] },
+    // Google links only to an account whose own email is already verified (Better Auth's default,
+    // stated here so it is never turned off): someone who signed up with another person's email
+    // can't gain access when that person later uses Google.
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      requireLocalEmailVerified: true,
+    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days

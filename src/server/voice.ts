@@ -85,7 +85,7 @@ export async function transcribeForUser(
   audio: Blob,
   filename: string,
 ): Promise<VoiceOutcome<string>> {
-  const admitted = await admit(userId);
+  const admitted = await admit(userId, { monthly: true });
   if (!admitted.ok) return admitted;
   const config = admitted.data;
   if (config.fake) {
