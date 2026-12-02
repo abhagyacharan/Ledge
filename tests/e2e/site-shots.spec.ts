@@ -14,7 +14,7 @@ import { AUTH_FILE } from "./constants";
  * public/site/:
  *
  * - phone screens (390 x 844, 3x): Home (the hero), Plans, Money and Journal (the tour);
- * - laptop screens (1440 x 900, 2x): the plan page with today's plan task open, Money and Journal;
+ * - laptop screens (1440 x 900, 2x): the Start freelancing plan page, Money and Journal;
  * - the Ledge Wrapped share card (1080 x 1350, no amounts) for the bento grid.
  *
  * Run it before 5 pm (India time), while "Pay electricity bill" is still ahead and not overdue.
