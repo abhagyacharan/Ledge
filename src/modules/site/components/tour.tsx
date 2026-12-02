@@ -1,18 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { TOUR } from "../content";
 import { Ico } from "./icons";
 
 const AUTOPLAY_MS = 7000;
 
 /**
- * The product tour's three tabs (Tasks & Plans, Money, Journal). The panes share one grid cell, so
- * switching crossfades and never changes the panel's height. It moves on by itself every 7 seconds
- * while the pointer is away, until the visitor picks a tab; with reduced motion it never moves.
+ * The product tour's three tabs (Tasks & Plans, Money, Journal), laid out like the capture section:
+ * the section's heading, the tabs and the tab's words on the left, its laptop and phone screens on
+ * the right (O, 2026-12-03). The words and the screens each share one grid cell per tab, so
+ * switching crossfades and never changes the height. It moves on by itself every 7 seconds while
+ * the pointer is away, until the visitor picks a tab; with reduced motion it never moves.
  */
-export function Tour() {
+export function Tour({ intro }: { intro: ReactNode }) {
   const [tab, setTab] = useState(0);
   const auto = useRef(true);
   const hover = useRef(false);
@@ -34,56 +36,58 @@ export function Tour() {
 
   return (
     <div
+      className="tour-grid"
       onMouseEnter={() => (hover.current = true)}
       onMouseLeave={() => (hover.current = false)}
       onFocus={() => (auto.current = false)}
     >
-      <div className="tour-tabs">
-        <div
-          className="seg slide"
-          role="tablist"
-          aria-label="Product tour"
-          style={{ "--n": TOUR.length, "--i": tab } as CSSProperties}
-        >
-          <span className="knob" aria-hidden="true" />
-          {TOUR.map((t, i) => (
-            <button
-              key={t.label}
-              type="button"
-              role="tab"
-              id={`tour-tab-${i}`}
-              aria-controls={`tour-pane-${i}`}
-              aria-selected={tab === i}
-              tabIndex={tab === i ? 0 : -1}
-              className={tab === i ? "on" : ""}
-              onClick={() => pick(i)}
-              onKeyDown={(e) => {
-                const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-                if (!step) return;
-                e.preventDefault();
-                const next = (i + step + TOUR.length) % TOUR.length;
-                pick(next);
-                document.getElementById(`tour-tab-${next}`)?.focus();
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="tour-stage rv">
-        {TOUR.map((t, i) => (
+      <div className="tour-copy">
+        {intro}
+        <div className="tour-tabs">
           <div
-            key={t.label}
-            id={`tour-pane-${i}`}
-            className={`tpane${tab === i ? " on" : ""}`}
-            role="tabpanel"
-            aria-labelledby={`tour-tab-${i}`}
-            aria-hidden={tab !== i}
-            inert={tab !== i}
+            className="seg slide"
+            role="tablist"
+            aria-label="Product tour"
+            style={{ "--n": TOUR.length, "--i": tab } as CSSProperties}
           >
-            <div>
+            <span className="knob" aria-hidden="true" />
+            {TOUR.map((t, i) => (
+              <button
+                key={t.label}
+                type="button"
+                role="tab"
+                id={`tour-tab-${i}`}
+                aria-controls={`tour-pane-${i}`}
+                aria-selected={tab === i}
+                tabIndex={tab === i ? 0 : -1}
+                className={tab === i ? "on" : ""}
+                onClick={() => pick(i)}
+                onKeyDown={(e) => {
+                  const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                  if (!step) return;
+                  e.preventDefault();
+                  const next = (i + step + TOUR.length) % TOUR.length;
+                  pick(next);
+                  document.getElementById(`tour-tab-${next}`)?.focus();
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="tour-texts">
+          {TOUR.map((t, i) => (
+            <div
+              key={t.label}
+              id={`tour-pane-${i}`}
+              className={`tpane${tab === i ? " on" : ""}`}
+              role="tabpanel"
+              aria-labelledby={`tour-tab-${i}`}
+              aria-hidden={tab !== i}
+              inert={tab !== i}
+            >
               <h3 className="tp-h">
                 {t.heading[0]}
                 <span className="ser">{t.heading[1]}</span>
@@ -101,37 +105,47 @@ export function Tour() {
                 ))}
               </ul>
             </div>
-            <div className="tp-shot tp-shots">
-              <div className="dk tp-l">
-                <div className="dk-bar" aria-hidden="true">
-                  <span className="d" />
-                  <span className="d" />
-                  <span className="d" />
-                  <span className="url">{t.url}</span>
-                </div>
-                <div className="dk-shot">
+          ))}
+        </div>
+      </div>
+
+      <div className="tour-stage rv">
+        {TOUR.map((t, i) => (
+          <div
+            key={t.label}
+            className={`tpane tp-shots${tab === i ? " on" : ""}`}
+            aria-hidden={tab !== i}
+            inert={tab !== i}
+          >
+            <div className="dk tp-l">
+              <div className="dk-bar" aria-hidden="true">
+                <span className="d" />
+                <span className="d" />
+                <span className="d" />
+                <span className="url">{t.url}</span>
+              </div>
+              <div className="dk-shot">
+                <Image
+                  className="shot-img"
+                  src={t.laptop.src}
+                  alt={t.laptop.alt}
+                  width={1440}
+                  height={900}
+                  sizes="(max-width: 720px) 1px, (max-width: 1080px) 90vw, 760px"
+                />
+              </div>
+            </div>
+            <div className="tp-m">
+              <div className="phone mini">
+                <div className="screen">
                   <Image
                     className="shot-img"
-                    src={t.laptop.src}
-                    alt={t.laptop.alt}
-                    width={1440}
-                    height={900}
-                    sizes="(max-width: 720px) 1px, (max-width: 1080px) 70vw, 560px"
+                    src={t.phone.src}
+                    alt={t.phone.alt}
+                    width={390}
+                    height={844}
+                    sizes="(max-width: 720px) 224px, 200px"
                   />
-                </div>
-              </div>
-              <div className="tp-m">
-                <div className="phone mini">
-                  <div className="screen">
-                    <Image
-                      className="shot-img"
-                      src={t.phone.src}
-                      alt={t.phone.alt}
-                      width={390}
-                      height={844}
-                      sizes="(max-width: 720px) 224px, 188px"
-                    />
-                  </div>
                 </div>
               </div>
             </div>

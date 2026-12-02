@@ -11,7 +11,7 @@ export default async function ForgotPasswordPage() {
   const email = getEmailConfig();
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">Forgot password</h1>
+      <h1 className="font-display text-3xl font-bold tracking-[-0.03em]">Forgot password</h1>
       {email.mode === "off" ? (
         <>
           <p className="mt-2 mb-6 text-sm text-muted-foreground">

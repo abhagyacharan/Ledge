@@ -1,12 +1,13 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { BrandTile } from "@/components/shell/brand";
-import { AFTER_THAT, FAQS, HERO_CALLOUTS, NEXT_UP, PRICING, SITE_LINKS, TRUST } from "../content";
+import { AFTER_THAT, FAQS, HERO_CALLOUTS, NEXT_UP, SITE_LINKS, TRUST } from "../content";
 import { BeforeWith } from "./before-with";
 import { CaptureDemo } from "./capture-demo";
 import { Dither } from "./dither";
 import { FaqList } from "./faq-list";
 import { Ico, type IconName } from "./icons";
+import { PricingCards } from "./pricing-cards";
 import { SiteFooter } from "./site-footer";
 import { SiteMotion } from "./site-motion";
 import { SiteNav } from "./site-nav";
@@ -29,15 +30,20 @@ export function SitePage() {
         <div className="dz tr" aria-hidden="true">
           <Dither pattern="corner" at="tr" dot={4} opacity={0.44} speed={0.6} intensity={0.95} />
         </div>
-        <div className="wrap sec center">
-          <span className="eyebrow">The product</span>
-          <h2 className="h-sec" id="h-tour">
-            Plan it. Pay it. <span className="ser">Write</span> it down.
-          </h2>
-          <p className="lead">
-            Three parts that are good on their own, and better because they share your day.
-          </p>
-          <Tour />
+        <div className="wrap sec">
+          <Tour
+            intro={
+              <>
+                <span className="eyebrow">The product</span>
+                <h2 className="h-sec" id="h-tour">
+                  Plan it. Pay it. <span className="ser">Write</span> it down.
+                </h2>
+                <p className="lead">
+                  Three parts that are good on their own, and better because they share your day.
+                </p>
+              </>
+            }
+          />
         </div>
       </section>
       <Capture />
@@ -350,7 +356,7 @@ function Notif({
   label: string;
   time: string;
   what: ReactNode;
-  actions: [string, string];
+  actions?: [string, string];
 }) {
   return (
     <div className="notif">
@@ -360,10 +366,12 @@ function Notif({
         <span>{time}</span>
       </span>
       <span className="what">{what}</span>
-      <div className="acts">
-        <span>{actions[0]}</span>
-        <span>{actions[1]}</span>
-      </div>
+      {actions && (
+        <div className="acts">
+          <span>{actions[0]}</span>
+          <span>{actions[1]}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -395,9 +403,8 @@ function Bento() {
               </div>
             }
           >
-            Your year as a story: tasks done, busiest month, longest streak, savings rate, top
-            categories, journal days and moods. The share card shows no amounts unless you turn them
-            on.
+            Your year as a story: tasks done, longest streak, savings rate, journal days and moods.
+            The share card shows no amounts unless you turn them on.
           </Card>
           <Card
             icon="mic"
@@ -422,15 +429,7 @@ function Bento() {
                 <div className="mv-home">
                   <span className="g">Good evening</span>
                   <span className="r">
-                    <i className="a" />2 tasks due today
-                  </span>
-                  <span className="r">
-                    <i />
-                    <span className="money">₹5,258</span> left this month
-                  </span>
-                  <span className="r">
-                    <i />
-                    Journal · not written yet
+                    <i className="a" />2 due today
                   </span>
                 </div>
               </div>
@@ -443,15 +442,7 @@ function Bento() {
               <Ico name="phone" />
             </span>
             <h3>Installs like an app</h3>
-            <p>
-              Add it to your home screen: full screen, with an offline page. iPhone reminders need
-              iOS 16.4+.
-            </p>
-            <div className="mv mv-install" aria-hidden="true">
-              <span className="chip ring">Share</span>
-              <Ico name="arrowRight" size="s" />
-              <span className="chip ring hot">Add to Home Screen</span>
-            </div>
+            <p>Add it to your home screen. Full screen, with an offline page.</p>
             <a className="bc-link" href={SITE_LINKS.install}>
               How to install
               <Ico name="arrowRight" size="s" />
@@ -486,11 +477,11 @@ function Bento() {
               <div className="mv mv-auth" aria-hidden="true">
                 <span>
                   <Ico name="mail" size="s" />
-                  Continue with email
+                  Email
                 </span>
                 <span>
                   <Ico name="user" size="s" />
-                  Continue with Google
+                  Google
                 </span>
               </div>
             }
@@ -536,6 +527,11 @@ function Bento() {
                       </>
                     }
                     actions={["Paid", "Snooze"]}
+                  />
+                  <Notif
+                    label="Ledge · This morning"
+                    time="9:00 am"
+                    what="3 tasks today: Gym, Call mom, Water plants"
                   />
                 </div>
               </div>
@@ -626,14 +622,6 @@ function WhatsNext() {
   );
 }
 
-function Check() {
-  return (
-    <span className="ck">
-      <Ico name="check" />
-    </span>
-  );
-}
-
 function Pricing() {
   return (
     <section
@@ -650,81 +638,7 @@ function Pricing() {
         <p className="lead">
           Everything in Ledge is free. Premium takes the monthly caps off the AI.
         </p>
-        <div className="price3 rv">
-          <div className="pc3 free">
-            <div className="pc3-h">
-              <h3 className="nm">Free</h3>
-            </div>
-            <p className="aud">For running your day, your money and your journal.</p>
-            <div className="pr">
-              <span className="big">₹0</span>
-              <span className="per">
-                per month
-                <br />
-                free forever
-              </span>
-            </div>
-            <a className="pbtn line" href={SITE_LINKS.start}>
-              Start now
-              <span className="pa">
-                <Ico name="arrowRight" size="s" />
-              </span>
-            </a>
-            <ul className="feat">
-              {[
-                "Tasks, plans, money and journal",
-                "Reminders on your phone",
-                "Voice in 11 languages",
-                `${PRICING.freePlans} AI plans a month`,
-                `${PRICING.freeVoice} voice captures a month`,
-                "Export everything, any time",
-              ].map((f) => (
-                <li key={f}>
-                  <Check />
-                  {f}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="pc3 prem" data-theme="dark">
-            <div className="dz" aria-hidden="true">
-              <Dither pattern="corner" dot={4} opacity={0.45} speed={0.4} intensity={0.8} />
-            </div>
-            <div className="pc3-h">
-              <h3 className="nm">Premium</h3>
-              <span className="badge">For daily AI use</span>
-            </div>
-            <p className="aud">For people who lean on voice and Plans every day.</p>
-            <div className="pr">
-              <span className="big">{PRICING.premium}</span>
-              <span className="per">
-                per month
-                <br />
-                billed monthly
-              </span>
-            </div>
-            <a className="pbtn fill" href={SITE_LINKS.upgrade}>
-              Upgrade to Premium
-              <span className="pa">
-                <Ico name="arrowRight" size="s" />
-              </span>
-            </a>
-            <p className="feat-h">Everything in Free, plus</p>
-            <ul className="feat">
-              {[
-                "No monthly cap on AI plans",
-                "No monthly cap on voice captures",
-                `Fair-use guard of ${PRICING.dailyGuard} AI requests a day`,
-                "Cancel any time from Settings",
-              ].map((f) => (
-                <li key={f}>
-                  <Check />
-                  {f}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <PricingCards />
         <div className="p-under">
           <span>
             Cancel any time. Payments by Razorpay; your card and UPI details never reach Ledge.

@@ -71,6 +71,22 @@
   --dash-accent: var(--accent);
 }
 
+/*
+ * Laptops and desktops: the whole site drawn at a smaller scale, so each section fits on one
+ * screen of a 1920 x 1080 display (O, 2026-12-03). Phones and small tablets keep full size. With
+ * zoom the container queries measure in the zoomed size, so a 1200 px screen lays out like 1500.
+ */
+@media (min-width: 1200px) {
+  .lg {
+    zoom: 0.8;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199.98px) {
+  .lg {
+    zoom: 0.88;
+  }
+}
+
 /* Smooth jumps to the page's sections, only while the site is on screen. */
 html:has(.lg) {
   scroll-behavior: smooth;
@@ -1011,28 +1027,39 @@ html:has(.lg) {
     pointer-events: none;
   }
 
-  /* ---------- Product tour ---------- */
+  /* ---------- Product tour (words left, screens right, like capture; O, 2026-12-03) ---------- */
+  & #tour > .wrap,
+  & #everything > .wrap {
+    max-width: 1480px;
+  }
+  & .tour-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 64px;
+    align-items: center;
+  }
+  & .tour-copy .h-sec {
+    font-size: clamp(36px, 4.2cqw, 64px);
+  }
   & .tour-tabs {
     display: flex;
-    justify-content: center;
-    margin-top: 40px;
+    margin-top: 28px;
   }
   & .tour-tabs .seg button {
-    height: 48px;
-    padding: 0 22px;
-    font-size: 15px;
+    height: 44px;
+    padding: 0 18px;
+    font-size: 14.5px;
   }
+  & .tour-texts,
   & .tour-stage {
     display: grid;
-    margin-top: 44px;
     text-align: left;
+  }
+  & .tour-texts {
+    margin-top: 28px;
   }
   & .tpane {
     grid-area: 1 / 1;
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    gap: 48px;
-    align-items: center;
     opacity: 0;
     visibility: hidden;
     transition:
@@ -1044,97 +1071,94 @@ html:has(.lg) {
     visibility: visible;
   }
   & .tp-h {
-    font: 700 clamp(30px, 3.2cqw, 46px) / 1.04 var(--fig);
-    letter-spacing: -0.035em;
+    font: 700 clamp(24px, 2.4cqw, 32px) / 1.08 var(--fig);
+    letter-spacing: -0.03em;
     margin: 0;
     font-variation-settings: "opsz" 96;
   }
   & .tp-line {
-    font: 400 17px/1.55 var(--ui);
+    font: 400 16px/1.55 var(--ui);
     color: var(--soft);
-    margin: 14px 0 0;
+    margin: 10px 0 0;
     max-width: 460px;
   }
   & .tp-points {
     list-style: none;
-    margin: 24px 0 0;
+    margin: 20px 0 0;
     padding: 0;
     display: grid;
-    gap: 12px;
+    gap: 10px;
   }
   & .tp-points li {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-columns: 32px minmax(0, 1fr);
     gap: 12px;
     align-items: center;
-    font: 500 15.5px/1.4 var(--ui);
+    font: 500 15px/1.4 var(--ui);
   }
   & .tp-points .ic {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: var(--well);
     display: grid;
     place-items: center;
     color: var(--accent);
   }
+  /* The laptop fills the column; the phone sits over its lower right corner. */
   & .tp-shots {
-    display: flex;
-    align-items: flex-end;
-    gap: 20px;
+    position: relative;
+    padding-bottom: 72px;
   }
   & .tp-l {
-    flex: 1;
-    min-width: 0;
+    width: calc(100% - 110px);
+  }
+  & .tp-m {
+    position: absolute;
+    right: 0;
+    bottom: 0;
   }
   & .dk {
     background: var(--card);
     color: var(--ink);
-    border-radius: 20px;
+    border-radius: 14px;
     overflow: hidden;
-    border: 1px solid var(--edge);
-    box-shadow: var(--card-sh);
+    box-shadow: var(--lift);
   }
   & .dk-bar {
-    height: 40px;
+    height: 28px;
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 0 16px;
+    padding: 0 12px;
     background: var(--well);
-    border-bottom: 1px solid var(--edge);
   }
   & .dk-bar .d {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--track);
   }
   & .dk-bar .url {
     margin: 0 auto;
-    font: 500 11px var(--mono);
+    font: 500 10.5px var(--mono);
     color: var(--soft);
-    padding: 4px 14px;
+    padding: 2px 12px;
     border-radius: 999px;
     background: var(--card);
   }
   & .dk-shot {
     aspect-ratio: 1440 / 900;
-    padding: 14px;
-  }
-  & .dk-shot .shot-img,
-  & .dk-shot .ph {
-    border-radius: 12px;
   }
   & .phone.mini {
-    width: 188px;
-    height: 392px;
-    border-radius: 30px;
-    padding: 6px;
+    width: 236px;
+    height: 500px;
+    border-radius: 36px;
+    padding: 5px;
     flex: none;
   }
   & .phone.mini .screen {
-    border-radius: 24px;
+    border-radius: 31px;
   }
   & .tour-cta {
     display: flex;
@@ -1511,9 +1535,9 @@ html:has(.lg) {
   & .bc {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 24px;
-    border-radius: 28px;
+    gap: 6px;
+    padding: 20px 22px;
+    border-radius: 24px;
     background: var(--card);
     border: 1px solid var(--edge);
     box-shadow: var(--card-sh);
@@ -1527,8 +1551,8 @@ html:has(.lg) {
     box-shadow: var(--card-sh-hover);
   }
   & .bc .ic {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background: var(--well);
     display: grid;
@@ -1537,12 +1561,12 @@ html:has(.lg) {
     flex: none;
   }
   & .bc h3 {
-    font: 600 19px/1.2 var(--fig);
+    font: 600 18px/1.2 var(--fig);
     letter-spacing: -0.015em;
-    margin: 14px 0 0;
+    margin: 10px 0 0;
   }
   & .bc p {
-    font: 400 14.5px/1.5 var(--ui);
+    font: 400 14px/1.45 var(--ui);
     color: var(--soft);
     margin: 0;
   }
@@ -1552,7 +1576,7 @@ html:has(.lg) {
   }
   & .bc-vis {
     margin-top: auto;
-    padding-top: 18px;
+    padding-top: 16px;
     display: flex;
     justify-content: center;
   }
@@ -1566,12 +1590,12 @@ html:has(.lg) {
   }
   & .bc-vis .stack {
     display: grid;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
     max-width: 340px;
   }
   & .bc-vis .notif {
-    padding: 12px 14px;
+    padding: 10px 14px;
     border-radius: 18px;
     background: var(--well);
     border: 1px solid var(--edge);
@@ -1579,6 +1603,9 @@ html:has(.lg) {
   }
   & .bc-vis .notif:nth-child(2) {
     animation-delay: 0.25s;
+  }
+  & .bc-vis .notif:nth-child(3) {
+    animation-delay: 0.5s;
   }
   & .bc-vis .notif .acts span {
     background: var(--card);
@@ -1588,14 +1615,15 @@ html:has(.lg) {
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    margin-top: 4px;
+    margin-top: auto;
     font: 600 14px var(--ui);
     color: var(--accent-text);
     text-decoration: none;
   }
+  /* Each small card's drawing is one short row, so the cards stay the same size. */
   & .mv {
     margin-top: auto;
-    padding-top: 16px;
+    padding-top: 12px;
   }
   & .mv-meter {
     height: 30px;
@@ -1605,11 +1633,16 @@ html:has(.lg) {
     width: 3px;
   }
   & .mv-home {
-    padding: 12px;
-    border-radius: 14px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
     background: var(--well);
-    display: grid;
-    gap: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    white-space: nowrap;
+    overflow: hidden;
   }
   & .mv-home .g {
     font: 600 14px var(--fig);
@@ -1647,7 +1680,7 @@ html:has(.lg) {
   }
   & .mv-theme {
     position: relative;
-    height: 64px;
+    height: 40px;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid var(--edge);
@@ -1656,10 +1689,10 @@ html:has(.lg) {
   & .mv-theme .half {
     position: absolute;
     inset: 0;
-    padding: 12px;
+    padding: 10px 12px;
     display: grid;
-    gap: 6px;
-    align-content: start;
+    gap: 5px;
+    align-content: center;
   }
   & .mv-theme .half i {
     display: block;
@@ -1674,7 +1707,7 @@ html:has(.lg) {
     width: 80%;
   }
   & .mv-theme .half i:nth-child(3) {
-    width: 64%;
+    display: none;
   }
   & .mv-theme .dk2 {
     background: var(--cover);
@@ -1686,6 +1719,7 @@ html:has(.lg) {
   }
   & .mv-auth {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
   & .mv-auth span {
@@ -1867,12 +1901,30 @@ html:has(.lg) {
   }
 
   /* ---------- Pricing ---------- */
+  & .bill-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 32px;
+  }
+  & .bill-row .seg button {
+    height: 44px;
+    padding: 0 18px;
+    gap: 8px;
+    font-size: 14.5px;
+  }
+  & .bill-row .save {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font: 600 11.5px var(--ui);
+  }
   & .price3 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     max-width: 840px;
-    margin: 48px auto 0;
+    margin: 28px auto 0;
     text-align: left;
   }
   & .pc3 {
@@ -2239,15 +2291,54 @@ html:has(.lg) {
     gap: 48px;
     border-bottom: 1px solid var(--soft);
   }
-  /* The real logo, its baseline exactly on the line; the g's tail hangs below it. */
+  /* The big "Ledge." in type, from the earlier page (O, 2026-12-03). Clipped only below the
+     baseline, so the letters rise up out of the footer's line. */
+  & .wm-clip {
+    flex: none;
+    min-width: 0;
+    align-self: flex-end;
+    clip-path: inset(-50% -20% 0 -20%);
+    display: flex;
+  }
   & .wm {
     display: block;
-    flex: none;
-    align-self: flex-end;
-    width: clamp(260px, 50cqw, 720px);
-    height: auto;
-    margin-bottom: calc(clamp(260px, 50cqw, 720px) * -0.0437);
+    font: 700 clamp(110px, 19cqw, 300px) / 1 var(--fig);
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+    padding-right: 0.04em;
     color: var(--ink);
+    font-variation-settings:
+      "opsz" 96,
+      "wdth" 80;
+    text-rendering: geometricPrecision;
+    text-box: trim-both cap alphabetic;
+  }
+  & .wm .ch,
+  & .wm b {
+    display: inline-block;
+  }
+  & .wm b {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  & .wm-clip .ch {
+    transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--d, 0s);
+  }
+  & .wm-clip.out .ch {
+    transform: translateY(105%);
+  }
+  & .wm-clip.out b {
+    opacity: 0;
+  }
+  & .wm-clip.in b {
+    animation: lg-dot-drop 1.1s 0.55s both;
+  }
+  @supports not (text-box: trim-both cap alphabetic) {
+    & .wm {
+      line-height: 0.74;
+      margin-bottom: -0.02em;
+    }
   }
   & .fcols {
     display: grid;
@@ -2318,22 +2409,22 @@ html:has(.lg) {
 
   /* ---------- Install page ---------- */
   & .ins-head {
-    padding: 150px 0 0;
+    padding: 120px 0 0;
     text-align: center;
   }
   & .ins-head .h-hero {
-    font-size: clamp(44px, 6cqw, 88px);
-    max-width: 1000px;
+    font-size: clamp(40px, 4.6cqw, 68px);
+    max-width: 900px;
     margin: 0 auto;
   }
   & .ins-head .lead {
-    margin: 22px auto 0;
+    margin: 16px auto 0;
     max-width: 560px;
   }
   & .ins-tog {
     display: flex;
     justify-content: center;
-    margin-top: 36px;
+    margin-top: 28px;
   }
   & .ins-tog .seg {
     background: var(--well);
@@ -2347,7 +2438,7 @@ html:has(.lg) {
   }
   & .ins-stage {
     display: grid;
-    margin-top: 56px;
+    margin-top: 32px;
   }
   & .ins-pane {
     grid-area: 1 / 1;
@@ -2465,16 +2556,16 @@ html:has(.lg) {
     box-shadow: var(--lift);
   }
   & .dev.ios {
-    width: 340px;
-    height: 714px;
-    border-radius: 54px;
-    padding: 10px;
+    width: 300px;
+    height: 630px;
+    border-radius: 48px;
+    padding: 9px;
   }
   & .dev.and {
-    width: 336px;
-    height: 722px;
-    border-radius: 40px;
-    padding: 10px;
+    width: 296px;
+    height: 636px;
+    border-radius: 36px;
+    padding: 9px;
   }
   & .dev .scr {
     position: relative;
@@ -2483,10 +2574,10 @@ html:has(.lg) {
     background: var(--well);
   }
   & .dev.ios .scr {
-    border-radius: 44px;
+    border-radius: 39px;
   }
   & .dev.and .scr {
-    border-radius: 30px;
+    border-radius: 27px;
   }
   & .dev .island {
     position: absolute;
@@ -2637,15 +2728,22 @@ html:has(.lg) {
 
   /* ================= Breakpoints ================= */
   @container page (min-width: 901px) {
+    /* Every small card is one equal cell and the two big ones are two by two (O, 2026-12-03). */
     & .bento {
-      max-width: 1160px;
+      max-width: 1400px;
       margin-left: auto;
       margin-right: auto;
-      grid-auto-rows: auto;
+      grid-auto-rows: 224px;
     }
-    & .bc:not(.big) {
-      aspect-ratio: 1 / 1;
-      overflow: visible;
+    & .bc.big .bc-vis {
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+    & .bc.wr .wrapped {
+      width: auto;
+      height: 100%;
+      max-width: 100%;
     }
   }
 
@@ -2667,9 +2765,9 @@ html:has(.lg) {
     & .co-b {
       left: calc(50% + 100px);
     }
-    & .tpane {
+    & .tour-grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: 36px;
+      gap: 40px;
     }
     & .bento {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2689,10 +2787,11 @@ html:has(.lg) {
       align-items: flex-start;
       gap: 40px;
     }
-    & .wm {
+    & .wm-clip {
       align-self: flex-start;
-      width: 72cqw;
-      margin-bottom: calc(72cqw * -0.0437);
+    }
+    & .wm {
+      font-size: 30cqw;
     }
     & .fcols {
       align-self: start;
@@ -2835,7 +2934,12 @@ html:has(.lg) {
       display: none;
     }
     & .tp-shots {
+      display: flex;
       justify-content: center;
+      padding-bottom: 0;
+    }
+    & .tp-m {
+      position: static;
     }
     & .phone.mini {
       width: 250px;
@@ -2933,7 +3037,7 @@ html:has(.lg) {
     & .foot-mark {
       align-items: center;
     }
-    & .wm {
+    & .wm-clip {
       align-self: center;
     }
     & .fcols {
@@ -3115,11 +3219,8 @@ html:has(.lg) {
     }
 
     /* Tour: the words first, then a cropped phone that fades out */
-    & .tpane {
+    & .tour-grid {
       gap: 28px;
-    }
-    & .tp-shot {
-      order: 0;
     }
     & .tp-h {
       font-size: 32px;
@@ -3236,7 +3337,7 @@ html:has(.lg) {
       width: 104px;
       border-radius: 12px;
     }
-    & .bc.rem .notif:nth-child(2) {
+    & .bc.rem .notif:nth-child(n + 2) {
       display: none;
     }
   }
@@ -3261,11 +3362,46 @@ html:has(.lg) {
     opacity: 1;
     transform: none;
   }
+  .lg .wm-clip .ch,
+  .lg .wm-clip b {
+    transition: none;
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
   .lg .bc:hover {
     transform: none;
   }
 }
 
+/* The footer's full stop: falls in, bounces twice, settles. */
+@keyframes lg-dot-drop {
+  0% {
+    transform: translateY(-140%);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 1);
+  }
+  40% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0, 0.5, 1);
+  }
+  60% {
+    transform: translateY(-28%);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 1);
+  }
+  76% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0, 0, 0.5, 1);
+  }
+  88% {
+    transform: translateY(-8%);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
 @keyframes lg-bob {
   0%,
   100% {

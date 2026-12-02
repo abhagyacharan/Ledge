@@ -1,0 +1,125 @@
+"use client";
+
+import { useState, type CSSProperties } from "react";
+import { PRICING, SITE_LINKS } from "../content";
+import { Dither } from "./dither";
+import { Ico } from "./icons";
+
+type Bill = "monthly" | "yearly";
+
+function Check() {
+  return (
+    <span className="ck">
+      <Ico name="check" />
+    </span>
+  );
+}
+
+/** The Free and Premium cards with the Monthly / Yearly switch above them (O, 2026-12-03). */
+export function PricingCards() {
+  const [bill, setBill] = useState<Bill>("monthly");
+  const yearly = bill === "yearly";
+
+  return (
+    <>
+      <div className="bill-row">
+        <div
+          className="seg slide"
+          role="radiogroup"
+          aria-label="Billing"
+          style={{ "--n": 2, "--i": yearly ? 1 : 0 } as CSSProperties}
+        >
+          <span className="knob" aria-hidden="true" />
+          {(["monthly", "yearly"] as const).map((b) => (
+            <button
+              key={b}
+              type="button"
+              role="radio"
+              aria-checked={bill === b}
+              className={bill === b ? "on" : ""}
+              onClick={() => setBill(b)}
+            >
+              {b === "monthly" ? "Monthly" : "Yearly"}
+              {b === "yearly" && <span className="save">Save {PRICING.yearlySave}</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="price3 rv">
+        <div className="pc3 free">
+          <div className="pc3-h">
+            <h3 className="nm">Free</h3>
+          </div>
+          <p className="aud">For running your day, your money and your journal.</p>
+          <div className="pr">
+            <span className="big">₹0</span>
+            <span className="per">
+              per month
+              <br />
+              free forever
+            </span>
+          </div>
+          <a className="pbtn line" href={SITE_LINKS.start}>
+            Start now
+            <span className="pa">
+              <Ico name="arrowRight" size="s" />
+            </span>
+          </a>
+          <ul className="feat">
+            {[
+              "Tasks, plans, money and journal",
+              "Reminders on your phone",
+              "Voice in 11 languages",
+              `${PRICING.freePlans} AI plans a month`,
+              `${PRICING.freeVoice} voice captures a month`,
+              "Export everything, any time",
+            ].map((f) => (
+              <li key={f}>
+                <Check />
+                {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="pc3 prem" data-theme="dark">
+          <div className="dz" aria-hidden="true">
+            <Dither pattern="corner" dot={4} opacity={0.45} speed={0.4} intensity={0.8} />
+          </div>
+          <div className="pc3-h">
+            <h3 className="nm">Premium</h3>
+            <span className="badge">For daily AI use</span>
+          </div>
+          <p className="aud">For people who lean on voice and Plans every day.</p>
+          <div className="pr" aria-live="polite">
+            <span className="big">{yearly ? PRICING.yearlyPerMonth : PRICING.premium}</span>
+            <span className="per">
+              per month
+              <br />
+              {yearly ? `billed ${PRICING.yearly} yearly` : "billed monthly"}
+            </span>
+          </div>
+          <a className="pbtn fill" href={SITE_LINKS.upgrade}>
+            Upgrade to Premium
+            <span className="pa">
+              <Ico name="arrowRight" size="s" />
+            </span>
+          </a>
+          <p className="feat-h">Everything in Free, plus</p>
+          <ul className="feat">
+            {[
+              "No monthly cap on AI plans",
+              "No monthly cap on voice captures",
+              `Fair-use guard of ${PRICING.dailyGuard} AI requests a day`,
+              "Cancel any time from Settings",
+            ].map((f) => (
+              <li key={f}>
+                <Check />
+                {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}

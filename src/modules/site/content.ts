@@ -27,11 +27,15 @@ export const SITE_LINKS = {
 
 /**
  * The prices and limits. They must match src/config/legal.ts on feat/going-public (PREMIUM_PRICE,
- * FREE_PLANS_PER_MONTH, FREE_VOICE_PER_MONTH, DAILY_AI_GUARD). There is no yearly plan yet, so the
- * design's Monthly / Yearly switch is left out until one exists.
+ * FREE_PLANS_PER_MONTH, FREE_VOICE_PER_MONTH, DAILY_AI_GUARD). The yearly price is O's (2026-12-03);
+ * billing on that branch has no yearly plan yet and needs one to match.
  */
 export const PRICING = {
   premium: "₹89",
+  /** Yearly Premium (O, 2026-12-03): ₹799 a year, about ₹67 a month, 25% less than 12 x ₹89. */
+  yearly: "₹799",
+  yearlyPerMonth: "₹67",
+  yearlySave: "25%",
   freePlans: 3,
   freeVoice: 30,
   dailyGuard: 30,
