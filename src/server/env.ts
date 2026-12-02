@@ -93,6 +93,32 @@ export function getGoogleConfig(): { clientId: string; clientSecret: string } | 
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
+export type BillingConfig = {
+  keyId: string;
+  keySecret: string;
+  webhookSecret: string;
+  planId: string;
+};
+
+/**
+ * Razorpay billing (docs/specs/going-public.md §3). All four values set, or billing is off and
+ * nobody has limits. Read fresh, like ALLOW_SIGNUP. The secrets must never reach the browser.
+ */
+export function billingConfig(): BillingConfig | null {
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
+  const planId = process.env.RAZORPAY_PLAN_ID?.trim();
+  return keyId && keySecret && webhookSecret && planId
+    ? { keyId, keySecret, webhookSecret, planId }
+    : null;
+}
+
+/** The owner's email (OWNER_EMAIL), lower-cased so comparisons ignore case; null when unset. */
+export function ownerEmail(): string | null {
+  return process.env.OWNER_EMAIL?.trim().toLowerCase() || null;
+}
+
 export type EmailConfig =
   /** Sends through Resend's HTTP API. */
   | { mode: "resend"; apiKey: string; from: string }
