@@ -44,7 +44,7 @@ The work is done in thirteen steps, called phases, always in the same order. A p
 
 - [Salary cycle](salary-cycle.md): count money from one payday to the next instead of by calendar month, set up once, with your logged salary moving the start (30 November 2026).
 - [The new Settings](settings.md): one section at a time, the profile picture, devices, change password, the Google button under the form, and no tab bar on Settings on a phone (23 November 2026).
-- [The public page](public-site.md): what signed-out visitors now see at Ledge's address, built from your own design (21 November 2026).
+- [The public site](public-site.md): what signed-out visitors see at Ledge's address and the Install page, rebuilt from your new design (21 November 2026, redesigned 3 December 2026).
 - [How the tests work](how-tests-work.md): where test data comes from, why tests were slow, and how they were sped up.
 - [What comes next](whats-next.md): the plan for after deployment (automatic updates, a glass look, smarter search, a phone app, open source). The glass look was tried and dropped; only the floating phone bar stayed. Smarter search and the phone app are on hold (14 November 2026). It also describes a new idea, the Work page with a daily briefing, which is a written proposal only. The rest is not built yet.
 - [Glossary](glossary.md): plain meanings of technical words.

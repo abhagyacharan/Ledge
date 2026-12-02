@@ -956,3 +956,14 @@ O tried the fifteen changes and asked for three fixes.
 - **Plans:** Free, and Premium at ₹89 a month. Free includes 3 plans and 30 voice captures a month, counted on the server.
 - **Journal end-to-end encryption:** parked (O, after hearing the pros and cons). With one user who runs the server, disk encryption, encrypted backups and the PIN lock cover the realistic risks; a real version would need a long passphrase, not the PIN. Revisit if other people use Ledge (`docs/ideas.md`).
 - **Reason:** O's answers in chat (2026-12-02).
+
+## 2026-12-03: Public site redesign and the Install page
+
+- **Decision:** `/welcome` is rebuilt from O's finished Claude Design canvas ("Ledge site"), replacing the old page and its unmerged December update entirely (nothing reused). A new public page, `/install`, shows how to add Ledge to an Android or iPhone home screen; the proxy lets it through.
+- **No yearly price:** the design's Monthly / Yearly switch is left out. There is no yearly plan, and placeholder yearly prices would be invented facts. Prices come from `PRICING` in `src/modules/site/content.ts`, which must match `src/config/legal.ts` on `feat/going-public`.
+- **Install pictures:** labelled placeholder cards (the step's icon and name, no tap ring) until O sends real captures (iPhone 1179 × 2556, Android 1080 × 2400, light mode, numbers blanked) for `public/site/install/`. The design's tap positions are stored as percentages on each step, so a ring appears as soon as a real picture's `src` is set.
+- **Only the real logo:** the design's drawn marks are replaced: the letter-L notification tiles with `BrandTile`, the Google "G" in the sign-in card with a plain person icon, the text wordmarks with `Brand` and a large `LockupArt` built from the same paths as `public/brand/` (now exported from `src/components/shell/brand.tsx`).
+- **Links that need going public:** the footer's Terms, Privacy, Refunds and Contact, the pricing page link and Upgrade (`/settings/billing`) answer 404 until `feat/going-public` is merged.
+- **Screenshots:** `tests/e2e/site-shots.spec.ts` now takes phone screens at 390 × 844 (3x, with room for a status bar), laptop screens at 1440 × 900 (2x) and the Wrapped share card from its canvas, and sets a ₹35,000 cycle budget so safe to spend shows.
+- **Reason:** O's design and answers in chat (2026-12-02): replace the old update, placeholders now, build in one session.
+- **Phone layout (added 2026-12-03):** O found the canvas's phone layout bad and asked for creative liberty. Below 720 px: a smaller hero phone fading out with the callouts overlapping it, tour words before a cropped picture, bento tiles without drawings (Wrapped beside its picture, one notification), "After that" as one card of rows, no duplicate footer logo, a smaller install frame. Section padding is now vertical only (`padding-block`), which fixes text touching the panel edges where `.sec` and `.wrap` share an element.

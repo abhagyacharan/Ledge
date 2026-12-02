@@ -72,6 +72,7 @@ Please design one more page for the Ledge site: **Install Ledge**, at `/install`
 7. **The footer**, the same as the main page (with Terms, Privacy, Refunds, Contact).
 
 Also show where the page is linked from:
+
 - the main page's footer ("Install on your phone", Product column);
 - the bento card "Installs like an app" ("How to install →");
 - the FAQ ("Will it remind me on my phone?").

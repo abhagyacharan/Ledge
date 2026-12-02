@@ -18,6 +18,8 @@ Plain meanings of words that appear in this project. Terms are in alphabetical o
 
 **Backup.** A saved copy of the database, kept so you can recover from a disaster.
 
+**Bento grid.** A grid of boxes of different sizes fitted together, like a Japanese lunch box. The public page uses one to show ten small features.
+
 **Better Auth.** The ready-made login system used for sign-in, sign-up, and sessions.
 
 **Bottom sheet.** A panel that slides up from the bottom of a phone screen, used here for the add and edit form. You can drag it down to close it.
@@ -63,6 +65,8 @@ Plain meanings of words that appear in this project. Terms are in alphabetical o
 **Detail drawer.** The panel that slides in from the side (full screen on a phone) when you open a task, to see and change everything about it.
 
 **Display face.** The typeface used for big titles and big numbers. Ledge uses Bricolage Grotesque for these and a plainer face for ordinary text.
+
+**Dither.** A picture made only of dots in a grid, where the size and spacing of the dots make the shading. The public site uses slow-moving orange dither patterns behind the hero phone and in the dark panels.
 
 **Docker / Docker Compose.** A tool for running programs in containers, and a file format for describing which containers to run together.
 
