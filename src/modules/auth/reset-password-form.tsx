@@ -13,7 +13,7 @@ import { fieldErrors, newPasswordSchema } from "./schema";
 function Heading({ title, line }: { title: string; line: string }) {
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="font-display text-3xl font-bold tracking-[-0.03em]">{title}</h1>
       <p className="mt-2 mb-8 text-sm text-muted-foreground">{line}</p>
     </>
   );
@@ -73,7 +73,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   if (state === "done") {
     return (
       <div className="flex flex-col gap-4" role="status">
-        <h1 className="inline-flex items-center gap-2 text-3xl font-semibold tracking-tight">
+        <h1 className="inline-flex items-center gap-2 font-display text-3xl font-bold tracking-[-0.03em]">
           <CircleCheck aria-hidden className="size-7 text-dash-good" />
           Password changed
         </h1>

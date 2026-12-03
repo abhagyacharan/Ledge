@@ -956,3 +956,81 @@ O tried the fifteen changes and asked for three fixes.
 - **Plans:** Free, and Premium at ₹89 a month. Free includes 3 plans and 30 voice captures a month, counted on the server.
 - **Journal end-to-end encryption:** parked (O, after hearing the pros and cons). With one user who runs the server, disk encryption, encrypted backups and the PIN lock cover the realistic risks; a real version would need a long passphrase, not the PIN. Revisit if other people use Ledge (`docs/ideas.md`).
 - **Reason:** O's answers in chat (2026-12-02).
+
+## 2026-12-03: Public site redesign and the Install page
+
+- **Decision:** `/welcome` is rebuilt from O's finished Claude Design canvas ("Ledge site"), replacing the old page and its unmerged December update entirely (nothing reused). A new public page, `/install`, shows how to add Ledge to an Android or iPhone home screen; the proxy lets it through.
+- **No yearly price:** the design's Monthly / Yearly switch is left out. There is no yearly plan, and placeholder yearly prices would be invented facts. Prices come from `PRICING` in `src/modules/site/content.ts`, which must match `src/config/legal.ts` on `feat/going-public`.
+- **Install pictures:** labelled placeholder cards (the step's icon and name, no tap ring) until O sends real captures (iPhone 1179 × 2556, Android 1080 × 2400, light mode, numbers blanked) for `public/site/install/`. The design's tap positions are stored as percentages on each step, so a ring appears as soon as a real picture's `src` is set.
+- **Only the real logo:** the design's drawn marks are replaced: the letter-L notification tiles with `BrandTile`, the Google "G" in the sign-in card with a plain person icon, the text wordmarks with `Brand` and a large `LockupArt` built from the same paths as `public/brand/` (now exported from `src/components/shell/brand.tsx`).
+- **Links that need going public:** the footer's Terms, Privacy, Refunds and Contact, the pricing page link and Upgrade (`/settings/billing`) answer 404 until `feat/going-public` is merged.
+- **Screenshots:** `tests/e2e/site-shots.spec.ts` now takes phone screens at 390 × 844 (3x, with room for a status bar), laptop screens at 1440 × 900 (2x) and the Wrapped share card from its canvas, and sets a ₹35,000 cycle budget so safe to spend shows.
+- **Reason:** O's design and answers in chat (2026-12-02): replace the old update, placeholders now, build in one session.
+- **Phone layout (added 2026-12-03):** O found the canvas's phone layout bad and asked for creative liberty. Below 720 px: a smaller hero phone fading out with the callouts overlapping it, tour words before a cropped picture, bento tiles without drawings (Wrapped beside its picture, one notification), "After that" as one card of rows, no duplicate footer logo, a smaller install frame. Section padding is now vertical only (`padding-block`), which fixes text touching the panel edges where `.sec` and `.wrap` share an element.
+
+## 2026-12-03: Site fits one screen, tour like capture, yearly price, the old footer word
+
+O looked at the rebuilt site on a 1920 × 1080 screen and asked for these changes.
+
+- **Smaller everywhere on laptops:** `.lg` gets `zoom: 0.8` from 1200 px wide and `0.88` from 900 to 1199 px; phones and small tablets keep full size. One rule instead of retuning hundreds of sizes. The container queries measure in zoomed pixels, so a 1200 px screen lays out like a 1500 px one. At 1920 × 950 every section's heading and content now fit on one screen (the bento grid is about 890 px with its heading).
+- **Tour:** laid out like Say it or type it: heading, line, tabs and the tab's words on the left; on the right a bigger laptop screen with a thin bar and no inner padding, and the phone over its lower right corner. The tour and bento sections may be up to 1480 px wide.
+- **Bento:** every small card is one equal cell (224 px rows, 4 columns), the two big ones two by two. Each small card's drawing is one short row (Home shows the greeting and "2 due today"; Email or Google are two side-by-side chips; Light and dark is one strip). Installs like an app drops its chips and iOS note for the How to install link. Reminders shows three notifications (a pay-rent reminder, an EMI with Paid, and the grouped morning nudge) instead of two and a gap.
+- **Yearly price:** the Monthly / Yearly switch is back. Yearly is ₹799 a year (shown as ₹67 a month, billed ₹799 yearly, "Save 25%" against 12 × ₹89), O's choice. This replaces the "No yearly price" note above. Billing on `feat/going-public` has no yearly plan yet and needs one at ₹799 before the switch can be honoured at checkout.
+- **Footer word:** the footer shows the earlier page's big typed "Ledge." again (letters rise, the orange full stop drops in and bounces to a stop), at O's request, as the one exception to "only the real logo". `LockupArt` is removed and `brand.tsx` is back as on main. The Product column's link now reads "Install".
+- **Sign in and sign up:** in the site's look. The dark panel keeps its place but shows the site's headline (with the serif "calm"), what Ledge holds in the tour's words and an orange dither corner; the form sits on the site's pale canvas (dark in dark mode) with a slow orange dither behind the card. This replaces the random green and orange grain gradient (2026-11-15 note above); `grain-gradient.tsx` is removed. Headings on every auth page use the display face, bold.
+- **Old pictures in the browser:** the "old UI" O saw was the dev server's image cache (`.next/dev/cache/images`) serving optimized copies of the earlier screenshots; clearing it showed the new ones, which fit the phone frame. A production build starts with an empty cache.
+- **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3).
+
+## 2026-12-03: Each section fits one screen, wider tour, whole phones, flowing sign-in dots
+
+O checked the site again on a 1920 × 1080 screen and on an iPhone 16 Pro Max and asked for these.
+
+- **Hero fills the first screen:** `min-height` is the viewport height divided by the zoom (`--full-h`), so at 0.8 zoom the hero is still exactly one screen. The heading, the phone and the words are three grid pieces: on wide screens the heading and words sit left of the phone; from 900 px down the order is heading, phone, words.
+- **Phones show the whole picture:** the phone screen now has the screenshots' own shape (390 × 844, `aspect-ratio`) instead of a fixed height, which had cut off the tab bar. A drawn status bar (9:41, signal, battery, `status-bar.tsx`) sits in the picture's blank top. The phone-width hero no longer crops or fades the phone.
+- **Tour:** heading top left, tabs top right; then the tab's words left and the laptop and phone side by side at the same height (at most 600 px, sized from the column with container units). The tour may be up to 1760 px wide. The words' box eases to the open tab's height, so on a phone a short tab pulls the phone up.
+- **Sizes:** What's next (1480 px wide, bigger cards), pricing (bigger cards, equal heights on phones too) and Private by design are larger again. The pricing switch is grey with a white knob, so it shows on the light page.
+- **Removed:** the "Free to start. Works in your browser, installs on your phone." line on the site (the sign-in panel keeps it) and the "See the full pricing page" link (there is no such page).
+- **Footer:** no logo beside the tagline; who built it is centred; phones drop the tagline and put "Built by … · © 2026 Ledge" on one line, with the link columns centred.
+- **Phones:** a three-line menu icon; the Start buttons' arrow points right on touch screens (no hover); Before / With has a sliding knob and the cards crossfade; the Install page has less space on top, a smaller switch and phone frame, and its line under the heading moves below the steps.
+- **Install on laptops:** a smaller switch, bigger You're in and Trouble sections.
+- **Sign in and sign up:** the left panel loses its dither; the right half is filled with a new flowing dither (`flow-dither.tsx`: domain-warped noise through a Bayer matrix) that twists around the pointer, with no rings or halo (O removed those after trying them). Still with reduced motion.
+- **Sign in and Start free both stay:** they open different pages (`/sign-in` and `/sign-up`); see the session's answer to O.
+- **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3).
+
+## 2026-12-03: Pricing switch, ₹799 shown yearly, John, footer wording
+
+- **Pricing switch:** the same dark switch with a light knob as the Install page's Android / iPhone one (the grey one did not stand out). Yearly shows ₹799 as the big figure, "per year" and "₹67 a month, billed yearly" beside it.
+- **Phone hero:** no callout cards over the phone below 720 px.
+- **Demo name:** the seeded demo user is "John Mathew" (was "Demo User"), so the site's pictures say "Good morning, John". `tests/e2e/site-shots.spec.ts` takes an optional `SHOT_TZ` that sets the e2e demo user's time zone, so a morning greeting can be captured later in the day (the current pictures used Europe/London at 12:46 pm India time; the money figures were unchanged).
+- **Footer:** "© 2026 Ledge. All rights reserved." and "Built and maintained by Bhagya Charan Aela". On phones those are two centred lines under the big word, and the link columns are centred as a group with left-aligned words.
+- **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3).
+
+## 2026-12-03: Yearly shows the struck-out monthly total, no "Save" tag
+
+O dropped the "Save 25%" tag under Premium's price: it left an empty gap on Monthly. Yearly now shows ₹1,068 (12 × ₹89) struck out, then ₹799, then "₹67 a month, billed yearly". Monthly is unchanged (₹0 and ₹89). The struck-out figure is in `PRICING.yearlyFull` and must change with the monthly price.
+
+## 2026-12-03: The public site gets a dark mode
+
+O asked for a dark mode for the site with a toggle in the nav. This replaces "Light only" from 2026-11-21.
+
+- **One theme for site and app.** The site follows next-themes, the app's theme (system by default), so a visitor's choice carries into sign-in and the app, and Settings › Appearance changes the site too. A separate site-only setting would make the two disagree.
+- **The toggle** is a sun and moon button at the right of the nav (beside the menu button on phones). It switches between light and dark explicitly and reuses `switchTheme`'s circle reveal. Both icons are rendered and CSS shows the right one from `html.dark`, so there is no wrong icon before hydration.
+- **Colours.** `:root.dark .lg` sets a near-black page (#0b0d0c) with cards and wells a step up. The panels that are dark in light mode (`data-theme="dark"`: tour, capture, Premium, footer) are raised a step (#141816) with a hairline, so they still read as separate. The orange band uses a deeper gradient in dark so it does not glare. Phone frames get a lighter bezel with an edge.
+- **Pictures.** `site-shots.spec.ts` saves each phone and laptop screen twice (`name.png`, `name-dark.png`, using emulated dark mode). `ThemedShot` renders both and CSS hides the one that does not match; the hidden one is `display: none`, so it is not announced and a lazy one is not fetched (the hero's two are both preloaded).
+- **Sign-in pages** in dark use the site's near-black on the right with the dither at 55%.
+
+## 2026-12-03: Yearly shows only ₹799, with "₹67 a month" underlined
+
+O dropped the struck-out ₹1,068 beside Premium's yearly price. Yearly now shows ₹799 a year with "₹67 a month, billed yearly" beside it, and "₹67 a month" has a short orange underline that draws in from the left (no animation with reduced motion). `PRICING.yearlyFull` is gone.
+
+## 2026-12-03: Premium's price rolls with NumberFlow on the site
+
+Switching Monthly / Yearly rolls Premium's figure between ₹89 and ₹799 with NumberFlow (already used for the app's money figures, same curve), and the line beside it fades up. Prices live as whole rupees in `PRICING.premiumRs` and `PRICING.yearlyRs`; the text forms are built from them. NumberFlow skips the roll with reduced motion.
+
+## 2026-12-03: Link previews for the site (Open Graph and X cards)
+
+O wants a preview card when a Ledge link is shared on X, WhatsApp and elsewhere. A fixed 1200 × 630 picture, `public/site/share.png` (the hero line, the logo and the dark Home screenshot), is set as `og:image` and `twitter:image` (`summary_large_image`) on every page, with each public page's own title and description (`src/modules/site/share-meta.ts`). A fixed picture rather than one drawn on each request: it is simpler, loads fast for the sites that fetch it, and looks exactly like the site. The root layout now builds its metadata at request time (`generateMetadata` with `connection()`), because the Docker build only knows a placeholder address and the preview needs the real https one from `BETTER_AUTH_URL`.
+
+## 2026-12-03: Tour and pricing wording from O's read-through
+
+The Tasks & Plans laptop picture is the Tasks Overview (the text describes it); the phone keeps Plans. Money leads with month or salary cycle and puts "₹750 a day until salary" last; "learns your categories" is gone. Journal mentions the writing streak. The Premium card drops the fair-use line (it may put people off; the limit still applies and can be explained in Settings), and the price row has a fixed height so prices and buttons line up across both cards.

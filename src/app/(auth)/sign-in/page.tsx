@@ -12,7 +12,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   const { error } = await searchParams;
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">Sign in to Ledge</h1>
+      <h1 className="font-display text-3xl font-bold tracking-[-0.03em]">Sign in to Ledge</h1>
       <p className="mt-2 mb-8 text-sm text-muted-foreground">Your tasks, money and journal.</p>
       <SignInForm
         signUpOpen={isSignupAllowed()}

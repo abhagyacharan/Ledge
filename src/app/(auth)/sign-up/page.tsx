@@ -14,7 +14,7 @@ export default async function SignUpPage() {
   if (!isSignupAllowed()) {
     return (
       <div>
-        <h1 className="mb-2 inline-flex items-center gap-2 text-2xl font-semibold tracking-tight">
+        <h1 className="mb-2 inline-flex items-center gap-2 font-display text-2xl font-bold tracking-[-0.03em]">
           <Lock aria-hidden className="size-5" />
           Sign-ups are closed on this server
         </h1>
@@ -33,7 +33,7 @@ export default async function SignUpPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">Create your account</h1>
+      <h1 className="font-display text-3xl font-bold tracking-[-0.03em]">Create your account</h1>
       <p className="mt-2 mb-8 text-sm text-muted-foreground">Your tasks, money and journal.</p>
       <SignUpForm google={getGoogleConfig() !== null} />
     </>

@@ -1,56 +1,82 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-/** The public page (src/app/(site)/welcome): what a signed-out visitor sees at /. */
+/** The public site (src/app/(site)): /welcome, which signed-out visitors see at /, and /install. */
 test.use({ storageState: { cookies: [], origins: [] } });
+
+const HEADLINE = "Your day and your money, in one calm place.";
+
+async function axeReport(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  return violations.map(
+    (v) =>
+      `${v.id}: ${v.help}\n    ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.target.join(" "))
+        .join("\n    ")}`,
+  );
+}
 
 test("signed-out visitors see the public page at /", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/:\d+\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "One calm place to run your day.",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(HEADLINE);
 
-  // The hero phone switches screens from its own tab bar. The phone floats gently, so it is never
-  // "stable" for Playwright; click it anyway.
-  await page.getByRole("tab", { name: "Expenses" }).click({ force: true });
-  await expect(page.getByRole("tab", { name: "Expenses" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await expect(page.getByAltText(/monthly expense summary/)).toContainClass("on");
+  // The product tour switches between Tasks & Plans, Money and Journal.
+  const tour = page.getByRole("tablist", { name: "Product tour" });
+  await tour.getByRole("tab", { name: "Money" }).click();
+  await expect(tour.getByRole("tab", { name: "Money" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /Know what's safe to spend/ })).toBeVisible();
 
   // The Type demo uses the app's quick-add parser; a chip can be removed.
-  await page.getByRole("tab", { name: "Type" }).click();
+  await page
+    .getByRole("tablist", { name: "Input method" })
+    .getByRole("tab", { name: "Type" })
+    .click();
+  await page.getByRole("button", { name: "Send invoice" }).click();
   await expect(page.getByText("Priority: High")).toBeVisible();
   await page.getByRole("button", { name: "Remove Priority: High" }).click();
   await expect(page.getByText("Priority: High")).toHaveCount(0);
 
-  // Log in goes to the real sign-in page.
-  await page.getByRole("link", { name: "Log in" }).first().click();
+  // Sign in goes to the real sign-in page.
+  await page.getByRole("link", { name: "Sign in", exact: true }).first().click();
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`the public page is light and accessible on a ${scheme} device`, async ({ page }) => {
-    // Reduced motion stops the hero and voice loops, so axe sees a still page.
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    await page.goto("/welcome");
-    await page.waitForLoadState("networkidle");
-    // The site is light only, whatever the device or app theme says.
-    await expect(page.locator(".lg")).toHaveCSS("background-color", "rgb(238, 240, 236)");
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    const report = violations.map(
-      (v) =>
-        `${v.id}: ${v.help}\n    ${v.nodes
-          .slice(0, 3)
-          .map((n) => n.target.join(" "))
-          .join("\n    ")}`,
-    );
-    expect(report, report.join("\n")).toEqual([]);
-  });
+/** The page's background in each theme (site.css). */
+const CANVAS = { light: "rgb(238, 240, 236)", dark: "rgb(11, 13, 12)" } as const;
+
+test("the nav's button switches the site between light and dark", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/welcome");
+  const lg = page.locator(".lg");
+  const button = page.getByRole("button", { name: "Dark mode" });
+  await expect(lg).toHaveCSS("background-color", CANVAS.light);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(lg).toHaveCSS("background-color", CANVAS.dark);
+  // The choice is kept: the next page opens dark too.
+  await page.goto("/install");
+  await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS.dark);
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS.light);
+});
+
+for (const path of ["/welcome", "/install"]) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`${path} follows a ${scheme} device and is accessible`, async ({ page }) => {
+      // Reduced motion shows every section in its final state, so axe sees a still page.
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      // The site follows the app's theme, which follows the device by default.
+      await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS[scheme]);
+      const report = await axeReport(page);
+      expect(report, report.join("\n")).toEqual([]);
+    });
+  }
 }
 
 test("sign-in and sign-up point first-time visitors to the public page", async ({ page }) => {
@@ -58,44 +84,62 @@ test("sign-in and sign-up point first-time visitors to the public page", async (
     await page.goto(path);
     await page.getByRole("link", { name: "See what Ledge does" }).click();
     await expect(page).toHaveURL(/\/welcome$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "One calm place to run your day.",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HEADLINE);
   }
 });
 
-test("FAQ questions stay on screen after they open and close", async ({ page }) => {
+test("one FAQ answer is open at a time", async ({ page }) => {
   await page.goto("/welcome");
-  const items = page.locator(".faq");
-  // Bring each question on screen so its scroll reveal plays, and wait for it to finish.
-  for (const item of await items.all()) {
-    await item.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await expect(item).toHaveCSS("opacity", "1");
-  }
-  for (const q of ["Who can see my data?", "Can I lock my journal?", "Who can see my data?"]) {
-    await page.getByRole("button", { name: q }).click();
-    await expect(page.getByRole("button", { name: q })).toHaveAttribute(
-      "aria-expanded",
-      /true|false/,
-    );
-    for (const item of await items.all()) await expect(item).toHaveCSS("opacity", "1");
-  }
+  const first = page.getByRole("button", { name: "Who is Ledge for?" });
+  const other = page.getByRole("button", { name: "Who can see my data?" });
+  await expect(first).toHaveAttribute("aria-expanded", "true");
+  await other.click();
+  await expect(other).toHaveAttribute("aria-expanded", "true");
+  await expect(first).toHaveAttribute("aria-expanded", "false");
+  await other.click();
+  await expect(other).toHaveAttribute("aria-expanded", "false");
 });
 
-test("the nav follows you down the page: hidden on the way down, back on the way up", async ({
+test("the nav: clear at the top, a hairline once scrolled, hidden on the way down", async ({
   page,
 }) => {
   await page.goto("/welcome");
-  const bar = page.locator(".fnav");
-  await expect(bar).not.toHaveAttribute("data-show");
-  // Down past the hero: still hidden while scrolling down.
-  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 300);
-  await expect(bar).not.toHaveAttribute("data-show");
-  // A small scroll up brings it back, with the section on screen marked.
+  const wrap = page.locator(".navwrap");
+  const bar = page.locator(".nbar");
+  await expect(bar).not.toContainClass("scrolled");
+  // Down past the hero: the bar hides.
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 300);
+  await expect(wrap).toContainClass("hide");
+  // A small scroll up brings it back, with its hairline.
   await page.mouse.wheel(0, -120);
-  await expect(bar).toHaveAttribute("data-show", "");
-  await expect(bar.locator('a[aria-current="true"]')).toHaveCount(1);
-  // Its links work.
-  await bar.getByRole("link", { name: "FAQ" }).click();
+  await expect(wrap).not.toContainClass("hide");
+  await expect(bar).toContainClass("scrolled");
+  // Its links jump to the sections.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "FAQ" }).click();
   await expect(page).toHaveURL(/#faq$/);
+});
+
+test("/install shows the steps for the chosen phone and remembers the choice", async ({ page }) => {
+  await page.goto("/install");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Ledge on your home screen. Thirty seconds.",
+  );
+  const phones = page.getByRole("tablist", { name: "Your phone" });
+  // A desktop browser is not an iPhone, so Android comes first.
+  await expect(phones.getByRole("tab", { name: "Android" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await phones.getByRole("tab", { name: "iPhone" }).click();
+  const ios = page.getByRole("tabpanel", { name: "iPhone" });
+  await expect(ios.getByRole("button", { name: /Tap Share/ })).toBeVisible();
+  await ios.getByRole("button", { name: /Tap Add to Home Screen/ }).click();
+  await expect(ios.getByText("Step 3 of 5").first()).toBeVisible();
+  await expect(ios.getByRole("img", { name: /iPhone, step 3/ })).toBeVisible();
+
+  await page.reload();
+  await expect(phones.getByRole("tab", { name: "iPhone" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
