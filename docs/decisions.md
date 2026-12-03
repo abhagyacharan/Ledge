@@ -1018,3 +1018,7 @@ O asked for a dark mode for the site with a toggle in the nav. This replaces "Li
 - **Colours.** `:root.dark .lg` sets a near-black page (#0b0d0c) with cards and wells a step up. The panels that are dark in light mode (`data-theme="dark"`: tour, capture, Premium, footer) are raised a step (#141816) with a hairline, so they still read as separate. The orange band uses a deeper gradient in dark so it does not glare. Phone frames get a lighter bezel with an edge.
 - **Pictures.** `site-shots.spec.ts` saves each phone and laptop screen twice (`name.png`, `name-dark.png`, using emulated dark mode). `ThemedShot` renders both and CSS hides the one that does not match; the hidden one is `display: none`, so it is not announced and a lazy one is not fetched (the hero's two are both preloaded).
 - **Sign-in pages** in dark use the site's near-black on the right with the dither at 55%.
+
+## 2026-12-03: Yearly shows only ₹799, with "₹67 a month" underlined
+
+O dropped the struck-out ₹1,068 beside Premium's yearly price. Yearly now shows ₹799 a year with "₹67 a month, billed yearly" beside it, and "₹67 a month" has a short orange underline that draws in from the left (no animation with reduced motion). `PRICING.yearlyFull` is gone.

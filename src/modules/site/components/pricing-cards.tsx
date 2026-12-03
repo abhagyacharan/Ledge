@@ -17,8 +17,8 @@ function Check() {
 
 /**
  * The Free and Premium cards with the Monthly / Yearly switch above them (O, 2026-12-03). The switch
- * is the install page's dark one; Yearly shows twelve months at ₹89 struck out, then ₹799, with the
- * monthly figure beside it (O, 2026-12-03).
+ * is the install page's dark one; Yearly shows ₹799 with the monthly
+ * figure underlined in orange beside it (O, 2026-12-03).
  */
 export function PricingCards() {
   const [bill, setBill] = useState<Bill>("monthly");
@@ -95,18 +95,12 @@ export function PricingCards() {
           </div>
           <p className="aud">For people who lean on voice and Plans every day.</p>
           <div className="pr" aria-live="polite">
-            {yearly && (
-              <s className="was">
-                <span className="sr-only">Instead of </span>
-                {PRICING.yearlyFull}
-              </s>
-            )}
             <span className="big">{yearly ? PRICING.yearly : PRICING.premium}</span>
             {yearly ? (
               <span className="per">
                 per year
                 <br />
-                {PRICING.yearlyPerMonth} a month, billed yearly
+                <span className="mo">{PRICING.yearlyPerMonth} a month</span>, billed yearly
               </span>
             ) : (
               <span className="per">

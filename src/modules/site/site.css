@@ -165,11 +165,10 @@
   }
 }
 
-/* The struck-out yearly total slides in beside Premium's price. */
-@keyframes was-in {
+/* The orange line under Yearly's monthly figure draws in from the left. */
+@keyframes mo-in {
   from {
-    opacity: 0;
-    transform: translateX(-6px);
+    transform: scaleX(0);
   }
 }
 
@@ -2113,14 +2112,29 @@ html:has(.lg) {
     gap: 8px;
     font-size: 15.5px;
   }
-  /* Yearly: twelve months at the monthly price, struck out before the yearly price. */
-  & .pc3 .pr .was {
-    align-self: center;
-    font: 600 30px/1 var(--fig);
-    letter-spacing: -0.03em;
-    color: var(--soft);
-    text-decoration-thickness: 2px;
-    animation: was-in 0.3s var(--ease);
+  /* Yearly: the monthly figure under the price gets a short orange underline. */
+  & .pc3 .pr .mo {
+    position: relative;
+    display: inline-block;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  & .pc3 .pr .mo::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform-origin: left;
+    animation: mo-in 0.35s var(--ease);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & .pc3 .pr .mo::after {
+      animation: none;
+    }
   }
   & .price3 {
     display: grid;
@@ -3236,9 +3250,6 @@ html:has(.lg) {
     }
     & .pc3 .pr .big {
       font-size: 50px;
-    }
-    & .pc3 .pr .was {
-      font-size: 24px;
     }
     & .trust {
       grid-template-columns: minmax(0, 1fr);
