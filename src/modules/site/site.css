@@ -166,6 +166,13 @@
 }
 
 /* The orange line under Yearly's monthly figure draws in from the left. */
+@keyframes per-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 @keyframes mo-in {
   from {
     transform: scaleX(0);
@@ -2207,6 +2214,15 @@ html:has(.lg) {
   & .pc3 .pr .per {
     font: 400 13.5px/1.4 var(--ui);
     color: var(--soft);
+  }
+  /* Premium's line beside the price fades up when Monthly / Yearly changes, as the digits roll. */
+  & .pc3.prem .pr .per {
+    animation: per-in 0.4s var(--ease);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & .pc3.prem .pr .per {
+      animation: none;
+    }
   }
   & .pbtn {
     display: flex;

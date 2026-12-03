@@ -30,11 +30,17 @@ export const SITE_LINKS = {
  * FREE_PLANS_PER_MONTH, FREE_VOICE_PER_MONTH, DAILY_AI_GUARD). The yearly price is O's (2026-12-03);
  * billing on that branch has no yearly plan yet and needs one to match.
  */
+/** Premium in whole rupees; the pricing cards roll between these with NumberFlow. */
+const PREMIUM_RS = 89;
+/** Yearly Premium (O, 2026-12-03): ₹799 a year, about ₹67 a month. */
+const YEARLY_RS = 799;
+
 export const PRICING = {
-  premium: "₹89",
-  /** Yearly Premium (O, 2026-12-03): ₹799 a year, about ₹67 a month, shown beside 12 x ₹89 struck out. */
-  yearly: "₹799",
-  yearlyPerMonth: "₹67",
+  premiumRs: PREMIUM_RS,
+  yearlyRs: YEARLY_RS,
+  premium: `₹${PREMIUM_RS}`,
+  yearly: `₹${YEARLY_RS}`,
+  yearlyPerMonth: `₹${Math.round(YEARLY_RS / 12)}`,
   freePlans: 3,
   freeVoice: 30,
   dailyGuard: 30,

@@ -1,11 +1,20 @@
 "use client";
 
+import NumberFlow from "@number-flow/react";
 import { useState, type CSSProperties } from "react";
 import { PRICING, SITE_LINKS } from "../content";
 import { Dither } from "./dither";
 import { Ico } from "./icons";
 
 type Bill = "monthly" | "yearly";
+
+const RUPEES = { style: "currency", currency: "INR", maximumFractionDigits: 0 } as const;
+// The app's money figures roll with the same curve (src/modules/expenses/components/money-flow.tsx).
+const ROLL = {
+  transformTiming: { duration: 550, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+  spinTiming: { duration: 550, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+  opacityTiming: { duration: 250, easing: "ease-out" },
+} as const;
 
 function Check() {
   return (
@@ -95,15 +104,21 @@ export function PricingCards() {
           </div>
           <p className="aud">For people who lean on voice and Plans every day.</p>
           <div className="pr" aria-live="polite">
-            <span className="big">{yearly ? PRICING.yearly : PRICING.premium}</span>
+            <NumberFlow
+              className="big"
+              value={yearly ? PRICING.yearlyRs : PRICING.premiumRs}
+              locales="en-IN"
+              format={RUPEES}
+              {...ROLL}
+            />
             {yearly ? (
-              <span className="per">
+              <span className="per" key="y">
                 per year
                 <br />
                 <span className="mo">{PRICING.yearlyPerMonth} a month</span>, billed yearly
               </span>
             ) : (
-              <span className="per">
+              <span className="per" key="m">
                 per month
                 <br />
                 billed monthly

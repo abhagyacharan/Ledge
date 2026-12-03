@@ -1022,3 +1022,7 @@ O asked for a dark mode for the site with a toggle in the nav. This replaces "Li
 ## 2026-12-03: Yearly shows only ₹799, with "₹67 a month" underlined
 
 O dropped the struck-out ₹1,068 beside Premium's yearly price. Yearly now shows ₹799 a year with "₹67 a month, billed yearly" beside it, and "₹67 a month" has a short orange underline that draws in from the left (no animation with reduced motion). `PRICING.yearlyFull` is gone.
+
+## 2026-12-03: Premium's price rolls with NumberFlow on the site
+
+Switching Monthly / Yearly rolls Premium's figure between ₹89 and ₹799 with NumberFlow (already used for the app's money figures, same curve), and the line beside it fades up. Prices live as whole rupees in `PRICING.premiumRs` and `PRICING.yearlyRs`; the text forms are built from them. NumberFlow skips the roll with reduced motion.
