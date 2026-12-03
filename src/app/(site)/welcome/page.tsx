@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import { SitePage } from "@/modules/site/components/site-page";
+import { shareMeta } from "@/modules/site/share-meta";
+
+const TITLE = "Ledge, the everyday ledger";
+const DESCRIPTION =
+  "Your day and your money, in one calm place: tasks, plans, money and a daily journal that already know about each other. Free to start.";
 
 export const metadata: Metadata = {
-  title: { absolute: "Ledge, the everyday ledger" },
-  description:
-    "Your day and your money, in one calm place: tasks, plans, money and a daily journal that already know about each other. Free to start.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  ...shareMeta({ title: TITLE, description: DESCRIPTION, path: "/" }),
 };
 
 /**

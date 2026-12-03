@@ -1026,3 +1026,7 @@ O dropped the struck-out ₹1,068 beside Premium's yearly price. Yearly now show
 ## 2026-12-03: Premium's price rolls with NumberFlow on the site
 
 Switching Monthly / Yearly rolls Premium's figure between ₹89 and ₹799 with NumberFlow (already used for the app's money figures, same curve), and the line beside it fades up. Prices live as whole rupees in `PRICING.premiumRs` and `PRICING.yearlyRs`; the text forms are built from them. NumberFlow skips the roll with reduced motion.
+
+## 2026-12-03: Link previews for the site (Open Graph and X cards)
+
+O wants a preview card when a Ledge link is shared on X, WhatsApp and elsewhere. A fixed 1200 × 630 picture, `public/site/share.png` (the hero line, the logo and the dark Home screenshot), is set as `og:image` and `twitter:image` (`summary_large_image`) on every page, with each public page's own title and description (`src/modules/site/share-meta.ts`). A fixed picture rather than one drawn on each request: it is simpler, loads fast for the sites that fetch it, and looks exactly like the site. The root layout now builds its metadata at request time (`generateMetadata` with `connection()`), because the Docker build only knows a placeholder address and the preview needs the real https one from `BETTER_AUTH_URL`.
