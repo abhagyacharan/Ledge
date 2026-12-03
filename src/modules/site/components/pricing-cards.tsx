@@ -17,8 +17,8 @@ function Check() {
 
 /**
  * The Free and Premium cards with the Monthly / Yearly switch above them (O, 2026-12-03). The switch
- * is the install page's dark one; Yearly shows ₹799 a year with the monthly figure beside it and a
- * "Save 25%" tag under the price (O, 2026-12-03).
+ * is the install page's dark one; Yearly shows twelve months at ₹89 struck out, then ₹799, with the
+ * monthly figure beside it (O, 2026-12-03).
  */
 export function PricingCards() {
   const [bill, setBill] = useState<Bill>("monthly");
@@ -95,6 +95,12 @@ export function PricingCards() {
           </div>
           <p className="aud">For people who lean on voice and Plans every day.</p>
           <div className="pr" aria-live="polite">
+            {yearly && (
+              <s className="was">
+                <span className="sr-only">Instead of </span>
+                {PRICING.yearlyFull}
+              </s>
+            )}
             <span className="big">{yearly ? PRICING.yearly : PRICING.premium}</span>
             {yearly ? (
               <span className="per">
@@ -110,10 +116,6 @@ export function PricingCards() {
               </span>
             )}
           </div>
-          {/* Shown on Yearly only; it keeps its space on Monthly so the card doesn't jump. */}
-          <p className={`save-card${yearly ? " on" : ""}`} aria-hidden={!yearly}>
-            Save {PRICING.yearlySave} against paying monthly
-          </p>
           <a className="pbtn fill" href={SITE_LINKS.upgrade}>
             Upgrade to Premium
             <span className="pa">

@@ -32,10 +32,11 @@ export const SITE_LINKS = {
  */
 export const PRICING = {
   premium: "₹89",
-  /** Yearly Premium (O, 2026-12-03): ₹799 a year, about ₹67 a month, 25% less than 12 x ₹89. */
+  /** Yearly Premium (O, 2026-12-03): ₹799 a year, about ₹67 a month, shown beside 12 x ₹89 struck out. */
   yearly: "₹799",
   yearlyPerMonth: "₹67",
-  yearlySave: "25%",
+  /** Twelve months at the monthly price (12 x ₹89), struck out beside the yearly price. */
+  yearlyFull: "₹1,068",
   freePlans: 3,
   freeVoice: 30,
   dailyGuard: 30,

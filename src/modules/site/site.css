@@ -89,6 +89,14 @@
   }
 }
 
+/* The struck-out yearly total slides in beside Premium's price. */
+@keyframes was-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
 /* Smooth jumps to the page's sections, only while the site is on screen. */
 html:has(.lg) {
   scroll-behavior: smooth;
@@ -2000,24 +2008,14 @@ html:has(.lg) {
     gap: 8px;
     font-size: 15.5px;
   }
-  /* "Save 25%" under Premium's price on Yearly; it keeps its space on Monthly. */
-  & .save-card {
-    align-self: flex-start;
-    margin: -10px 0 20px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
-    color: var(--accent);
-    font: 600 13px var(--ui);
-    opacity: 0;
-    transform: translateY(-4px);
-    transition:
-      opacity 0.3s var(--ease),
-      transform 0.3s var(--ease);
-  }
-  & .save-card.on {
-    opacity: 1;
-    transform: none;
+  /* Yearly: twelve months at the monthly price, struck out before the yearly price. */
+  & .pc3 .pr .was {
+    align-self: center;
+    font: 600 30px/1 var(--fig);
+    letter-spacing: -0.03em;
+    color: var(--soft);
+    text-decoration-thickness: 2px;
+    animation: was-in 0.3s var(--ease);
   }
   & .price3 {
     display: grid;
@@ -2077,6 +2075,7 @@ html:has(.lg) {
   }
   & .pc3 .pr {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     margin: 22px 0 24px;
@@ -3132,6 +3131,9 @@ html:has(.lg) {
     }
     & .pc3 .pr .big {
       font-size: 50px;
+    }
+    & .pc3 .pr .was {
+      font-size: 24px;
     }
     & .trust {
       grid-template-columns: minmax(0, 1fr);

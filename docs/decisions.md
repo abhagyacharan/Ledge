@@ -1004,3 +1004,7 @@ O checked the site again on a 1920 × 1080 screen and on an iPhone 16 Pro Max an
 - **Demo name:** the seeded demo user is "John Mathew" (was "Demo User"), so the site's pictures say "Good morning, John". `tests/e2e/site-shots.spec.ts` takes an optional `SHOT_TZ` that sets the e2e demo user's time zone, so a morning greeting can be captured later in the day (the current pictures used Europe/London at 12:46 pm India time; the money figures were unchanged).
 - **Footer:** "© 2026 Ledge. All rights reserved." and "Built and maintained by Bhagya Charan Aela". On phones those are two centred lines under the big word, and the link columns are centred as a group with left-aligned words.
 - **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3).
+
+## 2026-12-03: Yearly shows the struck-out monthly total, no "Save" tag
+
+O dropped the "Save 25%" tag under Premium's price: it left an empty gap on Monthly. Yearly now shows ₹1,068 (12 × ₹89) struck out, then ₹799, then "₹67 a month, billed yearly". Monthly is unchanged (₹0 and ₹89). The struck-out figure is in `PRICING.yearlyFull` and must change with the monthly price.
