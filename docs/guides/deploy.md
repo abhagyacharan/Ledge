@@ -4,6 +4,8 @@ A step-by-step guide you can follow by hand. It assumes you are a bit rusty with
 
 **Questions that came up on a real first deployment** (hidden `.env`, locally managed tunnels, which cloudflared config is live, the firewall prompt, skipping the backup step for now) are answered in the FAQ, section 15.
 
+**Using Oracle Cloud's free ARM machine instead of a home server?** Follow [deploy-oracle.md](deploy-oracle.md); it points back here for the shared steps.
+
 **Time needed:** about 1 hour the first time (most of it waiting for the first build and for Cloudflare).
 
 **This guide assumes** the home server already runs a Cloudflare tunnel for your other sites (portfolio, SSH and so on). Ledge is added to that tunnel as one more route; step 6 explains how, and 6A how to tidy up tunnels you no longer need.

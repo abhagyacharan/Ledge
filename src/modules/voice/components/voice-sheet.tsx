@@ -1,6 +1,7 @@
 "use client";
 
 import { Keyboard, Loader2, Mic, RotateCcw, Square } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { DashButton } from "@/components/dash/dash-button";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
@@ -27,7 +28,7 @@ type Phase =
   | { name: "working"; label: string; transcript?: string }
   | { name: "review"; plan: VoicePlan; items: PlanItem[]; transcript: string }
   | { name: "type"; text: string }
-  | { name: "error"; message: string; transcript?: string };
+  | { name: "error"; message: string; transcript?: string; upgrade?: boolean };
 
 const ERRORS = {
   denied: "Ledge needs the microphone for voice. Allow it in your browser's site settings.",
@@ -55,7 +56,7 @@ async function postJson<T>(
   url: string,
   body: BodyInit,
   headers?: HeadersInit,
-): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+): Promise<{ ok: true; data: T } | { ok: false; error: string; upgrade?: boolean }> {
   try {
     const response = await fetch(url, { method: "POST", body, headers });
     const json: unknown = await response.json().catch(() => null);
@@ -65,6 +66,7 @@ async function postJson<T>(
         : {
             ok: false,
             error: String((json as { error?: unknown }).error ?? "Something went wrong."),
+            upgrade: (json as { upgrade?: unknown }).upgrade === true,
           };
     }
     return { ok: false, error: "Voice is unavailable right now. Type it instead." };
@@ -146,7 +148,7 @@ function VoiceSheet({ currency, locale }: { currency: string; locale: string }) 
       );
       if (id !== runId.current) return;
       if (!result.ok) {
-        go({ name: "error", message: result.error, transcript: text });
+        go({ name: "error", message: result.error, transcript: text, upgrade: result.upgrade });
         return;
       }
       const plan = result.data.plan;
@@ -395,6 +397,15 @@ function VoiceSheet({ currency, locale }: { currency: string; locale: string }) 
           {phase.name === "error" ? (
             <div className="flex flex-col items-center gap-3 py-8 text-center" role="alert">
               <p className="max-w-sm text-[14px] font-medium">{phase.message}</p>
+              {phase.upgrade ? (
+                <Link
+                  href="/settings/billing"
+                  onClick={close}
+                  className="text-[14px] font-semibold underline underline-offset-2"
+                >
+                  Upgrade to Premium
+                </Link>
+              ) : null}
               {phase.transcript ? (
                 <p dir="auto" className="max-w-sm text-[13px] text-dash-ink-soft">
                   &ldquo;{phase.transcript}&rdquo;

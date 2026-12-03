@@ -6,8 +6,8 @@
 
 _Updated by Claude per §17. If this block disagrees with the repo (git log, file tree, `package.json`), the repo wins: fix this block and tell O._
 
-- **Last updated:** 2026-12-02
-- **Current phase:** **Phase 10: P1 items.** Phases 0 to 8 done. Phases 9 and 11 to 18 are built and merged into `main` (Phase 18, money first, merged 2026-12-02 as PR #13); Sprint 2 (going public: Oracle free tier, Razorpay, free and premium limits) is planned in `docs/specs/money-first-roadmap.md`; what each still needs (O's server steps, phone checks, real Groq speech, e2e runs) is listed under §14. The site is live at the URL in README.
+- **Last updated:** 2026-12-04
+- **Current phase:** **Phase 10: P1 items.** Phases 0 to 8 done. Phases 9 and 11 to 18 are built and merged into `main` (Phase 18, money first, merged 2026-12-02 as PR #13); Sprint 2 (Phase 19, going public: email verification, Free and Premium limits, Razorpay, public legal pages, `/admin`, an Oracle guide, Premium at ₹89 a month or ₹799 a year, India only) is built on `feat/going-public` and ships as **v1.0.0** (spec `docs/specs/going-public.md`), waiting for O's merge; what each still needs (O's server steps, phone checks, real Groq speech, e2e runs) is listed under §14. The site is live at the URL in README.
 - **Start date:** 2026-11-10 (Phase 0 began; the §14 stop line is relative to it)
 - **Versions in use:** see §3
 - **Last verified test run:** 2026-12-02 (money-first sprint, Phase 18, branch `feat/money-first`): `typecheck` and `lint` clean, all 1,322 Vitest tests pass (`ledge_mf_test`); after merging main's UI changes (6a492de) all 1,323 pass, and the phone bar (main's see-through style with the sprint's Search tab) and the entry sheet's Repeats monthly row in main's details card were checked at 375 px. An Opus review found one must-fix (a default reminder that had fired once became the task's own) and six should-fixes; all fixed and re-tested. Tried in the in-app browser: phone (375 px, dark) Home with the new bottom bar, quick add's Date, Time and Reminder chips, Settings › Money budget, the Summary's safe-to-spend card and subscription suggestion, the Wrapped story; desktop (light) Home with the safe-to-spend line. Not checked: the e2e suite, real push on a phone (badge, Paid, Snooze), real Groq for spoken reminders, the share image, an `age` backup on the server, gitleaks on GitHub. Older runs: `docs/reference/test-runs.md`.
@@ -29,6 +29,8 @@ A self-hosted personal life-management app that the owner (O) will use daily for
 **Quality bar:** a proper app O is happy to use every day, not a throwaway MVP. Scope is deliberately small so it can be finished _well_ in about 5 days.
 
 ### v0.1 scope
+
+> The public launch (Sprint 2, Phase 19) is **v1.0.0** (`package.json`, Settings › About). The v0.1 headings here describe the first build's scope and are kept as history. Since Sprint 2, billing (Free and Premium through Razorpay, `docs/specs/going-public.md`) is in scope; it is no longer a non-goal (O, 2026-12-02).
 
 1. **Auth**: sign up, sign in, sign out, sessions, protected routes (§5).
 2. **To-do tracker**: the main deliverable, specified in §6.
@@ -369,6 +371,12 @@ VOICE_FAKE=                     # optional: 1 = answer voice from built-in rules
 VAPID_PUBLIC_KEY=               # optional, all three or none: task reminders as push notifications (docs/specs/reminders.md); `pnpm push:keys` makes a pair
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=                  # mailto: or https: contact for the push services
+OWNER_EMAIL=                    # optional: this account has no monthly limits and sees /admin
+RAZORPAY_KEY_ID=                # optional, all four or none: Premium through Razorpay (docs/specs/going-public.md); without them nobody has limits
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+RAZORPAY_PLAN_ID=
+RAZORPAY_PLAN_ID_YEARLY=        # optional: the ₹799 yearly plan; without it only monthly is offered
 ```
 
 The server uses `.env.production.example` (adds `TUNNEL_TOKEN`, `BACKUP_UID`, `BACKUP_GID`, optional `BACKUP_AT`, `APP_PORT`, optional `BACKUP_AGE_RECIPIENT` to encrypt backups with `age`); compose builds `DATABASE_URL` itself.
@@ -442,6 +450,7 @@ This is the canonical plan. It expands the original suggested build order into p
 | 16  | Task reminders                  | `[~]` built; phone untried    |
 | 17  | Salary cycle                    | `[~]` built; merged           |
 | 18  | Money first (sprint 1)          | `[~]` merged; phone untried   |
+| 19  | Going public (sprint 2)         | `[~]` built; PR pending       |
 
 **Phases 0 to 8** (scaffold, auth, data model, CRUD, views, safety, polish, expense tracker, frontend redesign) are done; their deliverables and exit criteria are in `docs/reference/completed-phases.md`. Read it when you need what a finished phase promised or how it was checked.
 
@@ -463,6 +472,8 @@ This is the canonical plan. It expands the original suggested build order into p
 - **Phase 16 (Task reminders):** e2e spec
 - **Phase 17 (Salary cycle):** Light mode, a real phone and an e2e spec
 - **Phase 18 (Money first, `docs/specs/money-first-roadmap.md`):** real push on his phone (the white badge, one logo, Paid and Snooze, the morning and evening nudges); an `age` key on the server (`BACKUP_AGE_RECIPIENT`, guide §9.2a); e2e run; then the next items in the roadmap's order (cloud server, payments, SMS forwarding and import, Share into Ledge, net worth, daily plan and habits, journal additions, Play Store)
+
+- **Phase 19 (Going public, `docs/specs/going-public.md`):** O merges; Razorpay account and test keys, the plan and webhook in its dashboard, then Checkout tried in test mode with the console open (the CSP hosts in `next.config.ts` are partly unverified); fill the placeholders in `src/config/legal.ts` and review the legal pages; real verification emails through Resend; an Oracle account and the guide's "(check)" facts; e2e run
 
 ### After the phases: O's roadmap (plan only, 2026-11-13)
 
