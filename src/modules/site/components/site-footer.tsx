@@ -6,8 +6,9 @@ import { SITE_LINKS } from "../content";
  * (its letters rise and the orange full stop drops in and bounces to a stop the first time it
  * scrolls into view; O asked to keep this from the earlier page, 2026-12-03),
  * three link columns beside it (the legal pages stay clearly visible; payment providers check for
- * them), then the tagline, who built it (centred) and the copyright line. Phones drop the tagline
- * and put who built it and the copyright on one line (O, 2026-12-03).
+ * them), then the tagline, who built and maintains it (centred) and the copyright line. Phones drop
+ * the tagline and show the copyright, then who built it, centred under the big word; the link
+ * columns stay centred as a group with their words left aligned (O, 2026-12-03).
  *
  * `base` is "" on the home page and "/welcome" elsewhere, so the section links always land on the
  * home page's sections.
@@ -53,9 +54,9 @@ export function SiteFooter({ base = "" }: { base?: string }) {
         <div className="foot-row3">
           <span className="tg">The everyday ledger.</span>
           <span className="by">
-            Built by <a href={SITE_LINKS.portfolio}>{SITE_LINKS.builtBy}</a>
+            Built and maintained by <a href={SITE_LINKS.portfolio}>{SITE_LINKS.builtBy}</a>
           </span>
-          <span className="cr">© 2026 Ledge</span>
+          <span className="cr">© 2026 Ledge. All rights reserved.</span>
         </div>
       </div>
     </footer>

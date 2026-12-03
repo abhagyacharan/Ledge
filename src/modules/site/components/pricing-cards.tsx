@@ -15,7 +15,10 @@ function Check() {
   );
 }
 
-/** The Free and Premium cards with the Monthly / Yearly switch above them (O, 2026-12-03). */
+/**
+ * The Free and Premium cards with the Monthly / Yearly switch above them (O, 2026-12-03). The switch
+ * is the install page's dark one; Yearly shows ₹799 a year with the monthly figure beside it.
+ */
 export function PricingCards() {
   const [bill, setBill] = useState<Bill>("monthly");
   const yearly = bill === "yearly";
@@ -25,6 +28,7 @@ export function PricingCards() {
       <div className="bill-row">
         <div
           className="seg slide"
+          data-theme="dark"
           role="radiogroup"
           aria-label="Billing"
           style={{ "--n": 2, "--i": yearly ? 1 : 0 } as CSSProperties}
@@ -91,12 +95,20 @@ export function PricingCards() {
           </div>
           <p className="aud">For people who lean on voice and Plans every day.</p>
           <div className="pr" aria-live="polite">
-            <span className="big">{yearly ? PRICING.yearlyPerMonth : PRICING.premium}</span>
-            <span className="per">
-              per month
-              <br />
-              {yearly ? `billed ${PRICING.yearly} yearly` : "billed monthly"}
-            </span>
+            <span className="big">{yearly ? PRICING.yearly : PRICING.premium}</span>
+            {yearly ? (
+              <span className="per">
+                per year
+                <br />
+                {PRICING.yearlyPerMonth} a month, billed yearly
+              </span>
+            ) : (
+              <span className="per">
+                per month
+                <br />
+                billed monthly
+              </span>
+            )}
           </div>
           <a className="pbtn fill" href={SITE_LINKS.upgrade}>
             Upgrade to Premium

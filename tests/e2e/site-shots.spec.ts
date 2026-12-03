@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { Client } from "pg";
 import { AUTH_FILE } from "./constants";
 
 /**
@@ -18,6 +19,9 @@ import { AUTH_FILE } from "./constants";
  * - the Ledge Wrapped share card (1080 x 1350, no amounts) for the bento grid.
  *
  * Run it before 5 pm (India time), while "Pay electricity bill" is still ahead and not overdue.
+ * Home greets by the time of day; for "Good morning, John" in the afternoon, set SHOT_TZ to a time
+ * zone where it is still morning on the same date (for example SHOT_TZ=Europe/London before 5:30 pm
+ * India time). It only changes the e2e demo user's time zone.
  * Then update the numbers the site quotes from the shots (HERO_CALLOUTS and the Money tour point
  * in src/modules/site/content.ts).
  */
@@ -53,6 +57,17 @@ async function tidyPhone(page: Page) {
 test("capture the app for the public page", async ({ browser }) => {
   test.setTimeout(420_000);
   mkdirSync(OUT, { recursive: true });
+
+  if (process.env.SHOT_TZ) {
+    const db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
+    await db.connect();
+    await db.query(
+      `UPDATE user_settings SET timezone = $1
+         WHERE user_id = (SELECT id FROM "user" WHERE email = 'demo@ledge.test')`,
+      [process.env.SHOT_TZ],
+    );
+    await db.end();
+  }
 
   const phone = await browser.newContext({
     storageState: AUTH_FILE,

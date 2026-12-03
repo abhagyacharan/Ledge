@@ -60,7 +60,7 @@ async function main() {
   await db.delete(user).where(eq(user.email, DEMO_EMAIL));
 
   const created = await auth.api.signUpEmail({
-    body: { email: DEMO_EMAIL, password: DEMO_PASSWORD, name: "Demo User" },
+    body: { email: DEMO_EMAIL, password: DEMO_PASSWORD, name: "John Mathew" },
   });
   const userId = created.user.id;
 

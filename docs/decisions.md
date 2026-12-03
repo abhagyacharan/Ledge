@@ -996,3 +996,11 @@ O checked the site again on a 1920 × 1080 screen and on an iPhone 16 Pro Max an
 - **Sign in and sign up:** the left panel loses its dither; the right half is filled with a new flowing dither (`flow-dither.tsx`: domain-warped noise through a Bayer matrix) that twists around the pointer, with no rings or halo (O removed those after trying them). Still with reduced motion.
 - **Sign in and Start free both stay:** they open different pages (`/sign-in` and `/sign-up`); see the session's answer to O.
 - **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3).
+
+## 2026-12-03: Pricing switch, ₹799 shown yearly, John, footer wording
+
+- **Pricing switch:** the same dark switch with a light knob as the Install page's Android / iPhone one (the grey one did not stand out). Yearly shows ₹799 as the big figure, "per year" and "₹67 a month, billed yearly" beside it.
+- **Phone hero:** no callout cards over the phone below 720 px.
+- **Demo name:** the seeded demo user is "John Mathew" (was "Demo User"), so the site's pictures say "Good morning, John". `tests/e2e/site-shots.spec.ts` takes an optional `SHOT_TZ` that sets the e2e demo user's time zone, so a morning greeting can be captured later in the day (the current pictures used Europe/London at 12:46 pm India time; the money figures were unchanged).
+- **Footer:** "© 2026 Ledge. All rights reserved." and "Built and maintained by Bhagya Charan Aela". On phones those are two centred lines under the big word, and the link columns are centred as a group with left-aligned words.
+- **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3).

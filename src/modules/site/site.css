@@ -1990,18 +1990,9 @@ html:has(.lg) {
     justify-content: center;
     margin-top: 32px;
   }
-  /* The grey switch with a white knob, so it shows on the light page (O, 2026-12-03). */
+  /* The install page's dark switch with a light knob, so it shows on the light page (O, 2026-12-03). */
   & .bill-row .seg {
-    background: var(--track);
-  }
-  & .bill-row .seg .knob {
-    background: var(--card);
-    box-shadow:
-      0 1px 2px rgba(17, 18, 20, 0.1),
-      0 6px 14px -6px rgba(17, 18, 20, 0.22);
-  }
-  & .bill-row .seg.slide button.on {
-    color: var(--ink);
+    background: var(--well);
   }
   & .bill-row .seg button {
     height: 48px;
@@ -3312,10 +3303,9 @@ html:has(.lg) {
     & .hero-r .screen {
       border-radius: 34px;
     }
+    /* No callout cards over the phone on phones (O, 2026-12-03) */
     & .co {
-      display: block;
-      padding: 12px;
-      border-radius: 16px;
+      display: none;
     }
     & .co-a {
       width: 196px;
@@ -3390,18 +3380,28 @@ html:has(.lg) {
     /* Footer: no tagline; who built it and the copyright on one line under the big word */
     & .foot-row3 {
       display: flex;
-      flex-direction: row;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0 8px;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
       padding-top: 24px;
     }
     & .foot-row3 .tg {
       display: none;
     }
-    & .foot-row3 .cr::before {
-      content: "·";
-      margin-right: 8px;
+    & .foot-row3 .cr {
+      order: -1;
+      justify-self: auto;
+    }
+    & .fcols {
+      width: auto;
+      grid-template-columns: repeat(3, auto);
+      justify-content: center;
+      gap: 12px 44px;
+      text-align: left;
+      align-self: center;
+    }
+    & .fcols a {
+      justify-content: flex-start;
     }
 
     /* Install: a smaller switch and less space above, so the phone and the first step fit on the
