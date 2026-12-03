@@ -18,7 +18,7 @@ Where everything lives. `CLAUDE.md` at the repo root holds the rules and the cur
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
 | [`specs/`](specs/)                 | One spec per feature: what it does, the decisions behind it and how it was built                 |
 | [`design/`](design/)               | How Ledge looks: the design specs, the Claude Design prompts and the exported screens            |
-| [`guides/`](guides/)               | How-tos: deploying to the home server, building big features with agents                         |
+| [`guides/`](guides/)               | How-tos: deploying (home server, Oracle), Razorpay setup, agents                       |
 | [`brand/`](brand/)                 | The logo: brief, concepts, the chosen mark and its usage rules                                   |
 | [`plain-english/`](plain-english/) | Layman write-ups (rules in its README)                                                           |
 | [`reference/`](reference/)         | History moved out of `CLAUDE.md`: finished phases, earlier test runs, the `CLAUDE.md` change log |
