@@ -5,8 +5,8 @@
 ## What changed and why
 
 - **Check your inbox.** Someone who signs up with an email must click a link sent to that address before they can sign in. This stops people signing up with an email that isn't theirs. Everyone who already had an account was marked as checked, so nobody is locked out.
-- **Free and Premium.** Ledge is free. Two features cost money to run because they use an AI service (Groq): making plans and voice capture. On Free you get 3 plans and 30 voice captures each calendar month. Premium (₹89 a month) removes those monthly caps; a daily guard of 30 AI requests stays, so nobody can run up a huge bill. These limits are only switched on when the server has Razorpay keys, and the owner's account never has them.
-- **Paying with Razorpay.** Razorpay is an Indian payment company. You pay on Razorpay's own window, so card and UPI details never reach Ledge. Ledge only believes Razorpay itself: it checks a secret signature on every message and asks Razorpay for the current state, so nothing the browser sends can turn Premium on. You can cancel in Settings › Plan and billing; Premium lasts until the paid month ends.
+- **Free and Premium.** Ledge is free. Two features cost money to run because they use an AI service (Groq): making plans and voice capture. On Free you get 3 plans and 30 voice captures each calendar month. Premium (₹89 a month, or ₹799 a year) removes those monthly caps; a daily guard of 30 AI requests stays, so nobody can run up a huge bill. These limits are only switched on when the server has Razorpay keys, and the owner's account never has them.
+- **Paying with Razorpay.** Razorpay is an Indian payment company. You pay on Razorpay's own window, so card and UPI details never reach Ledge. Ledge only believes Razorpay itself: it checks a secret signature on every message and asks Razorpay for the current state, so nothing the browser sends can turn Premium on. You can cancel in Settings › Plan and billing; Premium lasts until the paid month or year ends. For now Ledge charges in rupees only; prices in dollars for people outside India come later.
 - **Public pages.** Pricing, Terms, Privacy, Refunds and Contact are open without signing in. Razorpay asks for these. Some details (name, address, contact email) are placeholders O fills in.
 - **Owner view.** `/admin` shows the owner how many people use Ledge and what the AI costs, without showing anyone's tasks, money or journal.
 - **Oracle guide.** `docs/guides/deploy-oracle.md` walks through putting Ledge on Oracle's free cloud server. Some facts in it are marked "(check)" because they could not be confirmed yet.
@@ -21,3 +21,7 @@
 ## Not checked yet
 
 A real payment in Razorpay's test mode, real verification emails, phone screens of the new pages, the end-to-end tests, and the Oracle steps.
+
+## Version 1.0.0
+
+This launch is Ledge **version 1.0.0**: the first version meant for other people. Settings › About shows the number.

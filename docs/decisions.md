@@ -963,3 +963,10 @@ O tried the fifteen changes and asked for three fixes.
 - **Limits** (Free: 3 plans and 30 voice captures a calendar month in the user's timezone) apply only when Razorpay is configured; the `OWNER_EMAIL` account has none. Voice is checked before transcription, so a used-up month costs nothing. Discarded and deleted plans still count.
 - **Premium** is set from Razorpay's own answer: the webhook checks the signature, then refetches the subscription (late or out-of-order events can't undo a cancellation) and forgets the event id if saving fails, so Razorpay's retry is handled. A second Upgrade reuses the unpaid subscription, so a person can't end up paying for one the app no longer knows.
 - **Reason:** O's Sprint 2 answers and the Opus review (2026-12-02).
+
+## 2026-12-04: Launch is v1.0.0, yearly plan, India only
+
+- **Version:** the public launch is **v1.0.0** (`package.json`; Settings › About shows it). CLAUDE.md keeps its "v0.1" scope headings as history, with a note (O's choice). A `v1.0.0` tag goes on the release commit once merged.
+- **Yearly plan:** Premium is ₹89 a month or **₹799 a year** (a second Razorpay plan, `RAZORPAY_PLAN_ID_YEARLY`, 10 yearly cycles). Switching between monthly and yearly before paying cancels the unpaid subscription at Razorpay first, so it can never be paid.
+- **India only for now:** prices and charges are in rupees only. Dollar prices ($3 a month, $29 a year, O's choice) and showing them by country are parked in `docs/ideas.md` until foreign payments are added. Reason: foreign sales tax (EU, UK, some US states) and Razorpay's international review are not worth it before there are users abroad.
+- **Reason:** O's answers in chat (2026-12-04), from the site-redesign session's hand-over.

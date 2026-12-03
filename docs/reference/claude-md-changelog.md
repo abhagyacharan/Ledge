@@ -89,3 +89,5 @@ Moved out of CLAUDE.md on 2026-11-24. Add one line here for every non-trivial ed
 | 2026-12-02 | Phase 18 money first: status snapshot (phase, enabled modules, test run), §4 (wrapped module and route, bill reminder routes, day-reminders, backup stage), §8 fixed bottom bar and + above it, §11 `BACKUP_AGE_RECIPIENT`, §14 row and open items                                                                                                                         | O approved the money-first sprint, the new phone nav and the new reminder rules (2026-12-01)                                     |
 
 - 2026-12-02: Phase 19 (going public) row, snapshot, open items and the OWNER_EMAIL and RAZORPAY_* env vars added. Why: Sprint 2 built on feat/going-public.
+
+- 2026-12-04: v1.0.0 note under §1 "v0.1 scope" (billing now in scope), `RAZORPAY_PLAN_ID_YEARLY` in §11, snapshot updated. Why: O named the public launch v1.0.0 and added the yearly plan.
