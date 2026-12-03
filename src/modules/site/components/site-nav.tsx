@@ -4,10 +4,11 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Brand } from "@/components/shell/brand";
 import { NAV_SECTIONS, SITE_LINKS } from "../content";
 import { Ico } from "./icons";
+import { ThemeSwitch } from "./theme-switch";
 
 /**
  * The site's nav, no pill (O's design, 2026-12-02): the logo on the left, the links floating as
- * plain text in the middle, Sign in and Start free on the right. Transparent at the top of the page;
+ * plain text in the middle, the light and dark button, Sign in and Start free on the right. Transparent at the top of the page;
  * once the page scrolls it gets the canvas colour and a hairline under it. It slides away while you
  * scroll down to read and comes back on the first scroll up. On phones the links move into a
  * full-width sheet behind a menu button.
@@ -90,6 +91,7 @@ export function SiteNav({ base = "", current }: { base?: string; current?: "inst
             </a>
           </nav>
           <div className="nright2">
+            <ThemeSwitch />
             <a className="signin" href={SITE_LINKS.signIn}>
               Sign in
             </a>

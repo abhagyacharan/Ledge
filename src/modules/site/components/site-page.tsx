@@ -12,6 +12,7 @@ import { SiteFooter } from "./site-footer";
 import { SiteMotion } from "./site-motion";
 import { SiteNav } from "./site-nav";
 import { StatusBar } from "./status-bar";
+import { ThemedShot } from "./themed-shot";
 import { Tour } from "./tour";
 
 /**
@@ -138,7 +139,7 @@ function HeroPhone() {
       <div className="phone">
         <div className="screen">
           <StatusBar />
-          <Image
+          <ThemedShot
             className="shot-img"
             src="/site/phone-home.png"
             alt="Ledge's Home on a phone: a greeting, what's due today, money safe to spend until salary, the plan's next step and today's journal"

@@ -45,15 +45,34 @@ test("signed-out visitors see the public page at /", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
+/** The page's background in each theme (site.css). */
+const CANVAS = { light: "rgb(238, 240, 236)", dark: "rgb(11, 13, 12)" } as const;
+
+test("the nav's button switches the site between light and dark", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/welcome");
+  const lg = page.locator(".lg");
+  const button = page.getByRole("button", { name: "Dark mode" });
+  await expect(lg).toHaveCSS("background-color", CANVAS.light);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(lg).toHaveCSS("background-color", CANVAS.dark);
+  // The choice is kept: the next page opens dark too.
+  await page.goto("/install");
+  await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS.dark);
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS.light);
+});
+
 for (const path of ["/welcome", "/install"]) {
   for (const scheme of ["light", "dark"] as const) {
-    test(`${path} is light and accessible on a ${scheme} device`, async ({ page }) => {
+    test(`${path} follows a ${scheme} device and is accessible`, async ({ page }) => {
       // Reduced motion shows every section in its final state, so axe sees a still page.
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.goto(path);
       await page.waitForLoadState("networkidle");
-      // The site is light only, whatever the device or app theme says.
-      await expect(page.locator(".lg")).toHaveCSS("background-color", "rgb(238, 240, 236)");
+      // The site follows the app's theme, which follows the device by default.
+      await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS[scheme]);
       const report = await axeReport(page);
       expect(report, report.join("\n")).toEqual([]);
     });

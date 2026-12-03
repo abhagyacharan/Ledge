@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   useEffect,
   useLayoutEffect,
@@ -12,6 +11,7 @@ import {
 import { TOUR } from "../content";
 import { Ico } from "./icons";
 import { StatusBar } from "./status-bar";
+import { ThemedShot } from "./themed-shot";
 
 const AUTOPLAY_MS = 7000;
 
@@ -152,7 +152,7 @@ export function Tour({ intro }: { intro: ReactNode }) {
                   <span className="url">{t.url}</span>
                 </div>
                 <div className="dk-shot">
-                  <Image
+                  <ThemedShot
                     className="shot-img"
                     src={t.laptop.src}
                     alt={t.laptop.alt}
@@ -166,7 +166,7 @@ export function Tour({ intro }: { intro: ReactNode }) {
                 <div className="phone mini">
                   <div className="screen">
                     <StatusBar />
-                    <Image
+                    <ThemedShot
                       className="shot-img"
                       src={t.phone.src}
                       alt={t.phone.alt}

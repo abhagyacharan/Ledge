@@ -2,8 +2,10 @@
  * The public site: /welcome (signed-out visitors see it at /) and /install.
  * Built from O's Claude Design canvas "Ledge site" (redesign, 2026-12-02); its stylesheet is ported
  * here with the sections the page no longer uses left out. Everything is nested under .lg, so none
- * of these short class names reach the app. Light only, whatever the app's theme; an element with
- * data-theme="dark" is a dark panel and the same tokens flip inside it.
+ * of these short class names reach the app. It follows the app's theme (next-themes puts .dark on
+ * <html>; the nav's sun and moon button switches it, O 2026-12-03). In light, an element with
+ * data-theme="dark" is a dark panel and the same tokens flip inside it; in dark, the page goes a
+ * near-black and those panels become raised tiles a step lighter than it.
  * Breakpoints: 1080, 900, 720 and 600 px, as container queries on the page root.
  * Keyframes are prefixed lg- so they cannot clash with the app's.
  */
@@ -69,6 +71,80 @@
   --card-sh: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px -18px rgba(0, 0, 0, 0.6);
   --card-sh-hover: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 48px -22px rgba(0, 0, 0, 0.7);
   --dash-accent: var(--accent);
+}
+
+/*
+ * Dark mode for the whole page (O, 2026-12-03). The page sits on a near-black a little greener
+ * than the app's, cards and wells step up from it, and the panels that are dark in light mode (the
+ * tour, capture, Premium, the footer) become tiles one step lighter than the page with a hairline,
+ * so they still read as separate places.
+ */
+:root.dark .lg {
+  --canvas: #0b0d0c;
+  --card: #151817;
+  --well: #1d211f;
+  --track: #262b28;
+  --edge: #ffffff14;
+  --ink: #f2f4f1;
+  --soft: #a2a9a3;
+  --on-ink: #111214;
+  --good: #86efac;
+  --good-bg: #14532d;
+  --bad: #fca5a5;
+  --bad-bg: #7f1d1d;
+  --warn: #fcd34d;
+  --warn-bg: #713f12;
+  --shadow: none;
+  --cover: #0b0d0c;
+  --accent: #f58445;
+  --accent-text: #f8975f;
+  --accent-deep: #c4400b;
+  --accent-deeper: #8f2d08;
+  --on-accent: #fff4ec;
+  --accent-soft: #33200f;
+  --frost: rgba(11, 13, 12, 0.72);
+  --lift: 0 30px 60px -28px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --card-sh:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 14px 32px -18px rgba(0, 0, 0, 0.7);
+  --card-sh-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 24px 48px -22px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+:root.dark .lg [data-theme="dark"] {
+  --canvas: #141816;
+  --card: #1c201e;
+  --well: #252a27;
+  --track: #2c322e;
+  --edge: #ffffff17;
+  --cover: #0b0d0c;
+}
+
+/* App pictures: the light shot in light, the dark shot in dark (themed-shot.tsx). */
+:root:not(.dark) .lg .tm-d,
+:root.dark .lg .tm-l {
+  display: none !important;
+}
+/* Phone frames: a dark titanium a step lighter than the page, with a fine edge. */
+:root.dark .lg .phone {
+  background: #1a1e1c;
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+/* Dark shots have a dark status bar area, so the drawn 9:41 and icons turn light. */
+:root.dark .lg .sbar {
+  color: #f2f4f1;
+}
+
+:root.dark .lg .themebtn .tb-sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+:root.dark .lg .themebtn .tb-moon {
+  opacity: 1;
+  transform: none;
 }
 
 /*
@@ -621,6 +697,35 @@ html:has(.lg) {
     font: 600 15px var(--ui);
     text-decoration: none;
     white-space: nowrap;
+  }
+  /* Light and dark: the sun shows in light, the moon in dark; they turn as they swap. */
+  & .themebtn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: 4px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.2s var(--ease);
+  }
+  & .themebtn:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+  & .themebtn > span {
+    position: absolute;
+    display: grid;
+    transition:
+      opacity 0.3s var(--ease),
+      transform 0.45s var(--ease);
+  }
+  & .themebtn .tb-moon {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
   }
   & .menubtn2 {
     display: none;

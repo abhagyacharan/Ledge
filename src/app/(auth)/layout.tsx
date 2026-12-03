@@ -55,7 +55,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         "grid min-h-svh md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]",
       )}
     >
-      <aside className="relative isolate hidden flex-col justify-between gap-12 overflow-hidden bg-[#121514] p-10 text-[#f2f4f1] [--accent:#f58445] [--dash-accent:#f58445] md:flex lg:p-14">
+      <aside className="relative isolate hidden flex-col justify-between gap-12 overflow-hidden bg-[#121514] p-10 dark:bg-[#141816] dark:shadow-[inset_-1px_0_0_rgb(255_255_255/0.06)] text-[#f2f4f1] [--accent:#f58445] [--dash-accent:#f58445] md:flex lg:p-14">
         <Link href="/welcome" aria-label="Ledge: about the app" className="w-fit rounded-md">
           <Brand size="lg" />
         </Link>
@@ -91,9 +91,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         </section>
       </aside>
 
-      <div className="relative isolate flex flex-col overflow-hidden bg-[#eef0ec] [--accent:#f26b21] dark:bg-[#0f1211]">
-        {/* The whole right half: a dither that keeps flowing and follows the pointer. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+      <div className="relative isolate flex flex-col overflow-hidden bg-[#eef0ec] [--accent:#f26b21] dark:bg-[#0b0d0c]">
+        {/* The whole right half: a dither that keeps flowing and follows the pointer (softer in dark,
+            on the site's near-black). */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 dark:opacity-55">
           <FlowDither dot={6} opacity={0.38} />
         </div>
         <main className="flex flex-1 flex-col justify-center px-4 py-10 md:px-10">

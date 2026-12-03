@@ -9,7 +9,7 @@ const instrumentSerif = Instrument_Serif({
   style: ["italic"],
 });
 
-/** The public pages (/welcome and /install): no sign-in, light by design, styles from site.css. */
+/** The public pages (/welcome and /install): no sign-in, light or dark with the app's theme, styles from site.css. */
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return <div className={`${instrumentSerif.variable} flex flex-1 flex-col`}>{children}</div>;
 }

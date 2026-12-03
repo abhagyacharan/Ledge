@@ -1008,3 +1008,13 @@ O checked the site again on a 1920 × 1080 screen and on an iPhone 16 Pro Max an
 ## 2026-12-03: Yearly shows the struck-out monthly total, no "Save" tag
 
 O dropped the "Save 25%" tag under Premium's price: it left an empty gap on Monthly. Yearly now shows ₹1,068 (12 × ₹89) struck out, then ₹799, then "₹67 a month, billed yearly". Monthly is unchanged (₹0 and ₹89). The struck-out figure is in `PRICING.yearlyFull` and must change with the monthly price.
+
+## 2026-12-03: The public site gets a dark mode
+
+O asked for a dark mode for the site with a toggle in the nav. This replaces "Light only" from 2026-11-21.
+
+- **One theme for site and app.** The site follows next-themes, the app's theme (system by default), so a visitor's choice carries into sign-in and the app, and Settings › Appearance changes the site too. A separate site-only setting would make the two disagree.
+- **The toggle** is a sun and moon button at the right of the nav (beside the menu button on phones). It switches between light and dark explicitly and reuses `switchTheme`'s circle reveal. Both icons are rendered and CSS shows the right one from `html.dark`, so there is no wrong icon before hydration.
+- **Colours.** `:root.dark .lg` sets a near-black page (#0b0d0c) with cards and wells a step up. The panels that are dark in light mode (`data-theme="dark"`: tour, capture, Premium, footer) are raised a step (#141816) with a hairline, so they still read as separate. The orange band uses a deeper gradient in dark so it does not glare. Phone frames get a lighter bezel with an edge.
+- **Pictures.** `site-shots.spec.ts` saves each phone and laptop screen twice (`name.png`, `name-dark.png`, using emulated dark mode). `ThemedShot` renders both and CSS hides the one that does not match; the hidden one is `display: none`, so it is not announced and a lazy one is not fetched (the hero's two are both preloaded).
+- **Sign-in pages** in dark use the site's near-black on the right with the dither at 55%.

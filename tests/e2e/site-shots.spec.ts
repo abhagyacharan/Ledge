@@ -18,6 +18,9 @@ import { AUTH_FILE } from "./constants";
  * - laptop screens (1440 x 900, 2x): the Start freelancing plan page, Money and Journal;
  * - the Ledge Wrapped share card (1080 x 1350, no amounts) for the bento grid.
  *
+ * Each phone and laptop screen is saved twice: in light (`name.png`) and in dark (`name-dark.png`),
+ * which the site shows in its own dark mode.
+ *
  * Run it before 5 pm (India time), while "Pay electricity bill" is still ahead and not overdue.
  * Home greets by the time of day; for "Good morning, John" in the afternoon, set SHOT_TZ to a time
  * zone where it is still morning on the same date (for example SHOT_TZ=Europe/London before 5:30 pm
@@ -52,6 +55,17 @@ async function tidyPhone(page: Page) {
     document.documentElement.style.paddingTop = `${pad}px`;
   }, STATUS_BAR);
   await page.waitForTimeout(300);
+}
+
+/** Saves the screen in light, then again in dark as `name-dark.png`, then goes back to light. */
+async function shootBoth(page: Page, name: string, ready: (page: Page) => Promise<void>) {
+  await ready(page);
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await ready(page);
+  await page.screenshot({ path: `${OUT}/${name}-dark.png` });
+  await page.emulateMedia({ colorScheme: "light" });
 }
 
 test("capture the app for the public page", async ({ browser }) => {
@@ -145,8 +159,7 @@ test("capture the app for the public page", async ({ browser }) => {
   ];
   for (const screen of screens) {
     await page.goto(screen.path);
-    await tidyPhone(page);
-    await page.screenshot({ path: `${OUT}/phone-${screen.name}.png` });
+    await shootBoth(page, `phone-${screen.name}`, tidyPhone);
   }
   await phone.close();
 
@@ -168,16 +181,14 @@ test("capture the app for the public page", async ({ browser }) => {
     .click();
   await desk.waitForURL(/\/lists\//);
   await expect(desk.getByRole("heading", { name: "Up next today" })).toBeVisible();
-  await tidy(desk);
-  await desk.screenshot({ path: `${OUT}/laptop-tasks.png` });
+  await shootBoth(desk, "laptop-tasks", tidy);
 
   for (const screen of [
     { name: "money", path: "/expenses" },
     { name: "journal", path: "/journal" },
   ]) {
     await desk.goto(screen.path);
-    await tidy(desk);
-    await desk.screenshot({ path: `${OUT}/laptop-${screen.name}.png` });
+    await shootBoth(desk, `laptop-${screen.name}`, tidy);
   }
 
   // Ledge Wrapped: the last card's share picture, straight from its canvas (amounts off).
