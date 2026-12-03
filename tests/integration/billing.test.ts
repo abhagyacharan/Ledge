@@ -19,6 +19,7 @@ const ENV = {
   RAZORPAY_KEY_SECRET: "keysecret",
   RAZORPAY_WEBHOOK_SECRET: "whsec",
   RAZORPAY_PLAN_ID: "plan_test",
+  RAZORPAY_PLAN_ID_YEARLY: "plan_year",
 };
 const hmac = (payload: string, secret: string) =>
   createHmac("sha256", secret).update(payload).digest("hex");
@@ -157,6 +158,32 @@ describe("actions", () => {
     // Paying the first tab's checkout still reaches the stored row.
     await webhook({ id: "sub_new1", status: "active", current_end: future }, "e1");
     expect((await getSubscription(a.id))?.status).toBe("active");
+  });
+
+  it("yearly uses the yearly plan for 10 cycles, and switching cancels the unpaid monthly one", async () => {
+    await startUpgrade({ period: "monthly" });
+    const result = await startUpgrade({ period: "yearly" });
+    expect(result).toEqual({
+      ok: true,
+      data: { subscriptionId: "sub_new2", keyId: "rzp_test_key" },
+    });
+    const calls = fetchMock.mock.calls as [string, RequestInit][];
+    const cancel = calls.find(([url]) => url.endsWith("/subscriptions/sub_new1/cancel"));
+    expect(JSON.parse(String(cancel?.[1].body))).toEqual({ cancel_at_cycle_end: false });
+    const create = calls.filter(
+      ([url, init]) => url.endsWith("/subscriptions") && init.method === "POST",
+    );
+    expect(JSON.parse(String(create.at(-1)?.[1].body))).toMatchObject({
+      plan_id: "plan_year",
+      total_count: 10,
+    });
+    expect((await getSubscription(a.id))?.planId).toBe("plan_year");
+  });
+
+  it("yearly is refused when no yearly plan is set up", async () => {
+    delete process.env.RAZORPAY_PLAN_ID_YEARLY;
+    expect((await startUpgrade({ period: "yearly" })).ok).toBe(false);
+    expect(razorpay.size).toBe(0);
   });
 
   it("startUpgrade is refused while a subscription is live", async () => {

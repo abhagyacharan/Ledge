@@ -21,6 +21,7 @@ export default async function BillingPage() {
     getUserSettings(userId),
   ]);
   if (entitlement.tier === "unlimited") notFound();
+  const config = billingConfig();
   const date = (at: Date | null | undefined) =>
     shortDate(at ?? null, settings.locale, settings.timezone);
   return (
@@ -34,6 +35,8 @@ export default async function BillingPage() {
           voiceUsed: entitlement.voiceUsed,
           voiceLimit: entitlement.voiceLimit,
           resetsOn: date(entitlement.periodEnd) ?? "",
+          yearlyOn: Boolean(config?.yearlyPlanId),
+          yearly: Boolean(config?.yearlyPlanId) && subscription?.planId === config?.yearlyPlanId,
           untilOn: date(entitlement.premiumUntil),
           cancelling:
             entitlement.tier === "premium" &&

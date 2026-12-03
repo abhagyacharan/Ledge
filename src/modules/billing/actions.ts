@@ -13,6 +13,7 @@ import { getEntitlement } from "@/server/entitlements";
 import { billingConfig } from "@/server/env";
 import {
   cancelAtCycleEnd,
+  cancelNow,
   createSubscription,
   fetchSubscription,
   verifyPaymentSignature,
@@ -28,9 +29,12 @@ const RAZORPAY_DOWN = "Couldn't reach Razorpay. Try again in a minute.";
 export async function startUpgrade(
   input: unknown = {},
 ): Promise<Result<{ subscriptionId: string; keyId: string }>> {
-  return guarded(startUpgradeSchema, input, async (_data, userId) => {
+  return guarded(startUpgradeSchema, input, async (data, userId) => {
     const config = billingConfig();
     if (!config) return fail(OFF);
+    const yearly = data.period === "yearly";
+    const planId = yearly ? config.yearlyPlanId : config.planId;
+    if (!planId) return fail("The yearly plan isn't available yet.");
     const entitlement = await getEntitlement(userId);
     if (entitlement.tier === "owner") return fail("The owner account has no limits.");
     const existing = await getSubscription(userId);
@@ -39,17 +43,26 @@ export async function startUpgrade(
     }
     // Reuse an unpaid subscription instead of making a second one: a replaced subscription could
     // later be paid in another tab and leave the person charged but on Free.
-    if (existing && existing.status === "created" && existing.planId === config.planId) {
-      return ok({ subscriptionId: existing.razorpaySubscriptionId, keyId: config.keyId });
+    if (existing && existing.status === "created") {
+      if (existing.planId === planId) {
+        return ok({ subscriptionId: existing.razorpaySubscriptionId, keyId: config.keyId });
+      }
+      // Switching between monthly and yearly: cancel the unpaid one first, so it can never be paid.
+      try {
+        await cancelNow(existing.razorpaySubscriptionId);
+      } catch (error) {
+        console.error("Razorpay cancel of the unpaid subscription failed:", error);
+        return fail(RAZORPAY_DOWN);
+      }
     }
     let subscriptionId: string;
     try {
-      subscriptionId = (await createSubscription(config.planId, userId)).id;
+      subscriptionId = (await createSubscription(planId, userId, yearly ? 10 : 120)).id;
     } catch (error) {
       console.error("Razorpay create subscription failed:", error);
       return fail(RAZORPAY_DOWN);
     }
-    await createPendingSubscription(userId, subscriptionId, config.planId);
+    await createPendingSubscription(userId, subscriptionId, planId);
     return ok({ subscriptionId, keyId: config.keyId });
   });
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LEGAL, PREMIUM_PRICE } from "@/config/legal";
+import { LEGAL, PREMIUM_PRICE, PREMIUM_YEARLY_PRICE } from "@/config/legal";
 import { List, PageTitle, Section } from "../prose";
 
 // Draft in plain English for O to read before going live. Not legal advice.
@@ -54,8 +54,8 @@ export default function TermsPage() {
 
       <Section title="Plans and payment">
         <p>
-          Free is free. Premium costs {PREMIUM_PRICE} a month, charged through Razorpay. It renews
-          every month until you cancel in Settings. See{" "}
+          Free is free. Premium costs {PREMIUM_PRICE} a month or {PREMIUM_YEARLY_PRICE} a year,
+          charged through Razorpay. It renews every month or year until you cancel in Settings. See{" "}
           <Link href="/pricing" className="underline">
             Pricing
           </Link>{" "}

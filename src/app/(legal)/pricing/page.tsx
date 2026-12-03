@@ -5,6 +5,7 @@ import {
   FREE_PLANS_PER_MONTH,
   FREE_VOICE_PER_MONTH,
   PREMIUM_PRICE,
+  PREMIUM_YEARLY_PRICE,
 } from "@/config/legal";
 import { PageTitle } from "../prose";
 
@@ -68,12 +69,17 @@ export default function PricingPage() {
             Start free
           </Link>
         </Card>
-        <Card name="Premium" price={PREMIUM_PRICE} note="a month" items={PREMIUM}>
+        <Card
+          name="Premium"
+          price={PREMIUM_PRICE}
+          note={`a month, or ${PREMIUM_YEARLY_PRICE} a year`}
+          items={PREMIUM}
+        >
           <p className="text-sm">Upgrade any time in Settings.</p>
         </Card>
       </div>
       <p className="mt-8 text-sm text-muted-foreground">
-        Pay monthly and cancel any time. See{" "}
+        Pay monthly or yearly and cancel any time. See{" "}
         <Link href="/refunds" className="underline">
           Refunds
         </Link>{" "}

@@ -49,16 +49,27 @@ async function call(
   return parsed.data;
 }
 
-/** A monthly subscription to `planId` (120 cycles), tied to the person through `notes.userId`. */
-export function createSubscription(planId: string, userId: string) {
+/**
+ * A subscription to `planId` for `totalCount` billing cycles (120 monthly or 10 yearly), tied to the
+ * person through `notes.userId`.
+ */
+export function createSubscription(planId: string, userId: string, totalCount = 120) {
   return call("/subscriptions", {
     method: "POST",
-    body: { plan_id: planId, total_count: 120, customer_notify: true, notes: { userId } },
+    body: { plan_id: planId, total_count: totalCount, customer_notify: true, notes: { userId } },
   });
 }
 
 export function fetchSubscription(id: string) {
   return call(`/subscriptions/${encodeURIComponent(id)}`, { method: "GET" });
+}
+
+/** Cancels an unpaid subscription at once (used when switching between monthly and yearly). */
+export function cancelNow(id: string) {
+  return call(`/subscriptions/${encodeURIComponent(id)}/cancel`, {
+    method: "POST",
+    body: { cancel_at_cycle_end: false },
+  });
 }
 
 /** Cancels at the end of the paid month; Premium lasts until then. */

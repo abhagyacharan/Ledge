@@ -13,7 +13,9 @@ import {
   settingsCard,
   Sub,
 } from "@/modules/account/components/ui";
+import { PREMIUM_PRICE, PREMIUM_YEARLY_PRICE } from "@/config/legal";
 import { cancelPremium, confirmUpgrade, startUpgrade } from "../actions";
+import type { BillingPeriod } from "../schema";
 import { loadCheckout, type CheckoutResponse } from "../checkout";
 
 export type BillingView = {
@@ -24,6 +26,10 @@ export type BillingView = {
   voiceLimit: number | null;
   /** When the monthly counts reset, written out. */
   resetsOn: string;
+  /** The yearly plan is set up on this server. */
+  yearlyOn: boolean;
+  /** The current Premium is the yearly plan. */
+  yearly: boolean;
   /** Premium: the renew or end date, written out. */
   untilOn: string | null;
   cancelling: boolean;
@@ -68,10 +74,10 @@ export function BillingSection({ view }: { view: BillingView }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  async function upgrade() {
+  async function upgrade(period: BillingPeriod) {
     setError(null);
     setBusy(true);
-    const started = await startUpgrade({});
+    const started = await startUpgrade({ period });
     if (!started.ok) {
       setBusy(false);
       setError(started.error);
@@ -89,7 +95,7 @@ export function BillingSection({ view }: { view: BillingView }) {
       key: started.data.keyId,
       subscription_id: started.data.subscriptionId,
       name: "Ledge",
-      description: "Ledge Premium, monthly",
+      description: period === "yearly" ? "Ledge Premium, yearly" : "Ledge Premium, monthly",
       prefill: { name: view.name, email: view.email },
       handler: (response: CheckoutResponse) => {
         startTransition(async () => {
@@ -116,7 +122,7 @@ export function BillingSection({ view }: { view: BillingView }) {
         setError(result.error);
         return;
       }
-      toast.success("Premium will end at the end of this month's period.");
+      toast.success("Premium will end at the end of the period you paid for.");
       router.refresh();
     });
   }
@@ -132,7 +138,9 @@ export function BillingSection({ view }: { view: BillingView }) {
               {view.tier === "owner"
                 ? "Owner — no limits"
                 : view.tier === "premium"
-                  ? "Premium"
+                  ? view.yearly
+                    ? "Premium, yearly"
+                    : "Premium"
                   : "Free"}
             </span>
             <Sub>
@@ -141,7 +149,7 @@ export function BillingSection({ view }: { view: BillingView }) {
                   ? `Ends on ${view.untilOn}`
                   : `Renews on ${view.untilOn}`
                 : view.tier === "free"
-                  ? "3 plans and 30 voice captures a month. Premium is ₹89 a month with no monthly cap."
+                  ? `3 plans and 30 voice captures a month. Premium is ${PREMIUM_PRICE} a month${view.yearlyOn ? ` or ${PREMIUM_YEARLY_PRICE} a year` : ""} with no monthly cap.`
                   : view.tier === "owner"
                     ? "This server's owner account."
                     : "No monthly cap."}
@@ -149,15 +157,25 @@ export function BillingSection({ view }: { view: BillingView }) {
           </span>
         </div>
         {view.tier === "free" ? (
-          <div className="border-t border-dash-edge p-4">
+          <div className="flex flex-wrap gap-2 border-t border-dash-edge p-4">
             <button
               type="button"
               className={pill.primary}
-              onClick={() => void upgrade()}
+              onClick={() => void upgrade("monthly")}
               disabled={busy || pending}
             >
-              {busy || pending ? "Opening…" : "Upgrade to Premium"}
+              {busy || pending ? "Opening…" : `${PREMIUM_PRICE} a month`}
             </button>
+            {view.yearlyOn ? (
+              <button
+                type="button"
+                className={pill.secondary}
+                onClick={() => void upgrade("yearly")}
+                disabled={busy || pending}
+              >
+                {`${PREMIUM_YEARLY_PRICE} a year`}
+              </button>
+            ) : null}
           </div>
         ) : null}
         {view.tier === "premium" && !view.cancelling ? (
@@ -188,7 +206,7 @@ export function BillingSection({ view }: { view: BillingView }) {
         open={confirming}
         onOpenChange={setConfirming}
         title="Cancel Premium?"
-        description={`Premium stays on until ${view.untilOn ?? "the end of this month's period"}, then you move to Free. No partial refunds.`}
+        description={`Premium stays on until ${view.untilOn ?? "the end of the period you paid for"}, then you move to Free. No partial refunds.`}
         confirmLabel="Cancel Premium"
         onConfirm={cancel}
       />

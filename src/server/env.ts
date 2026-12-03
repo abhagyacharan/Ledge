@@ -97,7 +97,10 @@ export type BillingConfig = {
   keyId: string;
   keySecret: string;
   webhookSecret: string;
+  /** The ₹89 monthly plan. */
   planId: string;
+  /** The ₹799 yearly plan (RAZORPAY_PLAN_ID_YEARLY); null hides the yearly choice. */
+  yearlyPlanId: string | null;
 };
 
 /**
@@ -110,7 +113,13 @@ export function billingConfig(): BillingConfig | null {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
   const planId = process.env.RAZORPAY_PLAN_ID?.trim();
   return keyId && keySecret && webhookSecret && planId
-    ? { keyId, keySecret, webhookSecret, planId }
+    ? {
+        keyId,
+        keySecret,
+        webhookSecret,
+        planId,
+        yearlyPlanId: process.env.RAZORPAY_PLAN_ID_YEARLY?.trim() || null,
+      }
     : null;
 }
 

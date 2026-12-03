@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LEGAL, PREMIUM_PRICE } from "@/config/legal";
+import { LEGAL, PREMIUM_PRICE, PREMIUM_YEARLY_PRICE } from "@/config/legal";
 import { List, PageTitle, Section } from "../prose";
 
 // Draft in plain English for O to read before going live. Not legal advice.
@@ -11,20 +11,21 @@ export default function RefundsPage() {
     <>
       <PageTitle title="Refunds and cancellation" updated={LEGAL.lastUpdated} />
       <p className="leading-relaxed">
-        Premium costs {PREMIUM_PRICE} a month. Here is how cancelling and refunds work.
+        Premium costs {PREMIUM_PRICE} a month or {PREMIUM_YEARLY_PRICE} a year. Here is how
+        cancelling and refunds work.
       </p>
 
       <Section title="Cancel any time">
         <p>
           Cancel in Settings under Plan and billing. There is no notice period and no fee. Premium
-          stays on until the end of the month you have already paid for, then your account moves to
-          Free. Your data is kept.
+          stays on until the end of the month or year you have already paid for, then your account
+          moves to Free. Your data is kept.
         </p>
       </Section>
 
       <Section title="Refunds">
         <List>
-          <li>We do not give partial refunds for a month that has started.</li>
+          <li>We do not give partial refunds for a month or year that has started.</li>
           <li>
             If we charged you by mistake, tell us within 7 days of the charge and we will refund it
             in full.

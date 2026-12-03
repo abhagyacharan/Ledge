@@ -16,6 +16,7 @@ export const LEGAL = {
 } as const;
 
 export const PREMIUM_PRICE = "₹89";
+export const PREMIUM_YEARLY_PRICE = "₹799";
 export const FREE_PLANS_PER_MONTH = 3;
 export const FREE_VOICE_PER_MONTH = 30;
 export const DAILY_AI_GUARD = 30;

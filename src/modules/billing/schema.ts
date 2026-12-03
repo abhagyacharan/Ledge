@@ -7,7 +7,10 @@ const razorpayId = (prefix: string) =>
     .trim()
     .regex(new RegExp(`^${prefix}_[A-Za-z0-9]{1,40}$`), "That doesn't look like a Razorpay id.");
 
-export const startUpgradeSchema = z.object({});
+export const billingPeriodSchema = z.enum(["monthly", "yearly"]);
+export type BillingPeriod = z.infer<typeof billingPeriodSchema>;
+
+export const startUpgradeSchema = z.object({ period: billingPeriodSchema.default("monthly") });
 
 /** What Checkout's handler hands back after a successful payment. */
 export const confirmUpgradeSchema = z.object({
