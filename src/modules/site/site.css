@@ -2199,11 +2199,13 @@ html:has(.lg) {
     color: var(--soft);
     margin: 8px 0 0;
   }
+  /* A fixed height, one line of the big figure: NumberFlow draws a taller box than plain text, and
+     the price, the button and the list must line up across Free and Premium (O, 2026-12-03). */
   & .pc3 .pr {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+    height: 68px;
     margin: 22px 0 24px;
   }
   & .pc3 .pr .big {
@@ -2265,8 +2267,8 @@ html:has(.lg) {
     color: var(--cover) !important;
   }
   & .feat-h {
-    font: 400 15px var(--ui);
-    color: var(--soft);
+    font: 600 15px var(--ui);
+    color: var(--ink);
     margin: 26px 0 0;
   }
   & .feat {
@@ -2275,6 +2277,10 @@ html:has(.lg) {
     margin: 26px 0 0;
     display: grid;
     gap: 13px;
+  }
+  /* The pricing line stays on one line on wide screens. */
+  & #pricing .lead {
+    max-width: none;
   }
   & .feat-h + .feat {
     margin-top: 14px;
@@ -3263,6 +3269,9 @@ html:has(.lg) {
     }
     & .pc3 {
       padding: 24px;
+    }
+    & .pc3 .pr {
+      height: 50px;
     }
     & .pc3 .pr .big {
       font-size: 50px;

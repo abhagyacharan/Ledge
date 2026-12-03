@@ -1030,3 +1030,7 @@ Switching Monthly / Yearly rolls Premium's figure between ₹89 and ₹799 with 
 ## 2026-12-03: Link previews for the site (Open Graph and X cards)
 
 O wants a preview card when a Ledge link is shared on X, WhatsApp and elsewhere. A fixed 1200 × 630 picture, `public/site/share.png` (the hero line, the logo and the dark Home screenshot), is set as `og:image` and `twitter:image` (`summary_large_image`) on every page, with each public page's own title and description (`src/modules/site/share-meta.ts`). A fixed picture rather than one drawn on each request: it is simpler, loads fast for the sites that fetch it, and looks exactly like the site. The root layout now builds its metadata at request time (`generateMetadata` with `connection()`), because the Docker build only knows a placeholder address and the preview needs the real https one from `BETTER_AUTH_URL`.
+
+## 2026-12-03: Tour and pricing wording from O's read-through
+
+The Tasks & Plans laptop picture is the Tasks Overview (the text describes it); the phone keeps Plans. Money leads with month or salary cycle and puts "₹750 a day until salary" last; "learns your categories" is gone. Journal mentions the writing streak. The Premium card drops the fair-use line (it may put people off; the limit still applies and can be explained in Settings), and the price row has a fixed height so prices and buttons line up across both cards.

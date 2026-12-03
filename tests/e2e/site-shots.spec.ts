@@ -172,15 +172,10 @@ test("capture the app for the public page", async ({ browser }) => {
   });
   const desk = await laptop.newPage();
 
-  // Tasks & Plans: the plan's own page (timeline, Up next today, the weeks). An open task would
-  // cover it, so none is opened.
+  // Tasks & Plans: the Tasks Overview (due today, overdue, the week, lists with progress), which the
+  // tour text describes (O, 2026-12-03); the phone beside it keeps the Plans screen.
   await desk.goto("/tasks");
-  await desk
-    .getByRole("link", { name: /^Start freelancing/ })
-    .first()
-    .click();
-  await desk.waitForURL(/\/lists\//);
-  await expect(desk.getByRole("heading", { name: "Up next today" })).toBeVisible();
+  await desk.waitForLoadState("networkidle");
   await shootBoth(desk, "laptop-tasks", tidy);
 
   for (const screen of [

@@ -27,7 +27,7 @@ export const SITE_LINKS = {
 
 /**
  * The prices and limits. They must match src/config/legal.ts on feat/going-public (PREMIUM_PRICE,
- * FREE_PLANS_PER_MONTH, FREE_VOICE_PER_MONTH, DAILY_AI_GUARD). The yearly price is O's (2026-12-03);
+ * FREE_PLANS_PER_MONTH, FREE_VOICE_PER_MONTH). The yearly price is O's (2026-12-03);
  * billing on that branch has no yearly plan yet and needs one to match.
  */
 /** Premium in whole rupees; the pricing cards roll between these with NumberFlow. */
@@ -43,7 +43,6 @@ export const PRICING = {
   yearlyPerMonth: `₹${Math.round(YEARLY_RS / 12)}`,
   freePlans: 3,
   freeVoice: 30,
-  dailyGuard: 30,
 } as const;
 
 /** The nav's links. On /install the section links point back to the home page. */
@@ -94,7 +93,7 @@ export const TOUR: readonly TourTab[] = [
     url: "Ledge · Tasks",
     laptop: {
       src: "/site/laptop-tasks.png",
-      alt: "Ledge on a laptop: the Start freelancing plan with its timeline, today's step, the weeks and its progress",
+      alt: "Ledge on a laptop: the Tasks overview with what's due today, overdue, the next 7 days, the plan and the lists with their progress",
     },
     phone: {
       src: "/site/phone-plans.png",
@@ -106,7 +105,10 @@ export const TOUR: readonly TourTab[] = [
     heading: ["Know what's ", "safe", " to spend."],
     line: "One tracker shaped like a real budgeting sheet, with the daily number on top.",
     points: [
-      { icon: "rupee", text: "“₹750 a day until salary”, after EMIs and bills still due" },
+      {
+        icon: "calendar",
+        text: "Count by calendar month or by salary cycle, whichever fits your pay",
+      },
       {
         icon: "pie",
         text: "Income, EMIs and loans, expenses and investments, by month or year",
@@ -117,10 +119,7 @@ export const TOUR: readonly TourTab[] = [
       },
       { icon: "search", text: "Spots your subscriptions and their yearly total" },
       { icon: "bell", text: "Bill and EMI reminders with Paid and Snooze" },
-      {
-        icon: "report",
-        text: "Learns your categories and Need or Want. PDF reports, and amounts like ₹1,00,000",
-      },
+      { icon: "rupee", text: "“₹750 a day until salary”, after EMIs and bills still due" },
     ],
     url: "Ledge · Money",
     laptop: {
@@ -138,6 +137,7 @@ export const TOUR: readonly TourTab[] = [
     line: "One private page per day, with what you did and spent already there.",
     points: [
       { icon: "circleCheck", text: "Tasks done and money spent, filled in for you" },
+      { icon: "zap", text: "A streak for the days you write, with the last two weeks at a glance" },
       { icon: "smile", text: "An optional mood, from Rough to Great" },
       { icon: "calendar", text: "A day picker to go back to any page" },
       { icon: "lock", text: "A PIN lock for the journal, if you want one" },
