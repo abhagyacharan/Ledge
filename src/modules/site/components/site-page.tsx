@@ -430,7 +430,7 @@ function Bento() {
               </div>
             }
           >
-            Hold + to speak tasks, expenses, EMIs and lists. The audio is never stored.
+            English, Hindi, Telugu and eight more. The audio is never stored.
           </Card>
           <Card
             icon="home"
@@ -453,7 +453,7 @@ function Bento() {
               <Ico name="phone" />
             </span>
             <h3>Installs like an app</h3>
-            <p>Add it to your home screen. Full screen, with an offline page.</p>
+            <p>Add it to your home screen, no app store needed. It opens full screen.</p>
             <a className="bc-link" href={SITE_LINKS.install}>
               How to install
               <Ico name="arrowRight" size="s" />
@@ -479,7 +479,7 @@ function Bento() {
               </div>
             }
           >
-            Follows your phone&apos;s setting, with the same calm colours either way.
+            Follows your phone&apos;s setting, or pick one. Calm colours either way.
           </Card>
           <Card
             icon="signIn"
@@ -513,7 +513,7 @@ function Bento() {
               </div>
             }
           >
-            Export everything. Delete your account in Settings.
+            Export everything, any time. Delete your account and it all goes.
           </Card>
           <Card
             icon="bell"
@@ -579,7 +579,7 @@ function Bento() {
               </div>
             }
           >
-            Jump anywhere, search tasks and money, keyboard shortcuts.
+            Jump to any page, find any task or payment, and keep your hands on the keyboard.
           </Card>
         </div>
       </div>

@@ -88,8 +88,8 @@ export const TOUR: readonly TourTab[] = [
       { icon: "listChecks", text: "Today with overdue first, Upcoming, lists with progress" },
       { icon: "repeat", text: "Repeats and routines, with an end date if you want one" },
       { icon: "bell", text: "Reminders on your phone, with Done and Snooze" },
-      { icon: "target", text: "Plans: describe a goal, check every card, then Add plan" },
-      { icon: "search", text: "Ctrl K finds tasks and money together" },
+      { icon: "target", text: "Plans: describe a goal and get the steps, checked by you first" },
+      { icon: "search", text: "Ctrl K finds any task or payment" },
     ],
     url: "Ledge · Tasks",
     laptop: {
@@ -111,10 +111,16 @@ export const TOUR: readonly TourTab[] = [
         icon: "pie",
         text: "Income, EMIs and loans, expenses and investments, by month or year",
       },
-      { icon: "repeat", text: "Rent, salary and Netflix repeat and wait for your tick" },
+      {
+        icon: "repeat",
+        text: "Rent, salary and subscriptions come back each month for you to confirm",
+      },
       { icon: "search", text: "Spots your subscriptions and their yearly total" },
       { icon: "bell", text: "Bill and EMI reminders with Paid and Snooze" },
-      { icon: "report", text: "Learns your categories. Lakh grouping, Need or Want, PDF reports" },
+      {
+        icon: "report",
+        text: "Learns your categories and Need or Want. PDF reports, and amounts like ₹1,00,000",
+      },
     ],
     url: "Ledge · Money",
     laptop: {
@@ -134,7 +140,7 @@ export const TOUR: readonly TourTab[] = [
       { icon: "circleCheck", text: "Tasks done and money spent, filled in for you" },
       { icon: "smile", text: "An optional mood, from Rough to Great" },
       { icon: "calendar", text: "A day picker to go back to any page" },
-      { icon: "lock", text: "An optional PIN lock" },
+      { icon: "lock", text: "A PIN lock for the journal, if you want one" },
     ],
     url: "Ledge · Journal",
     laptop: {
@@ -293,7 +299,7 @@ export const FAQS: readonly Faq[] = [
   },
   {
     q: "Is it free?",
-    a: `Yes. Everything in Ledge is free. The two AI features have monthly limits on Free (${PRICING.freePlans} plans, ${PRICING.freeVoice} voice captures); Premium at ${PRICING.premium} a month removes them.`,
+    a: `Yes. Everything in Ledge is free. The two AI features have monthly limits on Free (${PRICING.freePlans} plans, ${PRICING.freeVoice} voice captures). Premium removes them for ${PRICING.premium} a month or ${PRICING.yearly} a year.`,
   },
   {
     q: "Who can see my data?",
@@ -301,11 +307,11 @@ export const FAQS: readonly Faq[] = [
   },
   {
     q: "Does the AI see my words?",
-    a: "Only when you use voice capture or Plans. What you say or type, with a little context, is sent to Groq to be understood. Ledge saves only what you choose to add.",
+    a: "Only when you use voice capture or Plans. Then what you say or type, with a little context, goes to Groq, the AI service Ledge uses, to be understood. Ledge saves only what you choose to add.",
   },
   {
     q: "Does voice capture listen all the time?",
-    a: "No. It listens only while you hold the + button, and the audio is never stored.",
+    a: "No. It listens only while you hold the + button, and Ledge never stores the audio.",
   },
   {
     q: "Will it remind me on my phone?",
@@ -322,7 +328,7 @@ export const FAQS: readonly Faq[] = [
   },
   {
     q: "Can I cancel Premium?",
-    a: "Any time, from Settings. Premium lasts until the end of the month you paid for. See Refunds for the details.",
+    a: "Any time, from Settings. Premium stays on until the end of the month or year you paid for. See Refunds for the details.",
   },
 ];
 
@@ -440,7 +446,7 @@ export const INSTALL_AFTER: readonly { icon: IconName; title: string; text: stri
   {
     icon: "bell",
     title: "Turn on reminders",
-    text: "Settings › Notifications. Then Done and Snooze right from the notification.",
+    text: "In Settings › Notifications. Then tick off or snooze tasks right from the notification.",
   },
   {
     icon: "phone",

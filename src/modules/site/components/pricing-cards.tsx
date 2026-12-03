@@ -136,7 +136,7 @@ export function PricingCards() {
             {[
               "No monthly cap on AI plans",
               "No monthly cap on voice captures",
-              `Fair-use guard of ${PRICING.dailyGuard} AI requests a day`,
+              `A fair-use limit of ${PRICING.dailyGuard} AI requests a day`,
               "Cancel any time from Settings",
             ].map((f) => (
               <li key={f}>
