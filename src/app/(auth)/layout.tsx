@@ -3,7 +3,7 @@ import { Instrument_Serif } from "next/font/google";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Brand } from "@/components/shell/brand";
-import { Dither } from "@/modules/site/components/dither";
+import { FlowDither } from "@/modules/site/components/flow-dither";
 
 // The public site's serif italic, for the one slanted word in the headline (as on /welcome).
 const instrumentSerif = Instrument_Serif({
@@ -43,9 +43,9 @@ function SiteLink({ className }: { className: string }) {
 /**
  * Sign in and sign up, in the public site's look (redesign, O 2026-12-03). Wide screens: a dark
  * panel on the left like the site's tour (always dark, in both themes) with the logo, the site's
- * headline, what Ledge holds and the orange dither in its corner. On the right, the form on a card
- * over the site's pale canvas (dark in dark mode) with a slow orange dither behind it. Phones: the
- * logo, the card and the link to the public page.
+ * headline and what Ledge holds. On the right, the form on a card over the site's pale canvas (dark
+ * in dark mode), with an orange dither filling the whole half that keeps changing shape and swirls
+ * around the pointer (O, 2026-12-03). Phones: the logo, the card and the link to the public page.
  */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
@@ -56,12 +56,6 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <aside className="relative isolate hidden flex-col justify-between gap-12 overflow-hidden bg-[#121514] p-10 text-[#f2f4f1] [--accent:#f58445] [--dash-accent:#f58445] md:flex lg:p-14">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-0 right-0 -z-10 h-[70%] w-[70%] max-w-[420px]"
-        >
-          <Dither pattern="corner" at="tr" dot={4} opacity={0.42} speed={0.5} intensity={0.9} />
-        </div>
         <Link href="/welcome" aria-label="Ledge: about the app" className="w-fit rounded-md">
           <Brand size="lg" />
         </Link>
@@ -98,11 +92,9 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       </aside>
 
       <div className="relative isolate flex flex-col overflow-hidden bg-[#eef0ec] [--accent:#f26b21] dark:bg-[#0f1211]">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 mx-auto h-[640px] max-w-[760px] -translate-y-1/2"
-        >
-          <Dither pattern="blob" dot={5} opacity={0.3} speed={0.6} intensity={0.9} />
+        {/* The whole right half: a dither that keeps flowing and follows the pointer. */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <FlowDither dot={6} opacity={0.38} />
         </div>
         <main className="flex flex-1 flex-col justify-center px-4 py-10 md:px-10">
           {/* Phones have no dark panel, so the logo stands above the card. */}
