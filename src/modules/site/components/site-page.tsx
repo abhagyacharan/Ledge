@@ -11,6 +11,7 @@ import { PricingCards } from "./pricing-cards";
 import { SiteFooter } from "./site-footer";
 import { SiteMotion } from "./site-motion";
 import { SiteNav } from "./site-nav";
+import { StatusBar } from "./status-bar";
 import { Tour } from "./tour";
 
 /**
@@ -65,7 +66,6 @@ export function SitePage() {
           <h2 className="h-sec" id="h-band">
             Start tonight. <span className="ser">Thank yourself tomorrow.</span>
           </h2>
-          <p className="small">Free to start. Works in your browser, installs on your phone.</p>
           <div className="ctas">
             <Cta href={SITE_LINKS.start}>Start now</Cta>
             <InstallLink />
@@ -98,14 +98,18 @@ function InstallLink() {
 }
 
 function Hero() {
-  const { reminder, safeToSpend } = HERO_CALLOUTS;
   return (
     <header className="hero" id="top">
+      {/* Three pieces so phones can put the phone right under the heading (O, 2026-12-03); wide
+          screens keep the heading and the words together on the left. */}
       <div className="wrap hero-grid">
-        <div className="hero-l">
+        <div className="hero-l hero-t">
           <h1 className="h-hero">
             Your day and your money, in one <span className="ser">calm</span> place.
           </h1>
+        </div>
+        <HeroPhone />
+        <div className="hero-l hero-b">
           <p className="lead">
             Tasks, plans, money and a daily journal that already know about each other.
           </p>
@@ -118,52 +122,58 @@ function Hero() {
             </a>
             <InstallLink />
           </div>
-          <p className="small">Free to start. Works in your browser, installs on your phone.</p>
-        </div>
-        <div className="hero-r">
-          <div className="dz" aria-hidden="true">
-            <Dither pattern="blob" dot={5} opacity={0.36} speed={0.72} intensity={0.95} />
-          </div>
-          <div className="phone">
-            <div className="screen">
-              <Image
-                className="shot-img"
-                src="/site/phone-home.png"
-                alt="Ledge's Home on a phone: a greeting, what's due today, money safe to spend until salary, the plan's next step and today's journal"
-                width={390}
-                height={844}
-                sizes="340px"
-                priority
-              />
-            </div>
-          </div>
-          <div className="co co-a" aria-hidden="true">
-            <div className="notif">
-              <BrandTile className="app" />
-              <span className="who">
-                <span>Ledge · Reminder</span>
-                <span>now</span>
-              </span>
-              <span className="what">{reminder.title}</span>
-              <div className="acts">
-                {reminder.actions.map((a) => (
-                  <span key={a}>{a}</span>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="co co-b" aria-hidden="true">
-            <p className="eb">Safe to spend</p>
-            <p className="big">
-              <span className="money">{safeToSpend.perDay}</span> a day
-            </p>
-            <p className="sub">
-              until salary · <span className="money">{safeToSpend.left}</span> left
-            </p>
-          </div>
         </div>
       </div>
     </header>
+  );
+}
+
+function HeroPhone() {
+  const { reminder, safeToSpend } = HERO_CALLOUTS;
+  return (
+    <div className="hero-r">
+      <div className="dz" aria-hidden="true">
+        <Dither pattern="blob" dot={5} opacity={0.36} speed={0.72} intensity={0.95} />
+      </div>
+      <div className="phone">
+        <div className="screen">
+          <StatusBar />
+          <Image
+            className="shot-img"
+            src="/site/phone-home.png"
+            alt="Ledge's Home on a phone: a greeting, what's due today, money safe to spend until salary, the plan's next step and today's journal"
+            width={390}
+            height={844}
+            sizes="(max-width: 720px) 260px, 380px"
+            priority
+          />
+        </div>
+      </div>
+      <div className="co co-a" aria-hidden="true">
+        <div className="notif">
+          <BrandTile className="app" />
+          <span className="who">
+            <span>Ledge · Reminder</span>
+            <span>now</span>
+          </span>
+          <span className="what">{reminder.title}</span>
+          <div className="acts">
+            {reminder.actions.map((a) => (
+              <span key={a}>{a}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="co co-b" aria-hidden="true">
+        <p className="eb">Safe to spend</p>
+        <p className="big">
+          <span className="money">{safeToSpend.perDay}</span> a day
+        </p>
+        <p className="sub">
+          until salary · <span className="money">{safeToSpend.left}</span> left
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -643,10 +653,6 @@ function Pricing() {
           <span>
             Cancel any time. Payments by Razorpay; your card and UPI details never reach Ledge.
           </span>
-          <a href={SITE_LINKS.pricing}>
-            See the full pricing page
-            <Ico name="arrowRight" size="s" />
-          </a>
         </div>
       </div>
     </section>

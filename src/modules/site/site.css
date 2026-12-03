@@ -79,11 +79,13 @@
 @media (min-width: 1200px) {
   .lg {
     zoom: 0.8;
+    --full-h: calc(100svh / 0.8);
   }
 }
 @media (min-width: 900px) and (max-width: 1199.98px) {
   .lg {
     zoom: 0.88;
+    --full-h: calc(100svh / 0.88);
   }
 }
 
@@ -298,6 +300,12 @@ html:has(.lg) {
   }
   & .cta:not(.down):hover .arr svg {
     transform: rotate(45deg);
+  }
+  /* Touch screens can't hover, so the arrow simply points right (O, 2026-12-03). */
+  @media (hover: none) {
+    & .cta:not(.down) .arr svg {
+      transform: rotate(45deg);
+    }
   }
   /* "See how it works": a bouncing arrow in the orange circle. */
   & .cta.down .arr svg {
@@ -659,21 +667,36 @@ html:has(.lg) {
     position: relative;
     z-index: 1;
   }
+  /* The hero fills the first screen, so the next section never peeks in (O, 2026-12-03). The
+     heading and the words sit together on the left, centred against the phone. */
   & .hero-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    gap: 48px;
-    align-items: center;
-    padding-top: 132px;
-    padding-bottom: 88px;
+    grid-template-areas: ". r" "t r" "b r" ". r";
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 56px;
+    min-height: var(--full-h, 100svh);
+    padding-top: 116px;
+    padding-bottom: 64px;
+  }
+  & .hero-t {
+    grid-area: t;
+  }
+  & .hero-b {
+    grid-area: b;
+  }
+  & .hero-r {
+    grid-area: r;
+    align-self: center;
   }
   & .hero-l .h-hero {
-    margin: 26px 0 0;
-    font-size: clamp(46px, 5.6cqw, 84px);
+    margin: 0;
+    font-size: clamp(46px, 6cqw, 96px);
   }
   & .hero-l .lead {
-    margin: 24px 0 0;
-    max-width: 540px;
+    margin: 28px 0 0;
+    max-width: 580px;
+    font-size: 21px;
   }
   & .hero-r {
     position: relative;
@@ -689,22 +712,47 @@ html:has(.lg) {
   /* ---------- Phone mockup and screenshot ---------- */
   & .phone {
     position: relative;
-    width: 340px;
-    height: 700px;
-    border-radius: 52px;
+    width: 372px;
+    border-radius: 56px;
     background: var(--cover);
     padding: 10px;
     box-shadow: var(--lift);
     flex: none;
     z-index: 1;
   }
+  /* The screen has the app picture's own shape (390 x 844), so nothing is cut off at the bottom,
+     and a status bar sits in the picture's blank top (O, 2026-12-03). */
   & .screen {
     position: relative;
-    height: 100%;
-    border-radius: 42px;
+    aspect-ratio: 390 / 844;
+    border-radius: 46px;
     background: var(--canvas);
     overflow: hidden;
     color: var(--ink);
+    container-type: inline-size;
+  }
+  & .screen .shot-img {
+    height: auto;
+  }
+  & .sbar {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5cqw 8cqw 0 10cqw;
+    font: 600 4.2cqw/1 var(--ui);
+    letter-spacing: -0.01em;
+    color: #111214;
+    pointer-events: none;
+  }
+  & .sbar-ic {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.6cqw;
   }
   & .shot-img {
     display: block;
@@ -863,6 +911,9 @@ html:has(.lg) {
   /* ---------- The problem: Before / With ---------- */
   & .bw-tabs {
     display: none;
+  }
+  & .bw-tabs .knob {
+    transition: transform 0.42s cubic-bezier(0.34, 1.3, 0.64, 1);
   }
   & .bw {
     display: grid;
@@ -1028,35 +1079,59 @@ html:has(.lg) {
   }
 
   /* ---------- Product tour (words left, screens right, like capture; O, 2026-12-03) ---------- */
-  & #tour > .wrap,
+  & #tour > .wrap {
+    max-width: 1760px;
+  }
   & #everything > .wrap {
     max-width: 1480px;
   }
-  & .tour-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    gap: 64px;
-    align-items: center;
+  /* Heading top left, tabs top right; then the words left and the screens right (O, 2026-12-03). */
+  & .tour-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 28px 64px;
+    text-align: left;
+  }
+  & .tour-copy {
+    max-width: 820px;
+  }
+  & .tour-copy .lead {
+    margin: 16px 0 0;
   }
   & .tour-copy .h-sec {
     font-size: clamp(36px, 4.2cqw, 64px);
   }
   & .tour-tabs {
     display: flex;
-    margin-top: 28px;
   }
   & .tour-tabs .seg button {
-    height: 44px;
-    padding: 0 18px;
-    font-size: 14.5px;
+    height: 48px;
+    padding: 0 22px;
+    font-size: 15px;
+  }
+  & .tour-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    gap: 56px;
+    align-items: center;
+    margin-top: 44px;
   }
   & .tour-texts,
   & .tour-stage {
     display: grid;
     text-align: left;
   }
+  /* The words' box eases to the open tab's height (set from tour.tsx). */
   & .tour-texts {
-    margin-top: 28px;
+    align-items: start;
+    overflow: clip;
+    overflow-clip-margin: 8px;
+    transition: height 0.45s var(--ease);
+  }
+  & .tour-stage {
+    container-type: inline-size;
   }
   & .tpane {
     grid-area: 1 / 1;
@@ -1071,52 +1146,58 @@ html:has(.lg) {
     visibility: visible;
   }
   & .tp-h {
-    font: 700 clamp(24px, 2.4cqw, 32px) / 1.08 var(--fig);
+    font: 700 clamp(26px, 2.4cqw, 36px) / 1.08 var(--fig);
     letter-spacing: -0.03em;
     margin: 0;
     font-variation-settings: "opsz" 96;
   }
   & .tp-line {
-    font: 400 16px/1.55 var(--ui);
+    font: 400 17px/1.55 var(--ui);
     color: var(--soft);
-    margin: 10px 0 0;
+    margin: 12px 0 0;
     max-width: 460px;
   }
   & .tp-points {
     list-style: none;
-    margin: 20px 0 0;
+    margin: 24px 0 0;
     padding: 0;
     display: grid;
-    gap: 10px;
+    gap: 12px;
   }
   & .tp-points li {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-columns: 34px minmax(0, 1fr);
     gap: 12px;
     align-items: center;
-    font: 500 15px/1.4 var(--ui);
+    font: 500 16px/1.4 var(--ui);
   }
   & .tp-points .ic {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     background: var(--well);
     display: grid;
     place-items: center;
     color: var(--accent);
   }
-  /* The laptop fills the column; the phone sits over its lower right corner. */
+  /* The laptop and the phone side by side, the same height, as big as the column allows (at most
+     600 px tall): laptop width = (h - bar) x 1.6, phone width = (h - frame) x 390 / 844 + frame. */
   & .tp-shots {
-    position: relative;
-    padding-bottom: 72px;
+    --h: min(600px, calc((100cqw + 11px) / 2.062));
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 28px;
   }
   & .tp-l {
-    width: calc(100% - 110px);
+    flex: none;
+    width: calc((var(--h) - 28px) * 1.6);
   }
   & .tp-m {
-    position: absolute;
-    right: 0;
-    bottom: 0;
+    flex: none;
+  }
+  & .tp-m .phone.mini {
+    width: calc((var(--h) - 10px) * 0.4621 + 10px);
   }
   & .dk {
     background: var(--card);
@@ -1152,13 +1233,12 @@ html:has(.lg) {
   }
   & .phone.mini {
     width: 236px;
-    height: 500px;
-    border-radius: 36px;
+    border-radius: 40px;
     padding: 5px;
     flex: none;
   }
   & .phone.mini .screen {
-    border-radius: 31px;
+    border-radius: 35px;
   }
   & .tour-cta {
     display: flex;
@@ -1811,10 +1891,14 @@ html:has(.lg) {
 
   /* ---------- What's next ---------- */
   & .next {
-    padding-bottom: 112px;
+    max-width: 1480px;
+    padding-bottom: 140px;
+  }
+  & .next .h-sm {
+    font-size: clamp(36px, 4.4cqw, 64px);
   }
   & .ng {
-    margin-top: 36px;
+    margin-top: 44px;
   }
   & .ng-lab {
     display: flex;
@@ -1833,7 +1917,7 @@ html:has(.lg) {
   & .ngrid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: 16px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -1844,9 +1928,9 @@ html:has(.lg) {
   & .nc {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 18px;
-    border-radius: 20px;
+    gap: 8px;
+    padding: 26px 28px 28px;
+    border-radius: 22px;
     background: var(--well);
     border: 1px solid var(--track);
     box-shadow: var(--card-sh);
@@ -1854,9 +1938,9 @@ html:has(.lg) {
   }
   & .nc .soon {
     align-self: flex-start;
-    font: 500 11px var(--mono);
+    font: 500 12px var(--mono);
     color: var(--accent-text);
-    padding: 3px 9px;
+    padding: 4px 10px;
     border-radius: 999px;
     border: 1px solid currentColor;
     margin-bottom: 6px;
@@ -1878,10 +1962,10 @@ html:has(.lg) {
     color: var(--soft);
   }
   & .nc b {
-    font: 600 16px/1.3 var(--ui);
+    font: 600 20px/1.3 var(--ui);
   }
   & .nc > span:last-child {
-    font: 400 14px/1.5 var(--ui);
+    font: 400 16.5px/1.5 var(--ui);
     color: var(--soft);
   }
   & .nc.now {
@@ -1906,11 +1990,24 @@ html:has(.lg) {
     justify-content: center;
     margin-top: 32px;
   }
+  /* The grey switch with a white knob, so it shows on the light page (O, 2026-12-03). */
+  & .bill-row .seg {
+    background: var(--track);
+  }
+  & .bill-row .seg .knob {
+    background: var(--card);
+    box-shadow:
+      0 1px 2px rgba(17, 18, 20, 0.1),
+      0 6px 14px -6px rgba(17, 18, 20, 0.22);
+  }
+  & .bill-row .seg.slide button.on {
+    color: var(--ink);
+  }
   & .bill-row .seg button {
-    height: 44px;
-    padding: 0 18px;
+    height: 48px;
+    padding: 0 22px;
     gap: 8px;
-    font-size: 14.5px;
+    font-size: 15.5px;
   }
   & .bill-row .save {
     padding: 2px 8px;
@@ -1922,9 +2019,10 @@ html:has(.lg) {
   & .price3 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    max-width: 840px;
-    margin: 28px auto 0;
+    grid-auto-rows: 1fr;
+    gap: 20px;
+    max-width: 1000px;
+    margin: 32px auto 0;
     text-align: left;
   }
   & .pc3 {
@@ -1932,8 +2030,8 @@ html:has(.lg) {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: 28px;
-    border-radius: 24px;
+    padding: 36px;
+    border-radius: 28px;
     border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
     background: transparent;
     color: var(--ink);
@@ -1960,7 +2058,7 @@ html:has(.lg) {
     gap: 10px;
   }
   & .pc3-h .nm {
-    font: 700 26px/1 var(--fig);
+    font: 700 30px/1 var(--fig);
     letter-spacing: -0.025em;
   }
   & .pc3-h .badge {
@@ -1970,7 +2068,7 @@ html:has(.lg) {
     border: 1.5px solid currentColor;
   }
   & .pc3 .aud {
-    font: 400 14.5px/1.45 var(--ui);
+    font: 400 16px/1.45 var(--ui);
     color: var(--soft);
     margin: 8px 0 0;
   }
@@ -1981,12 +2079,12 @@ html:has(.lg) {
     margin: 22px 0 24px;
   }
   & .pc3 .pr .big {
-    font: 700 58px/1 var(--fig);
+    font: 700 68px/1 var(--fig);
     letter-spacing: -0.04em;
     font-variation-settings: "opsz" 96;
   }
   & .pc3 .pr .per {
-    font: 400 12.5px/1.4 var(--ui);
+    font: 400 13.5px/1.4 var(--ui);
     color: var(--soft);
   }
   & .pbtn {
@@ -1994,9 +2092,9 @@ html:has(.lg) {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 50px;
+    height: 54px;
     border-radius: 999px;
-    font: 600 15px var(--ui);
+    font: 600 16px var(--ui);
     text-decoration: none;
     transition:
       box-shadow 0.28s var(--ease),
@@ -2048,7 +2146,7 @@ html:has(.lg) {
     display: flex;
     gap: 11px;
     align-items: flex-start;
-    font: 400 15px/1.4 var(--ui);
+    font: 400 16px/1.4 var(--ui);
   }
   & .feat .ck {
     width: 18px;
@@ -2072,8 +2170,8 @@ html:has(.lg) {
     justify-content: center;
     align-items: center;
     gap: 6px 18px;
-    margin-top: 28px;
-    font: 400 14px var(--ui);
+    margin-top: 32px;
+    font: 400 15px var(--ui);
     color: var(--soft);
   }
   & .p-under a {
@@ -2089,9 +2187,9 @@ html:has(.lg) {
   & .trust-wrap {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-    gap: 48px;
+    gap: 56px;
     align-items: start;
-    padding: 44px 0;
+    padding: 56px 0;
     border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   }
@@ -2099,7 +2197,7 @@ html:has(.lg) {
     margin-bottom: 10px;
   }
   & .trust-wrap .h-sm {
-    font-size: 32px;
+    font-size: 40px;
   }
   & .trust {
     list-style: none;
@@ -2107,7 +2205,7 @@ html:has(.lg) {
     padding: 0;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 20px;
+    gap: 24px;
   }
   & .tru-i {
     display: flex;
@@ -2116,8 +2214,8 @@ html:has(.lg) {
     text-align: left;
   }
   & .tru-i .ic {
-    width: 40px;
-    height: 40px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: var(--card);
     border: 1px solid var(--edge);
@@ -2127,7 +2225,7 @@ html:has(.lg) {
     flex: none;
   }
   & .tru-i span {
-    font: 500 14.5px/1.45 var(--ui);
+    font: 500 16px/1.45 var(--ui);
   }
 
   /* ---------- FAQ (and the install page's Trouble list) ---------- */
@@ -2366,11 +2464,10 @@ html:has(.lg) {
     color: var(--accent);
   }
   & .foot-row3 {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 12px 24px;
-    flex-wrap: wrap;
     padding: 36px 0 4px;
     font: 400 14px var(--ui);
     color: var(--soft);
@@ -2383,10 +2480,8 @@ html:has(.lg) {
     text-decoration: none;
     font-weight: 500;
   }
-  & .foot-row3 .tg {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  & .foot-row3 .cr {
+    justify-self: end;
   }
 
   /* ---------- Reveal once: blurred until first seen, then stays sharp ---------- */
@@ -2430,11 +2525,23 @@ html:has(.lg) {
     background: var(--well);
   }
   & .ins-tog .seg button {
-    height: 52px;
-    min-width: 150px;
-    padding: 0 24px;
-    font-size: 16px;
+    height: 46px;
+    min-width: 128px;
+    padding: 0 20px;
+    font-size: 15px;
     gap: 8px;
+  }
+  & .ins-lead-m {
+    display: none;
+  }
+  & .ins-sec .h-sm {
+    font-size: clamp(36px, 4.2cqw, 60px);
+  }
+  & .ins-sec .faq-list {
+    max-width: 960px;
+  }
+  & .ins-sec .faq-q {
+    font-size: 19px;
   }
   & .ins-stage {
     display: grid;
@@ -2718,12 +2825,20 @@ html:has(.lg) {
     margin-bottom: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 44px;
+    gap: 20px;
+    max-width: 1200px;
+    margin: 52px auto 0;
     text-align: left;
   }
   & .ins-in .bc {
     min-height: 0;
+    padding: 28px;
+  }
+  & .ins-in .bc h3 {
+    font-size: 20px;
+  }
+  & .ins-in .bc p {
+    font-size: 15.5px;
   }
 
   /* ================= Breakpoints ================= */
@@ -2819,13 +2934,15 @@ html:has(.lg) {
     }
     & .hero-grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: 40px;
+      grid-template-areas: "t" "r" "b";
+      grid-template-rows: auto;
+      row-gap: 36px;
+      min-height: 0;
       padding-top: 120px;
       text-align: center;
     }
     & .hero-l .lead {
-      margin-left: auto;
-      margin-right: auto;
+      margin: 0 auto;
     }
     & .hero-l .ctas {
       justify-content: center;
@@ -2867,9 +2984,12 @@ html:has(.lg) {
       display: grid;
     }
     & .hero-grid {
-      padding-top: 104px;
+      padding-top: 88px;
       padding-bottom: 48px;
-      gap: 36px;
+      row-gap: 28px;
+    }
+    & .hero-l .lead {
+      font-size: 18px;
     }
     & .hero-r > .dz {
       inset: -40px -24px;
@@ -2882,12 +3002,11 @@ html:has(.lg) {
     }
     & .phone {
       width: 300px;
-      height: 620px;
-      border-radius: 46px;
+      border-radius: 48px;
       padding: 9px;
     }
     & .screen {
-      border-radius: 37px;
+      border-radius: 39px;
     }
     & .bw-tabs {
       display: inline-flex;
@@ -2898,11 +3017,18 @@ html:has(.lg) {
       margin-top: 20px;
     }
     & .bw-card {
+      grid-area: 1 / 1;
       min-height: 0;
       padding: 22px;
+      transition:
+        opacity 0.4s var(--ease),
+        transform 0.45s var(--ease),
+        visibility 0.4s;
     }
     & .bw-card:not(.on) {
-      display: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px) scale(0.98);
     }
     & .panel {
       margin: 0 8px;
@@ -2913,19 +3039,19 @@ html:has(.lg) {
       height: 50%;
     }
     & .tour-tabs {
-      margin-top: 28px;
+      width: 100%;
     }
     & .tour-tabs .seg {
       width: 100%;
+    }
+    & .tour-grid {
+      margin-top: 28px;
     }
     & .tour-tabs .seg button {
       flex: 1;
       justify-content: center;
       padding: 0 8px;
       font-size: 14px;
-    }
-    & .tour-stage {
-      margin-top: 28px;
     }
     & .tp-points li {
       font-size: 15px;
@@ -2941,14 +3067,13 @@ html:has(.lg) {
     & .tp-m {
       position: static;
     }
-    & .phone.mini {
+    & .tp-m .phone.mini {
       width: 250px;
-      height: 520px;
-      border-radius: 38px;
+      border-radius: 40px;
       padding: 8px;
     }
     & .phone.mini .screen {
-      border-radius: 30px;
+      border-radius: 32px;
     }
     & .say.inset {
       margin: 16px 8px 0;
@@ -3170,25 +3295,22 @@ html:has(.lg) {
      small cards lose their drawings, and long lists fold into one card. */
   @container page (max-width: 720px) {
     /* Hero: a smaller phone that fades out, with the reminder and safe-to-spend cards over it */
+    /* The whole phone shows, right under the heading (O, 2026-12-03) */
     & .hero-grid {
-      gap: 24px;
-      padding-bottom: 0;
+      row-gap: 24px;
+      padding-bottom: 56px;
     }
     & .hero-r {
-      height: 470px;
-      overflow: hidden;
       align-items: flex-start;
       padding: 0;
-      mask-image: linear-gradient(to bottom, #000 74%, transparent);
     }
     & .hero-r .phone {
       width: 252px;
-      height: 540px;
-      border-radius: 40px;
+      border-radius: 42px;
       padding: 8px;
     }
     & .hero-r .screen {
-      border-radius: 32px;
+      border-radius: 34px;
     }
     & .co {
       display: block;
@@ -3231,14 +3353,13 @@ html:has(.lg) {
       align-items: flex-start;
       mask-image: linear-gradient(to bottom, #000 70%, transparent);
     }
-    & .phone.mini {
+    & .tp-m .phone.mini {
       width: 224px;
-      height: 470px;
-      border-radius: 36px;
+      border-radius: 38px;
       padding: 7px;
     }
     & .phone.mini .screen {
-      border-radius: 29px;
+      border-radius: 31px;
     }
 
     /* What's next: "After that" becomes one card with rows */
@@ -3266,34 +3387,77 @@ html:has(.lg) {
       display: none;
     }
 
-    /* Footer: the big logo is enough */
-    & .foot-row3 .tg .brand {
+    /* Footer: no tagline; who built it and the copyright on one line under the big word */
+    & .foot-row3 {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 8px;
+      padding-top: 24px;
+    }
+    & .foot-row3 .tg {
       display: none;
+    }
+    & .foot-row3 .cr::before {
+      content: "·";
+      margin-right: 8px;
+    }
+
+    /* Install: a smaller switch and less space above, so the phone and the first step fit on the
+       first screen; the line under the heading moves below them */
+    & .ins-head {
+      padding-top: 84px;
+    }
+    & .ins-lead {
+      display: none;
+    }
+    & .ins-lead-m {
+      display: block;
+      max-width: 340px;
+      margin: 28px auto 0;
+      padding: 0 var(--gut);
+      text-align: center;
+    }
+    & .ins-tog {
+      margin-top: 16px;
+    }
+    & .ins-tog .seg {
+      width: auto;
+    }
+    & .ins-tog .seg button {
+      height: 40px;
+      min-width: 112px;
+      padding: 0 16px;
+      font-size: 14px;
+    }
+    & .ins-stage {
+      margin-top: 14px;
     }
 
     /* Install: a smaller frame, so the step card shows on the same screen */
     & .dev.ios {
-      width: 236px;
-      height: 496px;
-      border-radius: 40px;
-      padding: 7px;
+      width: 196px;
+      height: 412px;
+      border-radius: 36px;
+      padding: 6px;
     }
     & .dev.ios .scr {
-      border-radius: 33px;
+      border-radius: 30px;
     }
     & .dev.and {
-      width: 232px;
-      height: 500px;
-      border-radius: 30px;
-      padding: 7px;
+      width: 192px;
+      height: 414px;
+      border-radius: 28px;
+      padding: 6px;
     }
     & .dev.and .scr {
-      border-radius: 23px;
+      border-radius: 22px;
     }
     & .dev .island {
-      width: 68px;
-      height: 20px;
-      top: 15px;
+      width: 58px;
+      height: 17px;
+      top: 12px;
     }
     & .dev .ph .big-ic,
     & .dev .ph .app-ic {
@@ -3309,13 +3473,6 @@ html:has(.lg) {
     }
     & .bc .mv {
       display: none;
-    }
-    /* Footer: columns read left to right, like a list */
-    & .fcols {
-      text-align: left;
-    }
-    & .fcols a {
-      justify-content: flex-start;
     }
     & .bc.wr {
       display: grid;

@@ -22,13 +22,18 @@ export function InstallPage() {
           <h1 className="h-hero">
             Ledge on your home screen. <span className="ser">Thirty</span> seconds.
           </h1>
-          <p className="lead">
+          <p className="lead ins-lead">
             No app store and nothing to set up again. Same account, and it opens like an app.
           </p>
         </div>
       </header>
       <InstallSteps />
-      <section className="sec center" aria-labelledby="h-in">
+      {/* Phones: the line under the heading moves below the phone and the steps, so the switch, the
+          phone and the first step fit on the first screen (O, 2026-12-03). */}
+      <p className="lead ins-lead-m">
+        No app store and nothing to set up again. Same account, and it opens like an app.
+      </p>
+      <section className="sec center ins-sec" aria-labelledby="h-in">
         <div className="wrap">
           <span className="eyebrow">You&apos;re in</span>
           <h2 className="h-sm" id="h-in">
@@ -47,7 +52,7 @@ export function InstallPage() {
           </ul>
         </div>
       </section>
-      <section className="sec center" aria-labelledby="h-trouble" style={{ paddingTop: 0 }}>
+      <section className="sec center ins-sec" aria-labelledby="h-trouble" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <span className="eyebrow">Trouble?</span>
           <h2 className="h-sm" id="h-trouble">

@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { Brand } from "@/components/shell/brand";
 import { SITE_LINKS } from "../content";
 
 /**
@@ -7,7 +6,8 @@ import { SITE_LINKS } from "../content";
  * (its letters rise and the orange full stop drops in and bounces to a stop the first time it
  * scrolls into view; O asked to keep this from the earlier page, 2026-12-03),
  * three link columns beside it (the legal pages stay clearly visible; payment providers check for
- * them), then the tagline, who built it and the copyright line.
+ * them), then the tagline, who built it (centred) and the copyright line. Phones drop the tagline
+ * and put who built it and the copyright on one line (O, 2026-12-03).
  *
  * `base` is "" on the home page and "/welcome" elsewhere, so the section links always land on the
  * home page's sections.
@@ -51,16 +51,11 @@ export function SiteFooter({ base = "" }: { base?: string }) {
           </nav>
         </div>
         <div className="foot-row3">
-          <span className="tg">
-            <a className="brand" href={base ? "/" : "#top"} aria-label="Ledge, back to the top">
-              <Brand />
-            </a>
-            <span>The everyday ledger.</span>
-          </span>
-          <span>
+          <span className="tg">The everyday ledger.</span>
+          <span className="by">
             Built by <a href={SITE_LINKS.portfolio}>{SITE_LINKS.builtBy}</a>
           </span>
-          <span>© 2026 Ledge</span>
+          <span className="cr">© 2026 Ledge</span>
         </div>
       </div>
     </footer>

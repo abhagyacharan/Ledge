@@ -1,23 +1,45 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { TOUR } from "../content";
 import { Ico } from "./icons";
+import { StatusBar } from "./status-bar";
 
 const AUTOPLAY_MS = 7000;
 
 /**
- * The product tour's three tabs (Tasks & Plans, Money, Journal), laid out like the capture section:
- * the section's heading, the tabs and the tab's words on the left, its laptop and phone screens on
- * the right (O, 2026-12-03). The words and the screens each share one grid cell per tab, so
- * switching crossfades and never changes the height. It moves on by itself every 7 seconds while
- * the pointer is away, until the visitor picks a tab; with reduced motion it never moves.
+ * The product tour's three tabs (Tasks & Plans, Money, Journal) (O, 2026-12-03): the section's
+ * heading top left and the tabs top right; below, the tab's words on the left and its laptop and
+ * phone screens side by side on the right. The words and the screens each share one grid cell per
+ * tab, so switching crossfades; the words' box eases to the open tab's height, so a shorter tab
+ * pulls the screens up instead of leaving a gap. It moves on by itself every 7 seconds while the
+ * pointer is away, until the visitor picks a tab; with reduced motion it never moves.
  */
 export function Tour({ intro }: { intro: ReactNode }) {
   const [tab, setTab] = useState(0);
   const auto = useRef(true);
   const hover = useRef(false);
+  const texts = useRef<HTMLDivElement>(null);
+  const [textH, setTextH] = useState<number | null>(null);
+
+  // Follow the open tab's height (and any later change to it, such as a resize).
+  useLayoutEffect(() => {
+    const pane = texts.current?.children[tab];
+    if (!(pane instanceof HTMLElement)) return;
+    const measure = () => setTextH(pane.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(pane);
+    return () => ro.disconnect();
+  }, [tab]);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -36,13 +58,13 @@ export function Tour({ intro }: { intro: ReactNode }) {
 
   return (
     <div
-      className="tour-grid"
+      className="tour"
       onMouseEnter={() => (hover.current = true)}
       onMouseLeave={() => (hover.current = false)}
       onFocus={() => (auto.current = false)}
     >
-      <div className="tour-copy">
-        {intro}
+      <div className="tour-head">
+        <div className="tour-copy">{intro}</div>
         <div className="tour-tabs">
           <div
             className="seg slide"
@@ -76,8 +98,14 @@ export function Tour({ intro }: { intro: ReactNode }) {
             ))}
           </div>
         </div>
+      </div>
 
-        <div className="tour-texts">
+      <div className="tour-grid">
+        <div
+          className="tour-texts"
+          ref={texts}
+          style={textH === null ? undefined : { height: textH }}
+        >
           {TOUR.map((t, i) => (
             <div
               key={t.label}
@@ -107,50 +135,51 @@ export function Tour({ intro }: { intro: ReactNode }) {
             </div>
           ))}
         </div>
-      </div>
 
-      <div className="tour-stage rv">
-        {TOUR.map((t, i) => (
-          <div
-            key={t.label}
-            className={`tpane tp-shots${tab === i ? " on" : ""}`}
-            aria-hidden={tab !== i}
-            inert={tab !== i}
-          >
-            <div className="dk tp-l">
-              <div className="dk-bar" aria-hidden="true">
-                <span className="d" />
-                <span className="d" />
-                <span className="d" />
-                <span className="url">{t.url}</span>
-              </div>
-              <div className="dk-shot">
-                <Image
-                  className="shot-img"
-                  src={t.laptop.src}
-                  alt={t.laptop.alt}
-                  width={1440}
-                  height={900}
-                  sizes="(max-width: 720px) 1px, (max-width: 1080px) 90vw, 760px"
-                />
-              </div>
-            </div>
-            <div className="tp-m">
-              <div className="phone mini">
-                <div className="screen">
+        <div className="tour-stage rv">
+          {TOUR.map((t, i) => (
+            <div
+              key={t.label}
+              className={`tpane tp-shots${tab === i ? " on" : ""}`}
+              aria-hidden={tab !== i}
+              inert={tab !== i}
+            >
+              <div className="dk tp-l">
+                <div className="dk-bar" aria-hidden="true">
+                  <span className="d" />
+                  <span className="d" />
+                  <span className="d" />
+                  <span className="url">{t.url}</span>
+                </div>
+                <div className="dk-shot">
                   <Image
                     className="shot-img"
-                    src={t.phone.src}
-                    alt={t.phone.alt}
-                    width={390}
-                    height={844}
-                    sizes="(max-width: 720px) 224px, 200px"
+                    src={t.laptop.src}
+                    alt={t.laptop.alt}
+                    width={1440}
+                    height={900}
+                    sizes="(max-width: 720px) 1px, (max-width: 1080px) 70vw, 900px"
                   />
                 </div>
               </div>
+              <div className="tp-m">
+                <div className="phone mini">
+                  <div className="screen">
+                    <StatusBar />
+                    <Image
+                      className="shot-img"
+                      src={t.phone.src}
+                      alt={t.phone.alt}
+                      width={390}
+                      height={844}
+                      sizes="(max-width: 720px) 240px, 280px"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ const PATHS = {
   arrowRight: ["M5 12h14M13 6l6 6-6 6"],
   chevronRight: ["m9 18 6-6-6-6"],
   chevronLeft: ["m15 18-6-6 6-6"],
-  menu: ["M4 8h16M4 16h16"],
+  menu: ["M4 6h16M4 12h16M4 18h16"],
   close: ["M18 6 6 18M6 6l12 12"],
   phone: ["M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2"],
   bell: ["M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"],

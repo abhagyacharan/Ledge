@@ -980,3 +980,19 @@ O looked at the rebuilt site on a 1920 × 1080 screen and asked for these change
 - **Sign in and sign up:** in the site's look. The dark panel keeps its place but shows the site's headline (with the serif "calm"), what Ledge holds in the tour's words and an orange dither corner; the form sits on the site's pale canvas (dark in dark mode) with a slow orange dither behind the card. This replaces the random green and orange grain gradient (2026-11-15 note above); `grain-gradient.tsx` is removed. Headings on every auth page use the display face, bold.
 - **Old pictures in the browser:** the "old UI" O saw was the dev server's image cache (`.next/dev/cache/images`) serving optimized copies of the earlier screenshots; clearing it showed the new ones, which fit the phone frame. A production build starts with an empty cache.
 - **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3).
+
+## 2026-12-03: Each section fits one screen, wider tour, whole phones, flowing sign-in dots
+
+O checked the site again on a 1920 × 1080 screen and on an iPhone 16 Pro Max and asked for these.
+
+- **Hero fills the first screen:** `min-height` is the viewport height divided by the zoom (`--full-h`), so at 0.8 zoom the hero is still exactly one screen. The heading, the phone and the words are three grid pieces: on wide screens the heading and words sit left of the phone; from 900 px down the order is heading, phone, words.
+- **Phones show the whole picture:** the phone screen now has the screenshots' own shape (390 × 844, `aspect-ratio`) instead of a fixed height, which had cut off the tab bar. A drawn status bar (9:41, signal, battery, `status-bar.tsx`) sits in the picture's blank top. The phone-width hero no longer crops or fades the phone.
+- **Tour:** heading top left, tabs top right; then the tab's words left and the laptop and phone side by side at the same height (at most 600 px, sized from the column with container units). The tour may be up to 1760 px wide. The words' box eases to the open tab's height, so on a phone a short tab pulls the phone up.
+- **Sizes:** What's next (1480 px wide, bigger cards), pricing (bigger cards, equal heights on phones too) and Private by design are larger again. The pricing switch is grey with a white knob, so it shows on the light page.
+- **Removed:** the "Free to start. Works in your browser, installs on your phone." line on the site (the sign-in panel keeps it) and the "See the full pricing page" link (there is no such page).
+- **Footer:** no logo beside the tagline; who built it is centred; phones drop the tagline and put "Built by … · © 2026 Ledge" on one line, with the link columns centred.
+- **Phones:** a three-line menu icon; the Start buttons' arrow points right on touch screens (no hover); Before / With has a sliding knob and the cards crossfade; the Install page has less space on top, a smaller switch and phone frame, and its line under the heading moves below the steps.
+- **Install on laptops:** a smaller switch, bigger You're in and Trouble sections.
+- **Sign in and sign up:** the left panel loses its dither; the right half is filled with a new flowing dither (`flow-dither.tsx`: domain-warped noise through a Bayer matrix) that twists around the pointer, with no rings or halo (O removed those after trying them). Still with reduced motion.
+- **Sign in and Start free both stay:** they open different pages (`/sign-in` and `/sign-up`); see the session's answer to O.
+- **Reason:** O's requests in chat (counts as OK under CLAUDE.md §17.3).

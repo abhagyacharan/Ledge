@@ -45,13 +45,10 @@ function fbm(x: number, y: number) {
   );
 }
 
-type Ripple = { x: number; y: number; t: number };
-
 /**
  * A full-bleed dithered field for the sign-in pages (O, 2026-12-03): domain-warped noise that keeps
  * flowing and folding into new shapes (blobs, bands, rings), drawn as square dots through a Bayer
- * matrix. The pointer pushes the field around it into a swirl with a bright halo, and moving or
- * clicking sends out rings. Draws about 30 frames a second, only while on screen; with reduced
+ * matrix. The pointer twists the field around it, with no rings or halo (O, 2026-12-03). Draws about 30 frames a second, only while on screen; with reduced
  * motion it draws one still frame and ignores the pointer. Fills its positioned parent.
  */
 export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: number }) {
@@ -72,8 +69,6 @@ export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: n
     let dead = false;
     // Pointer in canvas pixels: target and a smoothed follower; strength fades in and out.
     const ptr = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, on: 0, k: 0 };
-    let lastRipple = 0;
-    const ripples: Ripple[] = [];
 
     const now = () => (performance.now() - t0) / 1000;
 
@@ -88,9 +83,6 @@ export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: n
       const mode = 0.5 + 0.5 * Math.sin(t * 0.11);
       const bands = 0.5 + 0.5 * Math.sin(t * 0.07 + 2);
       const rad = 190; // pointer reach in px
-      const live = ripples.filter((r) => t - r.t < 2.4);
-      ripples.length = 0;
-      ripples.push(...live);
 
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = color;
@@ -100,9 +92,8 @@ export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: n
           const px = x * s + s / 2;
           let qx = px;
           let qy = py;
-          let lift = 0;
 
-          // The pointer: swirl the space around it and light a halo.
+          // The pointer: twist and pull the space around it, so the shapes bend after it.
           if (ptr.k > 0.01) {
             const dx = px - ptr.sx;
             const dy = py - ptr.sy;
@@ -115,17 +106,7 @@ export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: n
               const sa = Math.sin(ang);
               qx = ptr.sx + dx * ca - dy * sa - dx * f * 0.35;
               qy = ptr.sy + dx * sa + dy * ca - dy * f * 0.35;
-              lift += f * 0.45 + 0.35 * ptr.k * Math.exp(-((d - rad * 0.55) ** 2) / 900);
             }
-          }
-
-          // Rings sent out by moving or clicking.
-          for (const r of live) {
-            const age = t - r.t;
-            const d = Math.hypot(px - r.x, py - r.y);
-            const front = age * 260;
-            const band = Math.exp(-((d - front) ** 2) / 500);
-            lift += band * 0.5 * (1 - age / 2.4);
           }
 
           // Domain warping: the field flows through itself, so its shapes keep changing.
@@ -138,7 +119,6 @@ export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: n
           const soft = (n - 0.42) * 2.1 * (0.6 + 0.4 * mode);
           const ring = 0.5 + 0.5 * Math.sin(n * 26 - t * 0.9);
           let b = soft * (1 - bands * 0.55) + (ring * soft * 1.4 + ring * 0.08) * bands * 0.55;
-          b += lift;
           b += (noise(px * 0.08 + t * 3, py * 0.08) - 0.5) * 0.08 * (1 - mode);
 
           const thr = (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
@@ -192,15 +172,6 @@ export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: n
       ptr.x = p.x;
       ptr.y = p.y;
       ptr.on = inside ? 1 : 0;
-      const t = now();
-      if (inside && t - lastRipple > 0.45 && Math.hypot(e.movementX, e.movementY) > 6) {
-        lastRipple = t;
-        ripples.push({ x: p.x, y: p.y, t });
-      }
-    };
-    const onDown = (e: PointerEvent) => {
-      const p = local(e);
-      if (p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h) ripples.push({ x: p.x, y: p.y, t: now() });
     };
     const onLeave = () => {
       ptr.on = 0;
@@ -216,7 +187,6 @@ export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: n
     io.observe(canvas);
     if (!still) {
       window.addEventListener("pointermove", onMove, { passive: true });
-      window.addEventListener("pointerdown", onDown, { passive: true });
       document.documentElement.addEventListener("pointerleave", onLeave);
     }
     loop();
@@ -227,7 +197,6 @@ export function FlowDither({ dot = 6, opacity = 1 }: { dot?: number; opacity?: n
       ro.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onDown);
       document.documentElement.removeEventListener("pointerleave", onLeave);
     };
   }, [dot]);

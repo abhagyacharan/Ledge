@@ -1,16 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
 /**
- * The Before / With switch. Side by side on wide screens; from 720 px down the switch appears and
- * shows one card at a time. The cards are server-rendered and passed in.
+ * The Before / With switch. Side by side on wide screens; from 720 px down the switch appears (its knob
+ * slides, like the tour's) and the cards crossfade in one place. The cards are server-rendered and passed in.
  */
 export function BeforeWith({ before, after }: { before: ReactNode; after: ReactNode }) {
   const [side, setSide] = useState<"before" | "with">("before");
   return (
     <>
-      <div className="bw-tabs seg" role="tablist" aria-label="Compare">
+      <div
+        className="bw-tabs seg slide"
+        role="tablist"
+        aria-label="Compare"
+        style={{ "--n": 2, "--i": side === "with" ? 1 : 0 } as CSSProperties}
+      >
+        <span className="knob" aria-hidden="true" />
         <button
           type="button"
           role="tab"
