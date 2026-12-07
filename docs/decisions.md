@@ -956,3 +956,7 @@ O tried the fifteen changes and asked for three fixes.
 - **Plans:** Free, and Premium at ₹89 a month. Free includes 3 plans and 30 voice captures a month, counted on the server.
 - **Journal end-to-end encryption:** parked (O, after hearing the pros and cons). With one user who runs the server, disk encryption, encrypted backups and the PIN lock cover the realistic risks; a real version would need a long passphrase, not the PIN. Revisit if other people use Ledge (`docs/ideas.md`).
 - **Reason:** O's answers in chat (2026-12-02).
+
+## 2026-12-07: Dark is the default theme
+
+O: "Whenever I open Ledge site or app or anything, I want dark mode to be the default." The theme provider in `src/app/layout.tsx` now starts in Dark instead of following the device. System and Light stay in Settings › Appearance and the theme buttons; once a visitor picks one, that browser keeps it. New accounts save Dark in `user_settings.theme` (`ensureUserDefaults`), so the Settings summary matches. The column default stays `system` so no migration is needed (Sprint 2 on `feat/going-public` already takes 0024). The public pages follow the same theme once the site redesign (PR #15) is merged; on `main` today they are still light only.
