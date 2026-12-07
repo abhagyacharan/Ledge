@@ -970,3 +970,7 @@ O tried the fifteen changes and asked for three fixes.
 - **Yearly plan:** Premium is ₹89 a month or **₹799 a year** (a second Razorpay plan, `RAZORPAY_PLAN_ID_YEARLY`, 10 yearly cycles). Switching between monthly and yearly before paying cancels the unpaid subscription at Razorpay first, so it can never be paid.
 - **India only for now:** prices and charges are in rupees only. Dollar prices ($3 a month, $29 a year, O's choice) and showing them by country are parked in `docs/ideas.md` until foreign payments are added. Reason: foreign sales tax (EU, UK, some US states) and Razorpay's international review are not worth it before there are users abroad.
 - **Reason:** O's answers in chat (2026-12-04), from the site-redesign session's hand-over.
+
+## 2026-12-07: Dark is the default theme
+
+O: "Whenever I open Ledge site or app or anything, I want dark mode to be the default." The theme provider in `src/app/layout.tsx` now starts in Dark instead of following the device. System and Light stay in Settings › Appearance and the theme buttons; once a visitor picks one, that browser keeps it. New accounts save Dark in `user_settings.theme` (`ensureUserDefaults`), so the Settings summary matches. The column default stays `system` so no migration is needed (Sprint 2 on `feat/going-public` already takes 0024). The public pages follow the same theme once the site redesign (PR #15) is merged; on `main` today they are still light only.

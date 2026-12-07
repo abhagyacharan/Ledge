@@ -21,7 +21,7 @@ describe("new accounts", () => {
     expect(settings).toMatchObject({
       timezone: "Asia/Kolkata",
       weekStartsOn: 1,
-      theme: "system",
+      theme: "dark",
       currency: "INR",
       locale: "en-IN",
     });

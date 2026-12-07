@@ -320,3 +320,7 @@ You sent fifteen changes in one message. Here is each one in plain words.
 - **Rupees first.** Settings › Voice & AI › AI usage now shows the rupee figure big and the dollar figure small beside it, and the table's cost column is in rupees. "What you told Ledge" on a plan has a short line at the bottom: how many AI requests the plan used and the rough cost, rupees first ("about ₹0.34 ($0.004)"), with a note that nothing is charged on Groq's free plan.
 
 **Checked:** in the in-app browser at phone size, a swipe to the left deleted a task and showed Undo (the task was put back afterwards); the bin shows on the All tasks table and inset on Today's rows; AI usage shows rupees first. **Not checked:** the AI line in "What you told Ledge" (the demo account has no plans), a real phone.
+
+## Dark by default (7 December 2026)
+
+You asked for Ledge to open in dark mode. It used to copy your phone or computer setting (light in the day for most people). Now it starts dark everywhere. You can still choose Light, or System (copy the device), in Settings › Appearance or with the theme button, and that browser remembers your choice. New accounts are saved as Dark, so Settings shows the right word. One catch: a browser where you had already picked System or Light keeps that choice, so on those, pick Dark once. The public page about Ledge will open dark too once its redesign is merged; until then it stays light.
