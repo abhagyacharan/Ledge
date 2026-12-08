@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/billing/webhook/route";
 import { cancelPremium, confirmUpgrade, startUpgrade } from "@/modules/billing/actions";
-import { createPendingSubscription, getSubscription } from "@/server/data/billing";
+import { createPendingSubscription, getSubscription, premiumState } from "@/server/data/billing";
 import { db } from "@/server/db/client";
 import { billingEvents } from "@/server/db/schema";
 import { createUser, resetAuthData, type TestUser } from "../helpers/fast-users";
@@ -78,7 +78,12 @@ beforeEach(async () => {
     const id = path.split("/")[3];
     const sub = razorpay.get(id);
     if (!sub) return new Response("{}", { status: 404 });
-    if (path.endsWith("/cancel")) return Response.json(sub);
+    if (path.endsWith("/cancel")) {
+      // Cancelled at once; Razorpay may clear current_end, the worst case for keeping Premium.
+      const cancelled = { ...sub, status: "cancelled", current_end: null };
+      razorpay.set(id, cancelled);
+      return Response.json(cancelled);
+    }
     return Response.json(sub);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -245,17 +250,74 @@ describe("actions", () => {
     expect((await getSubscription(b.id))?.status).toBe("active");
   });
 
-  it("cancelPremium cancels at cycle end and keeps Premium until then", async () => {
+  it("cancelPremium cancels in Razorpay at once and keeps Premium until the paid time ends", async () => {
     await createPendingSubscription(a.id, "sub_a", "plan_test");
     await webhook({ id: "sub_a", status: "active", current_end: future }, "e1");
-    razorpay.set("sub_a", { id: "sub_a", status: "active", current_end: future });
     const result = await cancelPremium({});
     expect(result.ok).toBe(true);
-    const [, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({ cancel_at_cycle_end: true });
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+    expect(url).toMatch(/\/subscriptions\/sub_a\/cancel$/);
+    expect(JSON.parse(String(init.body))).toEqual({ cancel_at_cycle_end: false });
     const row = await getSubscription(a.id);
-    expect(row?.cancelAtCycleEnd).toBe(true);
-    expect(row?.status).toBe("active");
+    expect(row?.status).toBe("cancelled");
+    expect(row?.paidUntil?.getTime()).toBe(future * 1000);
+    const state = premiumState(row ?? null, new Date());
+    expect(state).toMatchObject({ premium: true, renewing: false });
+    expect(state.until?.getTime()).toBe(future * 1000);
+    // Razorpay's later "cancelled" webhook does not shorten it.
+    await webhook({ id: "sub_a", status: "cancelled", current_end: null }, "e2");
+    expect(premiumState(await getSubscription(a.id), new Date()).premium).toBe(true);
+    // A second cancel is a no-op.
+    const calls = fetchMock.mock.calls.length;
+    expect((await cancelPremium({})).ok).toBe(true);
+    expect(fetchMock.mock.calls.length).toBe(calls);
+  });
+
+  it("resuming after a cancel starts the new subscription when the paid time ends", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    await webhook({ id: "sub_a", status: "active", current_end: future }, "e1");
+    await cancelPremium({});
+    const result = await startUpgrade({ period: "monthly" });
+    expect(result.ok).toBe(true);
+    const calls = fetchMock.mock.calls as [string, RequestInit][];
+    const create = calls.filter(([u, i]) => u.endsWith("/subscriptions") && i.method === "POST");
+    expect(JSON.parse(String(create.at(-1)?.[1].body))).toMatchObject({
+      plan_id: "plan_test",
+      start_at: future,
+    });
+    // Unpaid so far: still Premium on the carried time, and not renewing yet.
+    let row = await getSubscription(a.id);
+    expect(row?.status).toBe("created");
+    expect(premiumState(row, new Date())).toMatchObject({ premium: true, renewing: false });
+    // Approved in Checkout: Razorpay reports it authenticated (it starts later).
+    await webhook({ id: "sub_new1", status: "authenticated" }, "e3");
+    row = await getSubscription(a.id);
+    const state = premiumState(row, new Date());
+    expect(state).toMatchObject({ premium: true, renewing: true });
+    expect(state.until?.getTime()).toBe(future * 1000);
+    // Now it renews, so another Upgrade is refused.
+    expect((await startUpgrade({})).ok).toBe(false);
+  });
+
+  it("resuming as yearly uses the yearly plan from the same date", async () => {
+    await createPendingSubscription(a.id, "sub_a", "plan_test");
+    await webhook({ id: "sub_a", status: "active", current_end: future }, "e1");
+    await cancelPremium({});
+    expect((await startUpgrade({ period: "yearly" })).ok).toBe(true);
+    const calls = fetchMock.mock.calls as [string, RequestInit][];
+    const create = calls.filter(([u, i]) => u.endsWith("/subscriptions") && i.method === "POST");
+    expect(JSON.parse(String(create.at(-1)?.[1].body))).toMatchObject({
+      plan_id: "plan_year",
+      total_count: 10,
+      start_at: future,
+    });
+    expect((await getSubscription(a.id))?.paidUntil?.getTime()).toBe(future * 1000);
+  });
+
+  it("a fresh Upgrade on Free starts at once (no start_at)", async () => {
+    await startUpgrade({});
+    const calls = fetchMock.mock.calls as [string, RequestInit][];
+    expect(JSON.parse(String(calls.at(-1)?.[1].body))).not.toHaveProperty("start_at");
   });
 
   it("refuses everything when billing is off", async () => {

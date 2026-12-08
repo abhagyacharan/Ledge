@@ -21,6 +21,8 @@ import { journalLock } from "@/server/journal-lock";
 import { PlansNavProvider } from "@/modules/planner/components/plans/plans-nav";
 import { listActivePlanLinks } from "@/server/data/plans";
 import { plannerAvailable } from "@/server/planner";
+import { planBadge, planBadgeText } from "@/server/entitlements";
+import { shortDate } from "@/modules/account/settings-data";
 
 /**
  * The signed-in shell (docs/design/new-design.md §3): the sidebar from tablet width up, the bottom tab bar
@@ -29,23 +31,30 @@ import { plannerAvailable } from "@/server/planner";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Real auth check (the proxy only looks for a cookie).
   const { userId, user } = await requireUser();
-  const [inbox, lists, [settings, money], voice, journal, activePlans, rules] = await Promise.all([
-    // Erases items that have been in Trash for 30 days (at most once an hour per user).
-    maybePurgeTrash(userId).then(() => getInbox(userId)),
-    listLists(userId),
-    // Salary cycle view only: the launcher's "View" offer needs the cycle's dates (month view
-    // makes no extra query).
-    getUserSettings(userId).then(
-      async (s) => [s, s.moneyView === "cycle" ? await loadMoneyPeriods(userId) : null] as const,
-    ),
-    voiceAvailable(userId),
-    journalLock(userId),
-    listActivePlanLinks(userId),
-    // Rules learnt from saved entries fill the sheet's category and Need/Want (money-first sprint).
-    listRules(userId),
-  ]);
+  const [inbox, lists, [settings, money], voice, journal, activePlans, rules, badge] =
+    await Promise.all([
+      // Erases items that have been in Trash for 30 days (at most once an hour per user).
+      maybePurgeTrash(userId).then(() => getInbox(userId)),
+      listLists(userId),
+      // Salary cycle view only: the launcher's "View" offer needs the cycle's dates (month view
+      // makes no extra query).
+      getUserSettings(userId).then(
+        async (s) => [s, s.moneyView === "cycle" ? await loadMoneyPeriods(userId) : null] as const,
+      ),
+      voiceAvailable(userId),
+      journalLock(userId),
+      listActivePlanLinks(userId),
+      // Rules learnt from saved entries fill the sheet's category and Need/Want (money-first sprint).
+      listRules(userId),
+      // The Premium label beside your name (going-public follow-up, O 2026-12-08).
+      planBadge(userId, user.email),
+    ]);
   const defaultReminder = parseReminderDefault(settings.reminderDefault);
   const account = { name: user.name, email: user.email, image: user.image };
+  const planLabel = planBadgeText(
+    badge,
+    badge.premium ? shortDate(badge.until, settings.locale, settings.timezone) : null,
+  );
 
   return (
     <TodosProvider
@@ -70,6 +79,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <SidebarProvider>
             <AppSidebar
               user={account}
+              planLabel={planLabel}
               journalLocked={journal.state === "locked" || journal.state === "paused"}
             />
             <SidebarInset className="min-w-0 bg-background">

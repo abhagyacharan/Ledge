@@ -128,6 +128,35 @@ describe("entitlements", () => {
   });
 });
 
+describe("after Premium ends mid-month", () => {
+  it("Free counts start when Premium ended, not on the 1st", async () => {
+    setBilling(true);
+    // Used a lot while on Premium early in December, then Premium ended on 10 Dec.
+    await addPlans(a.id, 5, new Date("2026-12-03T06:00:00Z"));
+    await addVoice(a.id, 40, new Date("2026-12-05T06:00:00Z"));
+    await createPendingSubscription(a.id, "sub_a", "plan_test", new Date("2026-12-10T06:00:00Z"));
+    await upsertSubscriptionFromRazorpay({ id: "sub_a", status: "cancelled" });
+    await addPlans(a.id, 1, new Date("2026-12-12T06:00:00Z"));
+    const e = await getEntitlement(a.id, now);
+    expect(e.tier).toBe("free");
+    expect(e.plansUsed).toBe(1);
+    expect(e.voiceUsed).toBe(0);
+    expect(e.countedSince?.toISOString()).toBe("2026-12-10T06:00:00.000Z");
+    expect(await checkAllowance(a.id, "plan", now)).toEqual({ ok: true });
+  });
+
+  it("a cancelled Premium still running is Premium, ending on the paid date", async () => {
+    setBilling(true);
+    const jan8 = new Date("2027-01-08T07:40:00Z");
+    await createPendingSubscription(a.id, "sub_a", "plan_test", jan8);
+    await upsertSubscriptionFromRazorpay({ id: "sub_a", status: "cancelled" });
+    const e = await getEntitlement(a.id, now);
+    expect(e.tier).toBe("premium");
+    expect(e.premiumRenews).toBe(false);
+    expect(e.premiumUntil?.getTime()).toBe(jan8.getTime());
+  });
+});
+
 describe("billing data", () => {
   it("keeps each person's subscription to themselves", async () => {
     await createPendingSubscription(a.id, "sub_a", "plan_test");

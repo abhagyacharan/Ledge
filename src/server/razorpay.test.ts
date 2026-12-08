@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  cancelAtCycleEnd,
+  cancelNow,
   createSubscription,
   verifyPaymentSignature,
   verifyWebhookSignature,
@@ -79,12 +79,22 @@ describe("Razorpay calls", () => {
     });
   });
 
-  it("cancels at cycle end", async () => {
-    const fetchMock = setup({ id: "sub_9", status: "active" });
-    await cancelAtCycleEnd("sub_9");
+  it("starts a subscription later with start_at in Unix seconds", async () => {
+    const fetchMock = setup({ id: "sub_2", status: "created" });
+    await createSubscription("plan_1", "user-1", 10, new Date("2027-01-08T07:40:13.500Z"));
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      total_count: 10,
+      start_at: Math.floor(Date.parse("2027-01-08T07:40:13Z") / 1000),
+    });
+  });
+
+  it("cancels at once", async () => {
+    const fetchMock = setup({ id: "sub_9", status: "cancelled" });
+    await cancelNow("sub_9");
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.razorpay.com/v1/subscriptions/sub_9/cancel");
-    expect(JSON.parse(String(init.body))).toEqual({ cancel_at_cycle_end: true });
+    expect(JSON.parse(String(init.body))).toEqual({ cancel_at_cycle_end: false });
   });
 
   it("throws on an error answer", async () => {

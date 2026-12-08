@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isPremiumStatus } from "@/server/data/billing";
-import { monthWindow, resolveTier, zonedMidnight } from "./entitlements";
+import { isPremiumStatus, paidThrough, premiumState } from "@/server/data/billing";
+import {
+  countingStart,
+  monthWindow,
+  planBadgeText,
+  resolveTier,
+  zonedMidnight,
+} from "./entitlements";
 
 describe("resolveTier", () => {
   const base = { email: "me@example.com", ownerEmail: null, premium: false };
@@ -54,6 +60,130 @@ describe("isPremiumStatus", () => {
     for (const s of ["created", "halted", "paused", "expired", "completed", "weird"]) {
       expect(isPremiumStatus(s, later, now)).toBe(false);
     }
+  });
+});
+
+describe("premiumState", () => {
+  const now = new Date("2026-12-08T10:00:00Z");
+  const jan8 = new Date("2027-01-08T07:40:00Z");
+  const nov8 = new Date("2026-11-08T07:40:00Z");
+  const row = (status: string, currentEnd: Date | null, paidUntil: Date | null = null) => ({
+    status,
+    currentEnd,
+    paidUntil,
+  });
+
+  it("is Free with no subscription", () => {
+    expect(premiumState(null, now)).toEqual({
+      premium: false,
+      renewing: false,
+      until: null,
+      endedAt: null,
+    });
+  });
+
+  it("renews while active, until current_end", () => {
+    expect(premiumState(row("active", jan8), now)).toEqual({
+      premium: true,
+      renewing: true,
+      until: jan8,
+      endedAt: null,
+    });
+  });
+
+  it("a resumed subscription not yet started renews on the carried paid_until", () => {
+    expect(premiumState(row("authenticated", null, jan8), now)).toMatchObject({
+      premium: true,
+      renewing: true,
+      until: jan8,
+    });
+  });
+
+  it("cancelled at once keeps Premium until paid_until, even if Razorpay cleared current_end", () => {
+    expect(premiumState(row("cancelled", null, jan8), now)).toEqual({
+      premium: true,
+      renewing: false,
+      until: jan8,
+      endedAt: null,
+    });
+  });
+
+  it("an unpaid resume keeps the carried Premium but does not renew", () => {
+    expect(premiumState(row("created", null, jan8), now)).toMatchObject({
+      premium: true,
+      renewing: false,
+      until: jan8,
+    });
+  });
+
+  it("after the paid time, Free with the moment it ended", () => {
+    expect(premiumState(row("cancelled", null, nov8), now)).toEqual({
+      premium: false,
+      renewing: false,
+      until: null,
+      endedAt: nov8,
+    });
+  });
+
+  it("a never-paid subscription has no end", () => {
+    expect(premiumState(row("created", null), now).endedAt).toBeNull();
+  });
+});
+
+describe("paidThrough", () => {
+  const start = new Date("2026-12-08T07:40:00Z");
+  const end = new Date("2027-01-08T07:40:00Z");
+  const base = { currentStart: start, currentEnd: end, paidUntil: null };
+
+  it("is current_end for an active subscription", () => {
+    expect(paidThrough({ ...base, status: "active" })).toEqual(end);
+  });
+
+  it("is current_start while a renewal charge is still pending", () => {
+    expect(paidThrough({ ...base, status: "pending" })).toEqual(start);
+  });
+
+  it("never moves back before time already carried", () => {
+    const carried = new Date("2027-02-01T00:00:00Z");
+    expect(
+      paidThrough({
+        status: "authenticated",
+        currentStart: null,
+        currentEnd: null,
+        paidUntil: carried,
+      }),
+    ).toEqual(carried);
+  });
+});
+
+describe("countingStart", () => {
+  const monthStart = new Date("2026-12-31T18:30:00Z"); // 1 Jan 2027, India
+  const now = new Date("2027-01-20T10:00:00Z");
+
+  it("starts on the 1st when Premium never ended this month", () => {
+    expect(countingStart(monthStart, null, now)).toEqual(monthStart);
+    expect(countingStart(monthStart, new Date("2026-12-20T00:00:00Z"), now)).toEqual(monthStart);
+  });
+
+  it("starts when Premium ended, later in the month", () => {
+    const ended = new Date("2027-01-08T07:40:00Z");
+    expect(countingStart(monthStart, ended, now)).toEqual(ended);
+  });
+
+  it("ignores an end still in the future", () => {
+    expect(countingStart(monthStart, new Date("2027-01-25T00:00:00Z"), now)).toEqual(monthStart);
+  });
+});
+
+describe("planBadgeText", () => {
+  it("says Premium, and the end date once cancelled", () => {
+    expect(planBadgeText({ premium: false }, null)).toBeNull();
+    expect(planBadgeText({ premium: true, until: null, renews: true }, "8 Jan 2027")).toBe(
+      "Premium",
+    );
+    expect(planBadgeText({ premium: true, until: null, renews: false }, "8 Jan 2027")).toBe(
+      "Premium until 8 Jan 2027",
+    );
   });
 });
 

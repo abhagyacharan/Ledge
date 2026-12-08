@@ -26,12 +26,15 @@ export type BillingView = {
   voiceLimit: number | null;
   /** When the monthly counts reset, written out. */
   resetsOn: string;
+  /** Free: Premium ended this month, so the counts started on this date (written out), not the 1st. */
+  countedSinceOn: string | null;
   /** The yearly plan is set up on this server. */
   yearlyOn: boolean;
   /** The current Premium is the yearly plan. */
   yearly: boolean;
   /** Premium: the renew or end date, written out. */
   untilOn: string | null;
+  /** Premium cancelled: it ends on untilOn and can be resumed from then. */
   cancelling: boolean;
   name: string;
   email: string;
@@ -64,6 +67,19 @@ function UsageBar({ label, used, limit }: { label: string; used: number; limit: 
       ) : null}
     </div>
   );
+}
+
+/** The line under the counts: when they reset, or what happens when a cancelled Premium ends. */
+export function countsNote(view: BillingView): string {
+  if (view.tier === "premium") {
+    return view.cancelling && view.untilOn
+      ? `After ${view.untilOn} you're on Free: 3 plans and 30 voice captures a month, counted from ${view.untilOn}.`
+      : "No monthly cap while you're on Premium.";
+  }
+  if (view.tier === "owner") return "No monthly cap on the owner account.";
+  return view.countedSinceOn
+    ? `Counted since ${view.countedSinceOn}, when Premium ended. Counts reset on ${view.resetsOn}.`
+    : `Counts reset on ${view.resetsOn}.`;
 }
 
 /** Settings › Plan and billing (docs/specs/going-public.md §3). */
@@ -105,7 +121,13 @@ export function BillingSection({ view }: { view: BillingView }) {
             setError(confirmed.error);
             return;
           }
-          toast.success(confirmed.data.premium ? "You're on Premium." : "Payment received.");
+          toast.success(
+            !confirmed.data.premium
+              ? "Payment received."
+              : view.cancelling
+                ? `Premium resumed. The next charge is on ${view.untilOn ?? "the day your paid time ends"}.`
+                : "You're on Premium.",
+          );
           router.refresh();
         });
       },
@@ -122,7 +144,9 @@ export function BillingSection({ view }: { view: BillingView }) {
         setError(result.error);
         return;
       }
-      toast.success("Premium will end at the end of the period you paid for.");
+      toast.success(
+        `Premium stays on until ${view.untilOn ?? "the end of the period you paid for"}. You won't be charged again.`,
+      );
       router.refresh();
     });
   }
@@ -146,7 +170,7 @@ export function BillingSection({ view }: { view: BillingView }) {
             <Sub>
               {view.tier === "premium" && view.untilOn
                 ? view.cancelling
-                  ? `Ends on ${view.untilOn}`
+                  ? `Cancelled. Premium stays on until ${view.untilOn}.`
                   : `Renews on ${view.untilOn}`
                 : view.tier === "free"
                   ? `3 plans and 30 voice captures a month. Premium is ${PREMIUM_PRICE} a month${view.yearlyOn ? ` or ${PREMIUM_YEARLY_PRICE} a year` : ""} with no monthly cap.`
@@ -156,26 +180,33 @@ export function BillingSection({ view }: { view: BillingView }) {
             </Sub>
           </span>
         </div>
-        {view.tier === "free" ? (
-          <div className="flex flex-wrap gap-2 border-t border-dash-edge p-4">
-            <button
-              type="button"
-              className={pill.primary}
-              onClick={() => void upgrade("monthly")}
-              disabled={busy || pending}
-            >
-              {busy || pending ? "Opening…" : `${PREMIUM_PRICE} a month`}
-            </button>
-            {view.yearlyOn ? (
+        {view.tier === "free" || (view.tier === "premium" && view.cancelling) ? (
+          <div className="flex flex-col gap-3 border-t border-dash-edge p-4">
+            {view.cancelling ? (
+              <Sub>
+                {`Resume Premium: the first charge is on ${view.untilOn ?? "the day your paid time ends"}. Razorpay takes a refundable ₹5 now to check your payment method.`}
+              </Sub>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className={pill.secondary}
-                onClick={() => void upgrade("yearly")}
+                className={pill.primary}
+                onClick={() => void upgrade("monthly")}
                 disabled={busy || pending}
               >
-                {`${PREMIUM_YEARLY_PRICE} a year`}
+                {busy || pending ? "Opening…" : `${PREMIUM_PRICE} a month`}
               </button>
-            ) : null}
+              {view.yearlyOn ? (
+                <button
+                  type="button"
+                  className={pill.secondary}
+                  onClick={() => void upgrade("yearly")}
+                  disabled={busy || pending}
+                >
+                  {`${PREMIUM_YEARLY_PRICE} a year`}
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : null}
         {view.tier === "premium" && !view.cancelling ? (
@@ -200,13 +231,13 @@ export function BillingSection({ view }: { view: BillingView }) {
           <UsageBar label="Voice captures" used={view.voiceUsed} limit={view.voiceLimit} />
         </div>
       </div>
-      <p className="px-1 text-[13px] text-dash-ink-soft">Counts reset on {view.resetsOn}.</p>
+      <p className="px-1 text-[13px] text-dash-ink-soft">{countsNote(view)}</p>
 
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
         title="Cancel Premium?"
-        description={`Premium stays on until ${view.untilOn ?? "the end of the period you paid for"}, then you move to Free. No partial refunds.`}
+        description={`Premium stays on until ${view.untilOn ?? "the end of the period you paid for"}, then you move to Free. You won't be charged again. No partial refunds.`}
         confirmLabel="Cancel Premium"
         onConfirm={cancel}
       />

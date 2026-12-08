@@ -35,12 +35,11 @@ export default async function BillingPage() {
           voiceUsed: entitlement.voiceUsed,
           voiceLimit: entitlement.voiceLimit,
           resetsOn: date(entitlement.periodEnd) ?? "",
+          countedSinceOn: date(entitlement.countedSince),
           yearlyOn: Boolean(config?.yearlyPlanId),
           yearly: Boolean(config?.yearlyPlanId) && subscription?.planId === config?.yearlyPlanId,
           untilOn: date(entitlement.premiumUntil),
-          cancelling:
-            entitlement.tier === "premium" &&
-            (subscription?.cancelAtCycleEnd === true || subscription?.status === "cancelled"),
+          cancelling: entitlement.tier === "premium" && entitlement.premiumRenews === false,
           name: user.name ?? "",
           email: user.email ?? "",
         }}

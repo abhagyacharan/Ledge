@@ -32,15 +32,15 @@ What to know:
 
 ## Docs to read
 
-| What | Where |
-| --- | --- |
-| Subscriptions overview, statuses and lifecycle | https://razorpay.com/docs/payments/subscriptions/ |
-| Plans | https://razorpay.com/docs/payments/subscriptions/create-plans/ (check) |
-| Checkout for subscriptions | https://razorpay.com/docs/payments/subscriptions/integration-guide/ (check) |
-| Webhooks: setup, events, signature check | https://razorpay.com/docs/webhooks/ |
-| Test cards and UPI ids | https://razorpay.com/docs/payments/payments/test-card-details/ |
-| Account activation (KYC) | https://razorpay.com/docs/payments/set-up/ (check) |
-| Recurring payments rules in India (RBI e-mandate) | https://razorpay.com/docs/payments/recurring-payments/ (check) |
+| What                                              | Where                                                                       |
+| ------------------------------------------------- | --------------------------------------------------------------------------- |
+| Subscriptions overview, statuses and lifecycle    | https://razorpay.com/docs/payments/subscriptions/                           |
+| Plans                                             | https://razorpay.com/docs/payments/subscriptions/create-plans/ (check)      |
+| Checkout for subscriptions                        | https://razorpay.com/docs/payments/subscriptions/integration-guide/ (check) |
+| Webhooks: setup, events, signature check          | https://razorpay.com/docs/webhooks/                                         |
+| Test cards and UPI ids                            | https://razorpay.com/docs/payments/payments/test-card-details/              |
+| Account activation (KYC)                          | https://razorpay.com/docs/payments/set-up/ (check)                          |
+| Recurring payments rules in India (RBI e-mandate) | https://razorpay.com/docs/payments/recurring-payments/ (check)              |
 
 The subscription statuses and the webhook pages are the most useful. The code follows them.
 
@@ -60,10 +60,10 @@ The subscription statuses and the webhook pages are the most useful. The code fo
 
 Go to **Subscriptions → Plans → Create Plan** **(check)**, still in Test mode.
 
-| Plan | Billing frequency | Amount | Name | Env var for its id |
-| --- | --- | --- | --- | --- |
-| Monthly | every 1 month | ₹89 | Ledge Premium (monthly) | `RAZORPAY_PLAN_ID` |
-| Yearly | every 1 year | ₹799 | Ledge Premium (yearly) | `RAZORPAY_PLAN_ID_YEARLY` |
+| Plan    | Billing frequency | Amount | Name                    | Env var for its id        |
+| ------- | ----------------- | ------ | ----------------------- | ------------------------- |
+| Monthly | every 1 month     | ₹89    | Ledge Premium (monthly) | `RAZORPAY_PLAN_ID`        |
+| Yearly  | every 1 year      | ₹799   | Ledge Premium (yearly)  | `RAZORPAY_PLAN_ID_YEARLY` |
 
 Copy each plan id (`plan_...`). A plan can't be edited after it's made. If you get a price wrong, make a new plan and use its id.
 
@@ -101,10 +101,11 @@ All four of the first lines, or none: with any missing, billing stays off and no
    - a "You're on Premium" message appears;
    - the page shows **Premium**;
    - the monthly limits are gone (try a 4th plan).
-7. **Cancel:** click **Cancel Premium** and confirm. It should say Premium stays on until the end of the period. In the Razorpay dashboard (**Subscriptions**) the subscription now shows it will cancel at the end of the cycle.
+7. **Cancel:** click **Cancel Premium** and confirm. It should say "Cancelled. Premium stays on until …" and a Premium tag stays beside your name. In the Razorpay dashboard (**Subscriptions**) the subscription now shows **Cancelled**: Ledge cancels it in Razorpay at once, so it can never be charged again, and keeps you on Premium itself until the paid time ends.
+   - **Resume:** the same page now offers ₹89 a month and ₹799 a year. Pick one: Checkout says a refundable ₹5 is taken now, and the first real charge is on the day your paid time ends. In the dashboard the new subscription starts on that date.
 8. **Yearly:** use a second test account, click **₹799 a year** and repeat.
 
-**Watch the console.** Any red line saying *Refused to load…* or *violates the Content Security Policy* means a Razorpay host is missing from `next.config.ts`. Copy the full line and send it to Claude. These hosts are the part the code couldn't check without a real Checkout:
+**Watch the console.** Any red line saying _Refused to load…_ or _violates the Content Security Policy_ means a Razorpay host is missing from `next.config.ts`. Copy the full line and send it to Claude. These hosts are the part the code couldn't check without a real Checkout:
 
 ```
 script-src  https://checkout.razorpay.com
@@ -162,7 +163,7 @@ Go to **Account & Settings → Webhooks → Add New Webhook** **(check)**, in Te
    - **400** means the secret in the dashboard and in `.env` differ.
    - **404** means billing is off on the server (a `RAZORPAY_*` line is missing).
    - **500** means a temporary fault. Razorpay retries, and the next delivery should succeed.
-3. Cancel, and check the page still says Premium until the period ends.
+3. Cancel, and check the page still says Premium until the period ends, and the dashboard shows the subscription Cancelled.
 4. Open `/admin` with the owner account. You should see the accounts with Free or Premium next to them.
 
 ## Part 3. Activation (start now; it takes days)
@@ -211,6 +212,7 @@ Only after activation, and after Part 2 passed in Test mode.
    - the payment under **Transactions**.
 
    Then cancel it. Refund it from the dashboard (**Payments → the payment → Refund**) if you like.
+
 7. Keep the test keys somewhere for future testing on a development machine. Never put live keys on a laptop `.env`.
 
 ## Before you go public: checklist

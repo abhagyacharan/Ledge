@@ -9,17 +9,65 @@ import { billingEvents, billingSubscriptions, type BillingSubscription } from "@
  * alone, never by anything else in the event body.
  */
 
-/** Statuses that make someone Premium regardless of the period end. */
+/** Statuses of a subscription that renews by itself (Premium, and Razorpay will charge again). */
 const LIVE_STATUSES = new Set(["authenticated", "active", "pending"]);
 
 /**
  * Premium while the status is authenticated, active or pending (Razorpay still retrying a charge),
- * or cancelled with the paid period still running (cancelled at cycle end). Anything else is Free.
+ * or cancelled with the paid period still running. Anything else is Free. `paidUntil` (see
+ * premiumState) extends this.
  */
 export function isPremiumStatus(status: string, currentEnd: Date | null, now: Date): boolean {
   if (LIVE_STATUSES.has(status)) return true;
   if (status === "cancelled") return currentEnd !== null && currentEnd.getTime() > now.getTime();
   return false;
+}
+
+export type PremiumState = {
+  premium: boolean;
+  /** Razorpay will charge again: the subscription renews by itself. */
+  renewing: boolean;
+  /** When Premium renews (renewing) or ends (not renewing); null if unknown. */
+  until: Date | null;
+  /** Not Premium now: when the last paid Premium ended, if ever. */
+  endedAt: Date | null;
+};
+
+type PremiumFields = Pick<BillingSubscription, "status" | "currentEnd" | "paidUntil">;
+
+function later(a: Date | null, b: Date | null): Date | null {
+  if (!a) return b;
+  if (!b) return a;
+  return a.getTime() >= b.getTime() ? a : b;
+}
+
+/**
+ * The one rule for Premium (docs/specs/going-public.md §3): a renewing subscription, or time already
+ * paid for (a cancelled subscription's current_end, or paid_until carried from an earlier one).
+ */
+export function premiumState(sub: PremiumFields | null, now: Date): PremiumState {
+  if (!sub) return { premium: false, renewing: false, until: null, endedAt: null };
+  const renewing = LIVE_STATUSES.has(sub.status);
+  const paidEnd = later(sub.status === "cancelled" ? sub.currentEnd : null, sub.paidUntil);
+  const paidRunning = paidEnd !== null && paidEnd.getTime() > now.getTime();
+  if (renewing) {
+    // A resumed subscription has no current_end until it starts; it renews when the paid time ends.
+    return { premium: true, renewing, until: sub.currentEnd ?? sub.paidUntil, endedAt: null };
+  }
+  if (paidRunning) return { premium: true, renewing, until: paidEnd, endedAt: null };
+  return { premium: false, renewing, until: null, endedAt: paidEnd };
+}
+
+/**
+ * The end of the time already paid for, recorded before cancelling: current_end for an active or
+ * authenticated subscription, current_start for a pending one (that cycle's charge has not gone
+ * through), never earlier than what was already carried.
+ */
+export function paidThrough(
+  sub: Pick<BillingSubscription, "status" | "currentStart" | "currentEnd" | "paidUntil">,
+): Date | null {
+  const end = sub.status === "pending" ? sub.currentStart : sub.currentEnd;
+  return later(end, sub.paidUntil);
 }
 
 /** The fields Ledge uses from Razorpay's subscription entity (times are Unix seconds). */
@@ -37,11 +85,15 @@ function fromUnix(seconds: number | null | undefined): Date | null {
     : null;
 }
 
-/** A just-created subscription, stored as `created` before Checkout opens. Replaces an old row. */
+/**
+ * A just-created subscription, stored as `created` before Checkout opens. Replaces an old row;
+ * `paidUntil` carries Premium already paid for (a resume), so it lasts while the new one is unpaid.
+ */
 export async function createPendingSubscription(
   userId: string,
   subscriptionId: string,
   planId: string,
+  paidUntil: Date | null = null,
 ): Promise<BillingSubscription> {
   const values = {
     userId,
@@ -51,6 +103,7 @@ export async function createPendingSubscription(
     currentStart: null,
     currentEnd: null,
     cancelAtCycleEnd: false,
+    paidUntil,
   };
   const [row] = await db
     .insert(billingSubscriptions)
@@ -85,11 +138,14 @@ export async function upsertSubscriptionFromRazorpay(
   return row ?? null;
 }
 
-/** Marks the person's subscription as ending at the end of the paid month (after Cancel). */
-export async function markCancelAtCycleEnd(userId: string): Promise<void> {
+/**
+ * Before cancelling: records the time already paid for, so Premium lasts until then whatever
+ * Razorpay reports after the cancel, and marks the subscription as not renewing.
+ */
+export async function markCancelled(userId: string, paidUntil: Date | null): Promise<void> {
   await db
     .update(billingSubscriptions)
-    .set({ cancelAtCycleEnd: true })
+    .set({ cancelAtCycleEnd: true, paidUntil })
     .where(eq(billingSubscriptions.userId, userId));
 }
 
@@ -112,12 +168,12 @@ export async function getSubscriptionByRazorpayId(
   return row ?? null;
 }
 
-/** True the first time an event id is seen, false for a redelivery. */
 /** Forgets an event id so Razorpay's retry is handled (used when saving the event failed). */
 export async function forgetEvent(eventId: string): Promise<void> {
   await db.delete(billingEvents).where(eq(billingEvents.eventId, eventId));
 }
 
+/** True the first time an event id is seen, false for a redelivery. */
 export async function recordEventOnce(eventId: string): Promise<boolean> {
   const rows = await db
     .insert(billingEvents)

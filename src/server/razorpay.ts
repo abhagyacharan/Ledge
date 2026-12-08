@@ -51,12 +51,24 @@ async function call(
 
 /**
  * A subscription to `planId` for `totalCount` billing cycles (120 monthly or 10 yearly), tied to the
- * person through `notes.userId`.
+ * person through `notes.userId`. `startAt` starts it later (Razorpay's `start_at`, Unix seconds):
+ * used to resume Premium from the end of the time already paid for, so nobody pays twice.
  */
-export function createSubscription(planId: string, userId: string, totalCount = 120) {
+export function createSubscription(
+  planId: string,
+  userId: string,
+  totalCount = 120,
+  startAt: Date | null = null,
+) {
   return call("/subscriptions", {
     method: "POST",
-    body: { plan_id: planId, total_count: totalCount, customer_notify: true, notes: { userId } },
+    body: {
+      plan_id: planId,
+      total_count: totalCount,
+      customer_notify: true,
+      notes: { userId },
+      ...(startAt ? { start_at: Math.floor(startAt.getTime() / 1000) } : {}),
+    },
   });
 }
 
@@ -64,19 +76,16 @@ export function fetchSubscription(id: string) {
   return call(`/subscriptions/${encodeURIComponent(id)}`, { method: "GET" });
 }
 
-/** Cancels an unpaid subscription at once (used when switching between monthly and yearly). */
+/**
+ * Cancels a subscription at once, so Razorpay can never charge it again. Used for Cancel Premium
+ * (Ledge keeps Premium until the time already paid for ends, from `paid_until`) and for an unpaid
+ * subscription replaced by another. Razorpay shows no sign of a cancel scheduled for the cycle end,
+ * so Ledge does not use that option.
+ */
 export function cancelNow(id: string) {
   return call(`/subscriptions/${encodeURIComponent(id)}/cancel`, {
     method: "POST",
     body: { cancel_at_cycle_end: false },
-  });
-}
-
-/** Cancels at the end of the paid month; Premium lasts until then. */
-export function cancelAtCycleEnd(id: string) {
-  return call(`/subscriptions/${encodeURIComponent(id)}/cancel`, {
-    method: "POST",
-    body: { cancel_at_cycle_end: true },
   });
 }
 

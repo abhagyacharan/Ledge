@@ -18,6 +18,12 @@ export const billingSubscriptions = pgTable("billing_subscriptions", {
   currentStart: timestamp("current_start", { withTimezone: true }),
   currentEnd: timestamp("current_end", { withTimezone: true }),
   cancelAtCycleEnd: boolean("cancel_at_cycle_end").notNull().default(false),
+  /**
+   * Premium already paid for, up to this moment, whatever the current subscription says. Set when
+   * Premium is cancelled (the Razorpay subscription is cancelled at once) and carried over to a new
+   * subscription that resumes Premium from this date.
+   */
+  paidUntil: timestamp("paid_until", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

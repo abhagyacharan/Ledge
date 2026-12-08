@@ -5,14 +5,14 @@ import { guarded, refresh } from "@/server/action-guard";
 import {
   createPendingSubscription,
   getSubscription,
-  isPremiumStatus,
-  markCancelAtCycleEnd,
+  markCancelled,
+  paidThrough,
+  premiumState,
   upsertSubscriptionFromRazorpay,
 } from "@/server/data/billing";
 import { getEntitlement } from "@/server/entitlements";
 import { billingConfig } from "@/server/env";
 import {
-  cancelAtCycleEnd,
   cancelNow,
   createSubscription,
   fetchSubscription,
@@ -25,7 +25,14 @@ import { cancelPremiumSchema, confirmUpgradeSchema, startUpgradeSchema } from ".
 const OFF = "Billing isn't set up on this server.";
 const RAZORPAY_DOWN = "Couldn't reach Razorpay. Try again in a minute.";
 
-/** Creates a subscription and returns what Checkout needs. Refused while one is live. */
+/** A resumed subscription starting sooner than this starts at once instead (Razorpay needs a future start_at). */
+const MIN_START_AHEAD_MS = 10 * 60 * 1000;
+
+/**
+ * Creates a subscription and returns what Checkout needs. Refused while one renews. With Premium
+ * cancelled but still paid for, this resumes: the new subscription starts when the paid time ends,
+ * so nothing is charged twice (monthly or yearly, either way).
+ */
 export async function startUpgrade(
   input: unknown = {},
 ): Promise<Result<{ subscriptionId: string; keyId: string }>> {
@@ -37,10 +44,12 @@ export async function startUpgrade(
     if (!planId) return fail("The yearly plan isn't available yet.");
     const entitlement = await getEntitlement(userId);
     if (entitlement.tier === "owner") return fail("The owner account has no limits.");
+    const now = new Date();
     const existing = await getSubscription(userId);
-    if (existing && isPremiumStatus(existing.status, existing.currentEnd, new Date())) {
-      return fail("You already have Premium.");
-    }
+    const state = premiumState(existing, now);
+    if (state.renewing) return fail("You already have Premium.");
+    // Time already paid for carries over; the new subscription starts when it ends.
+    const paidUntil = state.premium ? state.until : null;
     // Reuse an unpaid subscription instead of making a second one: a replaced subscription could
     // later be paid in another tab and leave the person charged but on Free.
     if (existing && existing.status === "created") {
@@ -55,14 +64,16 @@ export async function startUpgrade(
         return fail(RAZORPAY_DOWN);
       }
     }
+    const startAt =
+      paidUntil && paidUntil.getTime() - now.getTime() > MIN_START_AHEAD_MS ? paidUntil : null;
     let subscriptionId: string;
     try {
-      subscriptionId = (await createSubscription(planId, userId, yearly ? 10 : 120)).id;
+      subscriptionId = (await createSubscription(planId, userId, yearly ? 10 : 120, startAt)).id;
     } catch (error) {
       console.error("Razorpay create subscription failed:", error);
       return fail(RAZORPAY_DOWN);
     }
-    await createPendingSubscription(userId, subscriptionId, planId);
+    await createPendingSubscription(userId, subscriptionId, planId, paidUntil);
     return ok({ subscriptionId, keyId: config.keyId });
   });
 }
@@ -96,28 +107,31 @@ export async function confirmUpgrade(input: unknown): Promise<Result<{ premium: 
       return fail("Payment received. Your plan will update in a minute.");
     }
     refresh();
-    return ok({ premium: row ? isPremiumStatus(row.status, row.currentEnd, new Date()) : false });
+    return ok({ premium: premiumState(row, new Date()).premium });
   });
 }
 
-/** Cancels at the end of the paid month. */
+/**
+ * Cancels the Razorpay subscription at once, so it can never be charged again, and keeps Premium
+ * until the time already paid for ends (recorded in paid_until first).
+ */
 export async function cancelPremium(input: unknown = {}): Promise<Result<void>> {
   return guarded(cancelPremiumSchema, input, async (_data, userId) => {
     if (!billingConfig()) return fail(OFF);
     const stored = await getSubscription(userId);
-    if (!stored || !isPremiumStatus(stored.status, stored.currentEnd, new Date())) {
-      return fail("You don't have Premium to cancel.");
-    }
-    if (stored.cancelAtCycleEnd) return ok();
+    const state = premiumState(stored, new Date());
+    if (!stored || !state.premium) return fail("You don't have Premium to cancel.");
+    if (!state.renewing) return ok();
+    const paidUntil = paidThrough(stored);
     try {
-      const fresh = await cancelAtCycleEnd(stored.razorpaySubscriptionId);
+      const fresh = await cancelNow(stored.razorpaySubscriptionId);
       if (fresh.id !== stored.razorpaySubscriptionId) return fail(RAZORPAY_DOWN);
+      await markCancelled(userId, paidUntil);
       await upsertSubscriptionFromRazorpay(fresh, userId);
     } catch (error) {
       console.error("Razorpay cancel failed:", error);
       return fail(RAZORPAY_DOWN);
     }
-    await markCancelAtCycleEnd(userId);
     refresh();
     return ok();
   });

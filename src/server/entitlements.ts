@@ -3,7 +3,7 @@ import { and, count, eq, gte, lt } from "drizzle-orm";
 import { addMonthsIso, todayIn } from "@/lib/dates";
 import { db } from "@/server/db/client";
 import { aiUsage, plans, user } from "@/server/db/schema";
-import { getSubscription, isPremiumStatus } from "@/server/data/billing";
+import { getSubscription, premiumState } from "@/server/data/billing";
 import { getUserSettings } from "@/server/data/settings";
 import { billingConfig, ownerEmail } from "@/server/env";
 
@@ -25,6 +25,10 @@ export type Entitlement = {
   periodEnd: Date;
   /** Premium only: when the paid period ends or renews. */
   premiumUntil?: Date | null;
+  /** Premium only: it renews by itself (false once cancelled, while the paid time runs out). */
+  premiumRenews?: boolean;
+  /** Free only: Premium ended during this month, and the counts started then, not on the 1st. */
+  countedSince?: Date | null;
 };
 
 export type AllowanceResult = { ok: true } | { ok: false; reason: "limit_month" };
@@ -75,6 +79,16 @@ function offsetMs(at: Date, timeZone: string): number {
   return asUtc - Math.floor(at.getTime() / 1000) * 1000;
 }
 
+/**
+ * When this month's Free counts start: the 1st, or the moment Premium ended if that was later in
+ * the month (docs/specs/going-public.md §2), so time on Premium never uses up the Free allowance.
+ */
+export function countingStart(monthStart: Date, premiumEndedAt: Date | null, now: Date): Date {
+  if (!premiumEndedAt) return monthStart;
+  const t = premiumEndedAt.getTime();
+  return t > monthStart.getTime() && t <= now.getTime() ? premiumEndedAt : monthStart;
+}
+
 /** This calendar month in `timeZone`, as UTC instants [start, end). */
 export function monthWindow(timeZone: string, now: Date = new Date()): { start: Date; end: Date } {
   const first = `${todayIn(timeZone, now).slice(0, 7)}-01`;
@@ -111,33 +125,57 @@ export async function getEntitlement(userId: string, now: Date = new Date()): Pr
   const { start, end } = monthWindow(settings.timezone, now);
   const configured = billingConfig() !== null;
   let email = "";
-  let premium = false;
-  let premiumUntil: Date | null = null;
+  let state = premiumState(null, now);
   if (configured) {
     const [row] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId));
     email = row?.email ?? "";
-    const sub = await getSubscription(userId);
-    if (sub && isPremiumStatus(sub.status, sub.currentEnd, now)) {
-      premium = true;
-      premiumUntil = sub.currentEnd;
-    }
+    state = premiumState(await getSubscription(userId), now);
   }
+  const premium = state.premium;
   const tier = resolveTier({
     billingConfigured: configured,
     email,
     ownerEmail: ownerEmail(),
     premium,
   });
-  const counts = await monthCounts(userId, start, end);
   const free = tier === "free";
+  const since = free ? countingStart(start, state.endedAt, now) : start;
+  const counts = await monthCounts(userId, since, end);
   return {
     tier,
     ...counts,
     plansLimit: free ? FREE_PLANS_PER_MONTH : null,
     voiceLimit: free ? FREE_VOICE_PER_MONTH : null,
     periodEnd: end,
-    ...(tier === "premium" ? { premiumUntil } : {}),
+    ...(tier === "premium" ? { premiumUntil: state.until, premiumRenews: state.renewing } : {}),
+    ...(free && since.getTime() !== start.getTime() ? { countedSince: since } : {}),
   };
+}
+
+export type PlanBadge = { premium: false } | { premium: true; until: Date | null; renews: boolean };
+
+/**
+ * For the Premium label in the sidebar and on the settings home: one query, no usage counts. The
+ * owner and servers without billing show no label.
+ */
+export async function planBadge(
+  userId: string,
+  email: string,
+  now: Date = new Date(),
+): Promise<PlanBadge> {
+  if (!billingConfig()) return { premium: false };
+  const owner = ownerEmail()?.trim().toLowerCase();
+  if (owner && email.trim().toLowerCase() === owner) return { premium: false };
+  const state = premiumState(await getSubscription(userId), now);
+  return state.premium
+    ? { premium: true, until: state.until, renews: state.renewing }
+    : { premium: false };
+}
+
+/** The label's words: "Premium", or "Premium until 8 Jan 2027" once cancelled. */
+export function planBadgeText(badge: PlanBadge, untilOn: string | null): string | null {
+  if (!badge.premium) return null;
+  return !badge.renews && untilOn ? `Premium until ${untilOn}` : "Premium";
 }
 
 /** Whether one more plan or voice capture fits this month. Call before Groq. */

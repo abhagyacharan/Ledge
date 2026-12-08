@@ -974,3 +974,11 @@ O tried the fifteen changes and asked for three fixes.
 ## 2026-12-07: Dark is the default theme
 
 O: "Whenever I open Ledge site or app or anything, I want dark mode to be the default." The theme provider in `src/app/layout.tsx` now starts in Dark instead of following the device. System and Light stay in Settings › Appearance and the theme buttons; once a visitor picks one, that browser keeps it. New accounts save Dark in `user_settings.theme` (`ensureUserDefaults`), so the Settings summary matches. The column default stays `system` so no migration is needed (Sprint 2 on `feat/going-public` already takes 0024). The public pages follow the same theme once the site redesign (PR #15) is merged; on `main` today they are still light only.
+
+## 2026-12-08: Cancel at once, resume from the paid date, Free counts after Premium
+
+- **Cancel** now cancels the Razorpay subscription immediately and keeps Premium until the time already paid for ends, stored in a new `paid_until` column. O cancelled in test mode and the Razorpay dashboard still said Active; the API showed no scheduled change either, so nobody could confirm the 8 Jan charge would not happen.
+- **Resume:** a cancelled Premium can be resumed, monthly or yearly. The new subscription starts on the paid date (`start_at`), the way Netflix and Spotify resume without charging twice. Razorpay takes a refundable ₹5 at approval.
+- **Free counts** start when Premium ends, if that is partway through a month, so days on Premium never use up the Free allowance.
+- **Premium label** beside the name in the sidebar and on the phone settings home, so Premium is visible outside Settings.
+- **Reason:** O's test-mode findings and choice in chat (2026-12-08).

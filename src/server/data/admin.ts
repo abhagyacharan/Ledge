@@ -3,7 +3,7 @@ import { and, count, eq, gte, lt, sum } from "drizzle-orm";
 import { estimateCostMicros } from "@/lib/ai-cost";
 import { db } from "@/server/db/client";
 import { aiUsage, billingSubscriptions, user } from "@/server/db/schema";
-import { isPremiumStatus } from "@/server/data/billing";
+import { premiumState } from "@/server/data/billing";
 import { getUserSettings } from "@/server/data/settings";
 import { monthWindow, resolveTier, type Tier } from "@/server/entitlements";
 import { billingConfig, ownerEmail } from "@/server/env";
@@ -51,6 +51,7 @@ export async function getAdminOverview(
         userId: billingSubscriptions.userId,
         status: billingSubscriptions.status,
         currentEnd: billingSubscriptions.currentEnd,
+        paidUntil: billingSubscriptions.paidUntil,
       })
       .from(billingSubscriptions),
     db
@@ -68,9 +69,7 @@ export async function getAdminOverview(
       .groupBy(aiUsage.userId, aiUsage.model),
   ]);
 
-  const premiumIds = new Set(
-    subs.filter((s) => isPremiumStatus(s.status, s.currentEnd, now)).map((s) => s.userId),
-  );
+  const premiumIds = new Set(subs.filter((s) => premiumState(s, now).premium).map((s) => s.userId));
 
   const rows: AdminAccount[] = users.map((u) => {
     const mine = usage.filter((r) => r.userId === u.id);
