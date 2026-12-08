@@ -29,6 +29,7 @@ The root holds only files that tools look for there: `package.json` and `pnpm-*`
 
 - [docs/README.md](docs/README.md): a map of every doc (specs, design, guides, decisions, ideas).
 - [docs/guides/deploy.md](docs/guides/deploy.md): step-by-step deploy to a home server.
+- [docs/guides/deploy-oracle.md](docs/guides/deploy-oracle.md): the same on Oracle Cloud's free ARM machine.
 - [docs/plain-english/](docs/plain-english/README.md): the whole project explained without jargon.
 - [CLAUDE.md](CLAUDE.md): working rules, stack, layout and current status.
 

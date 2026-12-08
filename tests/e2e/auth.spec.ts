@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { markEmailVerified } from "./verify-user";
 
 /**
  * Sign up and sign in (CLAUDE.md §13). These tests start signed out. Each run uses a fresh email,
@@ -25,7 +26,14 @@ test("sign up, sign out, and sign in again", async ({ page }) => {
 
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  // New accounts land on Home, which greets them and opens quick add in place.
+  // New accounts confirm their email first (verify-email.spec.ts); here we confirm it directly.
+  await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+  await markEmailVerified(email);
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  // They then land on Home, which greets them and opens quick add in place.
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect(
     page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), E2E/ }),

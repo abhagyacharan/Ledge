@@ -6,11 +6,11 @@
 
 _Updated by Claude per §17. If this block disagrees with the repo (git log, file tree, `package.json`), the repo wins: fix this block and tell O._
 
-- **Last updated:** 2026-12-03
-- **Current phase:** **Phase 10: P1 items.** Phases 0 to 8 done. Phases 9 and 11 to 18 are built and merged into `main` (Phase 18, money first, merged 2026-12-02 as PR #13); Sprint 2 (going public: Oracle free tier, Razorpay, free and premium limits) is planned in `docs/specs/money-first-roadmap.md`; what each still needs (O's server steps, phone checks, real Groq speech, e2e runs) is listed under §14. The site is live at the URL in README.
+- **Last updated:** 2026-12-09
+- **Current phase:** **Phase 10: P1 items.** Phases 0 to 8 done. Phases 9 and 11 to 18 are built and merged into `main` (Phase 18, money first, merged 2026-12-02 as PR #13); Sprint 2 (Phase 19, going public: email verification, Free and Premium limits, Razorpay, public legal pages, `/admin`, an Oracle guide, Premium at ₹89 a month or ₹799 a year, India only) ships as **v1.0.0** (spec `docs/specs/going-public.md`) and was merged into `main` as PR #16 on 2026-12-09; the rebuilt public site (`/welcome`, `/install`: dark mode, Monthly / Yearly pricing, link previews) follows as PR #15; what each still needs (O's server steps, phone checks, real Groq speech, e2e runs) is listed under §14. The site is live at the URL in README.
 - **Start date:** 2026-11-10 (Phase 0 began; the §14 stop line is relative to it)
 - **Versions in use:** see §3
-- **Last verified test run:** 2026-12-03 (site dark mode, branch `feat/site-redesign`): `typecheck` and `lint` clean, Prettier clean on every changed file, all 1,324 Vitest tests pass; e2e: all 13 site and phone site specs pass, including the new theme-button test and axe with no violations on `/welcome` and `/install` on light and dark devices. Looked at every section of both pages in light and dark at 1600 px and on a 390 px phone, and the sign-in page in dark (headless Chrome). App pictures retaken in light and dark (SHOT_TZ=Europe/London, "Good morning, John"). Not checked: a real phone, the circle reveal by eye (the in-app browser pane was hidden), the signed-in app a11y suite (unchanged code). Older runs: `docs/reference/test-runs.md`.
+- **Last verified test run:** 2026-12-08 (billing follow-ups on `feat/going-public`: cancel at once with `paid_until`, resume from the paid date, Free counts after Premium, Premium label): `typecheck` and `lint` clean, all 1,405 Vitest tests pass. Tried in the in-app browser against Razorpay test mode: the cancelled screen and sidebar label (desktop, dark), and Resume opening Checkout with a refundable ₹5 and `start_at` on the paid date (confirmed through the API; not paid). Not checked: a full resume payment, the phone settings home label, light mode, the e2e suite. Older runs: `docs/reference/test-runs.md`.
 - **Open blockers:** none
 - **Enabled modules:** expenses ("Expense Tracker": summary, income, EMIs and loans, expenses, investments); todos ("Tasks": overview, today, upcoming, all, completed, lists); journal ("Journal": one page per day with the day's facts, mood, day picker; optional PIN lock); voice capture (app-wide, hold + to speak, eleven languages; needs `GROQ_API_KEY`); plans ("Plans": saved plans with history, new-plan flow, card review, plan pages; needs `GROQ_API_KEY`); AI usage card in Settings; Settings in sections (account with optional photo, sign-in and devices, appearance, voice and AI, journal lock, tasks, reports and export, delete account); task reminders (Web Push; Settings › Notifications, a Reminder row on tasks; needs the three `VAPID_*` keys); Google sign-in (needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) and forgot password (needs `RESEND_API_KEY` in production); salary cycle view in the Expense Tracker (optional, Settings › Money or the period picker); since Phase 18: a monthly budget with safe to spend until salary (Summary card, Home money row), repeating money entries made unconfirmed on their day with a subscription finder and Subscriptions card, rules that learn category and Need/Want (Settings › Money), bill and EMI reminders and grouped day nudges, Ledge Wrapped (`/wrapped`), encrypted backups (needs `BACKUP_AGE_RECIPIENT` on the server)
 
@@ -29,6 +29,8 @@ A self-hosted personal life-management app that the owner (O) will use daily for
 **Quality bar:** a proper app O is happy to use every day, not a throwaway MVP. Scope is deliberately small so it can be finished _well_ in about 5 days.
 
 ### v0.1 scope
+
+> The public launch (Sprint 2, Phase 19) is **v1.0.0** (`package.json`, Settings › About). The v0.1 headings here describe the first build's scope and are kept as history. Since Sprint 2, billing (Free and Premium through Razorpay, `docs/specs/going-public.md`) is in scope; it is no longer a non-goal (O, 2026-12-02).
 
 1. **Auth**: sign up, sign in, sign out, sessions, protected routes (§5).
 2. **To-do tracker**: the main deliverable, specified in §6.
@@ -298,7 +300,7 @@ Full spec: **`docs/specs/expenses.md`**. In short:
 
 - **Feel:** calm, fast, minimal; closer to Linear, Notion, or Things than to a busy dashboard. Content first, chrome second.
 - **Layout:** (docs/design/new-design.md §3, draft, O 2026-11-15; sidebar and tab bar reworked O 2026-12-02) light sidebar from tablet width up, an edge-to-edge see-through tab bar with a blur on the bottom of phones (Home, then up to three pinned modules: Tasks, Money, Journal, then Search (money-first sprint, O 2026-12-01); Trash and Settings are tiles on Home, the header Search button shows on phones, Theme and Sign out are in Settings; the lists sit in a Lists menu on the phone Tasks header), task details as a sheet over the page from the right (blurred behind, never docked). Sidebar: Home, Tasks, Expense Tracker and Journal in one short list, a line, then the views of the module you are in (Tasks: its views, Plans and your lists; Expense Tracker: its tabs; nothing on Home or Journal), a line, then Search (Ctrl K), Trash, Settings and the account. One round orange + button: above the tab bar on the right on phones, bottom right with a mouse. Log a transaction on Expense Tracker pages, Add a task elsewhere; on Journal, Search and Trash it shows on phones only. Settings has no tab bar and no + on phones (O, 2026-11-23): a settings home with "‹ Home", and each section its own screen with "‹ Settings"; with a mouse a settings column beside the content. Home is the landing page (`/`): greeting, task sentence, Add a task and Log a transaction (opens the sheet in place; `t` on Home), one live hint per module. Plans lives inside Tasks (O, 2026-11-26, screens 10q to 10t): the first line of the sidebar's Tasks section, the Plans section of the phone Tasks Overview and a Plans button in its header, plan lists first under Lists, and Plan as a third type in the + sheet; the + button hides inside the new-plan flow and review.
-- **Design tokens** as CSS variables (colors, radius, spacing). 4/8px spacing scale. No colour emojis anywhere: minimal line icons only (docs/design/dashboard-design.md §8). Three typefaces with clear jobs (Phase 8): Geist for body text, Bricolage Grotesque for page titles and big figures, IBM Plex Mono for money, dates and column heads. Light and dark themes, following the system by default with a manual override.
+- **Design tokens** as CSS variables (colors, radius, spacing). 4/8px spacing scale. No colour emojis anywhere: minimal line icons only (docs/design/dashboard-design.md §8). Three typefaces with clear jobs (Phase 8): Geist for body text, Bricolage Grotesque for page titles and big figures, IBM Plex Mono for money, dates and column heads. Light and dark themes, dark by default (O, 2026-12-07), with System and Light in Settings.
 - **Responsive:** mobile-first. Tap targets at least 44px. Usable one-handed on a phone, since O will use it on his phone daily.
 - **Accessibility:** WCAG AA contrast, visible focus rings, full keyboard operation, ARIA for drag and drop (dnd-kit keyboard sensor), respect `prefers-reduced-motion`. Never convey state by color alone.
 - **States:** every view has a designed empty state (one sentence and one action), skeleton loaders (no layout shift), and friendly error states.
@@ -369,6 +371,12 @@ VOICE_FAKE=                     # optional: 1 = answer voice from built-in rules
 VAPID_PUBLIC_KEY=               # optional, all three or none: task reminders as push notifications (docs/specs/reminders.md); `pnpm push:keys` makes a pair
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=                  # mailto: or https: contact for the push services
+OWNER_EMAIL=                    # optional: this account has no monthly limits and sees /admin
+RAZORPAY_KEY_ID=                # optional, all four or none: Premium through Razorpay (docs/specs/going-public.md); without them nobody has limits
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+RAZORPAY_PLAN_ID=
+RAZORPAY_PLAN_ID_YEARLY=        # optional: the ₹799 yearly plan; without it only monthly is offered
 ```
 
 The server uses `.env.production.example` (adds `TUNNEL_TOKEN`, `BACKUP_UID`, `BACKUP_GID`, optional `BACKUP_AT`, `APP_PORT`, optional `BACKUP_AGE_RECIPIENT` to encrypt backups with `age`); compose builds `DATABASE_URL` itself.
@@ -442,6 +450,7 @@ This is the canonical plan. It expands the original suggested build order into p
 | 16  | Task reminders                  | `[~]` built; phone untried    |
 | 17  | Salary cycle                    | `[~]` built; merged           |
 | 18  | Money first (sprint 1)          | `[~]` merged; phone untried   |
+| 19  | Going public (sprint 2)         | `[~]` built; PR pending       |
 
 **Phases 0 to 8** (scaffold, auth, data model, CRUD, views, safety, polish, expense tracker, frontend redesign) are done; their deliverables and exit criteria are in `docs/reference/completed-phases.md`. Read it when you need what a finished phase promised or how it was checked.
 
@@ -463,6 +472,8 @@ This is the canonical plan. It expands the original suggested build order into p
 - **Phase 16 (Task reminders):** e2e spec
 - **Phase 17 (Salary cycle):** Light mode, a real phone and an e2e spec
 - **Phase 18 (Money first, `docs/specs/money-first-roadmap.md`):** real push on his phone (the white badge, one logo, Paid and Snooze, the morning and evening nudges); an `age` key on the server (`BACKUP_AGE_RECIPIENT`, guide §9.2a); e2e run; then the next items in the roadmap's order (cloud server, payments, SMS forwarding and import, Share into Ledge, net worth, daily plan and habits, journal additions, Play Store)
+
+- **Phase 19 (Going public, `docs/specs/going-public.md`):** O merges; Razorpay account and test keys, the plan and webhook in its dashboard, then Checkout tried in test mode with the console open (the CSP hosts in `next.config.ts` are partly unverified); fill the placeholders in `src/config/legal.ts` and review the legal pages; real verification emails through Resend; an Oracle account and the guide's "(check)" facts; e2e run
 
 ### After the phases: O's roadmap (plan only, 2026-11-13)
 

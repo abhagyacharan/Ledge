@@ -1034,3 +1034,30 @@ O wants a preview card when a Ledge link is shared on X, WhatsApp and elsewhere.
 ## 2026-12-03: Tour and pricing wording from O's read-through
 
 The Tasks & Plans laptop picture is the Tasks Overview (the text describes it); the phone keeps Plans. Money leads with month or salary cycle and puts "₹750 a day until salary" last; "learns your categories" is gone. Journal mentions the writing streak. The Premium card drops the fair-use line (it may put people off; the limit still applies and can be explained in Settings), and the price row has a fixed height so prices and buttons line up across both cards.
+
+## 2026-12-02: Going public built (Phase 19)
+
+- **Email verification** is required for email sign-ups (Better Auth `requireEmailVerification`); existing users were marked verified by migration 0024. Google links only to an account whose own email is verified (`requireLocalEmailVerified`, stated explicitly).
+- **Limits** (Free: 3 plans and 30 voice captures a calendar month in the user's timezone) apply only when Razorpay is configured; the `OWNER_EMAIL` account has none. Voice is checked before transcription, so a used-up month costs nothing. Discarded and deleted plans still count.
+- **Premium** is set from Razorpay's own answer: the webhook checks the signature, then refetches the subscription (late or out-of-order events can't undo a cancellation) and forgets the event id if saving fails, so Razorpay's retry is handled. A second Upgrade reuses the unpaid subscription, so a person can't end up paying for one the app no longer knows.
+- **Reason:** O's Sprint 2 answers and the Opus review (2026-12-02).
+
+## 2026-12-04: Launch is v1.0.0, yearly plan, India only
+
+- **Version:** the public launch is **v1.0.0** (`package.json`; Settings › About shows it). CLAUDE.md keeps its "v0.1" scope headings as history, with a note (O's choice). A `v1.0.0` tag goes on the release commit once merged.
+- **Yearly plan:** Premium is ₹89 a month or **₹799 a year** (a second Razorpay plan, `RAZORPAY_PLAN_ID_YEARLY`, 10 yearly cycles). Switching between monthly and yearly before paying cancels the unpaid subscription at Razorpay first, so it can never be paid.
+- **India only for now:** prices and charges are in rupees only. Dollar prices ($3 a month, $29 a year, O's choice) and showing them by country are parked in `docs/ideas.md` until foreign payments are added. Reason: foreign sales tax (EU, UK, some US states) and Razorpay's international review are not worth it before there are users abroad.
+- **Reason:** O's answers in chat (2026-12-04), from the site-redesign session's hand-over.
+
+## 2026-12-07: Dark is the default theme
+
+O: "Whenever I open Ledge site or app or anything, I want dark mode to be the default." The theme provider in `src/app/layout.tsx` now starts in Dark instead of following the device. System and Light stay in Settings › Appearance and the theme buttons; once a visitor picks one, that browser keeps it. New accounts save Dark in `user_settings.theme` (`ensureUserDefaults`), so the Settings summary matches. The column default stays `system` so no migration is needed (Sprint 2 on `feat/going-public` already takes 0024). The public pages follow the same theme once the site redesign (PR #15) is merged; on `main` today they are still light only.
+
+## 2026-12-08: Cancel at once, resume from the paid date, Free counts after Premium
+
+- **Cancel** now cancels the Razorpay subscription immediately and keeps Premium until the time already paid for ends, stored in a new `paid_until` column. O cancelled in test mode and the Razorpay dashboard still said Active; the API showed no scheduled change either, so nobody could confirm the 8 Jan charge would not happen.
+- **Resume:** a cancelled Premium can be resumed, monthly or yearly. The new subscription starts on the paid date (`start_at`), the way Netflix and Spotify resume without charging twice. Razorpay takes a refundable ₹5 at approval.
+- **Free counts** start when Premium ends, if that is partway through a month, so days on Premium never use up the Free allowance.
+- **Premium label** beside the name in the sidebar and on the phone settings home, so Premium is visible outside Settings.
+- **Reason:** O's test-mode findings and choice in chat (2026-12-08).
+- **End Premium now** in `/admin` (O, same day): after a refund in the Razorpay dashboard, the owner ends that account's Premium at once. Refund policy unchanged (O): cancel any time, no partial refunds, full refund only for a mistaken charge reported within 7 days.

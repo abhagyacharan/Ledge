@@ -8,13 +8,14 @@ export const INBOX_NAME = "General";
 export const INBOX_ICON = null;
 
 /**
- * Creates the rows every account needs: a `user_settings` row (database defaults) and the
+ * Creates the rows every account needs: a `user_settings` row (database defaults, theme Dark) and the
  * undeletable default list, General (stored as the inbox). Safe to call more than once: existing rows are left alone.
  * Called from the Better Auth "user created" hook (see `auth.ts`).
  */
 export async function ensureUserDefaults(userId: string, database: Database = defaultDb) {
   await database.transaction(async (tx) => {
-    await tx.insert(userSettings).values({ userId }).onConflictDoNothing();
+    // Dark is the default look (O, 2026-12-07); the column default stays "system" to avoid a migration.
+    await tx.insert(userSettings).values({ userId, theme: "dark" }).onConflictDoNothing();
     await tx
       .insert(lists)
       .values({

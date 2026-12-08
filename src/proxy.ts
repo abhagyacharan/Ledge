@@ -26,6 +26,6 @@ export const config = {
   // when Ledge is added to the home screen (docs/specs/pwa.md). The reminder routes the service worker
   // calls (api/reminders/) check the session themselves and answer 401 JSON, never a redirect.
   matcher: [
-    "/((?!welcome|install|site/|sign-in|sign-up|forgot-password|reset-password|api/auth|api/health|api/reminders/|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|sw.js|offline.html).*)",
+    "/((?!welcome|install|site/|sign-in|sign-up|forgot-password|reset-password|api/auth|api/health|api/reminders/|pricing|terms|privacy|refunds|contact|api/billing/webhook|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|sw.js|offline.html).*)",
   ],
 };
