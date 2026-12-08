@@ -35,7 +35,15 @@ export function useSignOut() {
  * the chosen one as a well pill, then About and Sign out at the bottom. Hidden on phones, where
  * the settings home lists the sections instead.
  */
-export function SettingsNav({ version, pushOn }: { version: string; pushOn: boolean }) {
+export function SettingsNav({
+  version,
+  pushOn,
+  billingOn = false,
+}: {
+  version: string;
+  pushOn: boolean;
+  billingOn?: boolean;
+}) {
   const pathname = usePathname();
   const current = currentSection(pathname);
   const { signOut, pending } = useSignOut();
@@ -48,7 +56,7 @@ export function SettingsNav({ version, pushOn }: { version: string; pushOn: bool
       {GROUPS.map((group) => (
         <div key={group} className="flex flex-col gap-0.5">
           <p className="px-3 pt-3 pb-1 text-[12px] font-medium text-dash-ink-soft">{group}</p>
-          {visibleSections(pushOn)
+          {visibleSections(pushOn, billingOn)
             .filter((s) => s.group === group)
             .map((s) => {
               const on = current === s.id;

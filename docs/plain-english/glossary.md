@@ -344,3 +344,7 @@ Plain meanings of words that appear in this project. Terms are in alphabetical o
 **Safe to spend.** Your budget for the month or salary cycle, minus what you have spent and the bills still to come before it ends, shown as what is left and how much that is per day.
 
 **gitleaks.** A tool that scans the code and its history for passwords, API keys and tokens, so none is published by mistake.
+
+- **Webhook:** a message one service sends to another when something happens, for example Razorpay telling Ledge "this person paid".
+- **Subscription:** a payment that repeats every month until cancelled.
+- **Email verification:** proving an email address is yours by clicking a link sent to it.

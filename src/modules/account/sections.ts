@@ -1,5 +1,6 @@
 import {
   Bell,
+  CreditCard,
   Download,
   Info,
   ListTodo,
@@ -26,6 +27,8 @@ export type SettingsSection = {
   danger?: boolean;
   /** Shown only when the server has push set up (VAPID keys). */
   needsPush?: boolean;
+  /** Shown only when Razorpay billing is set up on the server. */
+  needsBilling?: boolean;
 };
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
@@ -63,6 +66,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     needsPush: true,
   },
   {
+    id: "billing",
+    href: "/settings/billing",
+    label: "Plan and billing",
+    icon: CreditCard,
+    group: "You",
+    needsBilling: true,
+  },
+  {
     id: "export",
     href: "/settings/export",
     label: "Reports & export",
@@ -87,9 +98,11 @@ export const ABOUT_SECTION: SettingsSection = {
   group: null,
 };
 
-/** The sections to show: Notifications only when reminders are set up on the server. */
-export function visibleSections(pushOn: boolean): SettingsSection[] {
-  return SETTINGS_SECTIONS.filter((s) => pushOn || !s.needsPush);
+/** The sections to show: Notifications only with reminders set up, Plan and billing only with billing. */
+export function visibleSections(pushOn: boolean, billingOn = false): SettingsSection[] {
+  return SETTINGS_SECTIONS.filter(
+    (s) => (pushOn || !s.needsPush) && (billingOn || !s.needsBilling),
+  );
 }
 
 /** Which section an address belongs to; /settings itself is Account (with a mouse). */

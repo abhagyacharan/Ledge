@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Avatar } from "@/modules/account/components/ui";
 import { OPEN_PALETTE_EVENT } from "@/modules/todos/components/shortcuts";
 import { Brand } from "./brand";
-import { NavRow } from "./nav-row";
+import { BetaTag, NavRow } from "./nav-row";
 import { SignOutButton } from "./sign-out-button";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -23,9 +23,12 @@ import { ThemeToggle } from "./theme-toggle";
  */
 export function AppSidebar({
   user,
+  planLabel = null,
   journalLocked = false,
 }: {
   user: { name: string; email: string; image: string | null };
+  /** "Premium" or "Premium until 8 Jan 2027"; null on Free, for the owner and without billing. */
+  planLabel?: string | null;
   /** The Journal row shows a lock icon while the journal is locked (screen 7h). */
   journalLocked?: boolean;
 }) {
@@ -97,7 +100,19 @@ export function AppSidebar({
           {/* The profile photo, or initials (Settings › Account). */}
           <Avatar image={user.image} name={user.name} className="size-8 text-xs" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{user.name}</p>
+            <p className="flex items-center gap-1.5 text-sm font-medium">
+              <span className="truncate">{user.name}</span>
+              {planLabel ? (
+                <Link
+                  href="/settings/billing"
+                  title={planLabel}
+                  aria-label={`${planLabel}. Plan and billing`}
+                  className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <BetaTag label="Premium" />
+                </Link>
+              ) : null}
+            </p>
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
           <ThemeToggle />

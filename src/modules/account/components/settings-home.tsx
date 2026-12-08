@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ABOUT_SECTION, GROUPS, visibleSections } from "../sections";
+import { BetaTag } from "@/components/shell/nav-row";
 import { Avatar, GroupLabel, RowIcon, rowClass, settingsCard } from "./ui";
 import { SignOutRow } from "./settings-nav";
 
@@ -16,6 +17,8 @@ export function SettingsHome({
   summaries,
   version,
   pushOn,
+  billingOn = false,
+  planLabel = null,
 }: {
   user: { name: string; email: string; image: string | null };
   /** The short line at the end of each row, by section id. */
@@ -23,6 +26,10 @@ export function SettingsHome({
   version: string;
   /** Whether the server has push set up; Notifications is hidden otherwise. */
   pushOn: boolean;
+  /** Whether Razorpay billing is set up; Plan and billing is hidden otherwise. */
+  billingOn?: boolean;
+  /** "Premium" or "Premium until …" beside the name; null on Free and for the owner. */
+  planLabel?: string | null;
 }) {
   return (
     <div className="flex flex-col gap-2 md:hidden">
@@ -45,7 +52,15 @@ export function SettingsHome({
       >
         <Avatar image={user.image} name={user.name} className="size-14 text-lg" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-semibold">{user.name}</span>
+          <span className="flex items-center gap-2 text-[17px] font-semibold">
+            <span className="truncate">{user.name}</span>
+            {planLabel ? (
+              <>
+                <BetaTag label="Premium" />
+                <span className="sr-only">{planLabel}</span>
+              </>
+            ) : null}
+          </span>
           <span className="block truncate text-[13px] text-dash-ink-soft">{user.email}</span>
         </span>
         <ChevronRight aria-hidden className="size-5 text-dash-ink-soft" />
@@ -55,7 +70,7 @@ export function SettingsHome({
         <section key={group} aria-label={group} className="flex flex-col gap-2">
           <GroupLabel>{group}</GroupLabel>
           <div className={settingsCard}>
-            {visibleSections(pushOn)
+            {visibleSections(pushOn, billingOn)
               .filter((s) => s.group === group && s.id !== "account")
               .map((s) => (
                 <Link

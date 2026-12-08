@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Loader2, Mic, Square } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { GOAL_MAX } from "../../schema";
 import { FlowFrame, flowButton } from "./flow-frame";
@@ -24,6 +24,7 @@ export function GoalStep({
   soFar,
   onSubmit,
   onClose,
+  errorExtra,
 }: {
   initial: string;
   /** True when changing the goal would throw away later answers or a made plan. */
@@ -33,6 +34,8 @@ export function GoalStep({
   soFar: SoFarData;
   onSubmit: (goal: string) => Promise<string | null>;
   onClose: () => void;
+  /** Shown under the error, such as an Upgrade link. */
+  errorExtra?: ReactNode;
 }) {
   const [goal, setGoal] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -163,6 +166,7 @@ export function GoalStep({
           {error}
         </p>
       ) : null}
+      {error ? errorExtra : null}
       <div className="mt-2 text-xs font-medium text-dash-ink-soft">Or start from an example</div>
       <div className="flex flex-wrap gap-2">
         {EXAMPLES.map((example) => (

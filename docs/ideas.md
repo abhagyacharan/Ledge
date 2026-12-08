@@ -138,3 +138,9 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 - 2026-11-21: **Public showcase site for Ledge** (a landing page, separate from the app). O made two drafts in Claude Design; the merged brief, design system and reference crops are in `docs/design/screens/site/` (`claude-design-prompt.md`, `design-system.md`, `refs/`). **Built 2026-11-21** at `/welcome` (signed-out `/` shows it; see `docs/decisions.md`). Still open: where else to link it from, and what Open Ledge should do once sign-up is off (today it goes to sign-in).
 - 2026-11-12: **Reminders** and **Health** (health data pulled from tracking devices), named by O as where Ledge is heading, with the Journal (built the same day as Phase 11). The sign-in page listed them as "Later"; on 2026-11-23 O took Reminders off it and put Plans there as "Soon". Neither Reminders nor Health is specced or built.
 - 2026-11-12: **Other people using Ledge** on O's server (accounts for others, so not "self-hosted" from their point of view). O's stated direction; it touches §16 Q3, sign-up, privacy wording and backups, so it needs a decision before anything is built.
+
+## Prices in dollars outside India (O, 2026-12-04; parked)
+
+- **What:** Indian visitors see and pay ₹ (₹89 a month, ₹799 a year); everyone else sees and pays **$3 a month or $29 a year** (O's choice). Show by Cloudflare's `CF-IPCountry` header with a "Prices in ₹ / $" switch; charge by the plan's currency (one Razorpay plan per currency and period), so faking a country gets nothing cheaper.
+- **Before building:** pick how to take foreign payments. Razorpay international cards need its approval and do not collect EU, UK or US sales tax; a merchant of record (Paddle or Lemon Squeezy, about 5% plus a fee) does. Ask a CA about GST on exports (LUT).
+- **Site side:** `PRICING` in `src/modules/site/content.ts` and the NumberFlow price format need a currency input; the FAQ mentions ₹.

@@ -160,7 +160,15 @@ for (const scheme of SCHEMES) {
   test.describe(`signed out, ${scheme} theme`, () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
-    for (const path of ["/sign-in", "/sign-up"]) {
+    for (const path of [
+      "/sign-in",
+      "/sign-up",
+      "/pricing",
+      "/terms",
+      "/privacy",
+      "/refunds",
+      "/contact",
+    ]) {
       test(`${path} has no accessibility violations`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
         await page.goto(path);

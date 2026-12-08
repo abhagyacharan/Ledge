@@ -59,6 +59,7 @@ import { getUserSettings } from "@/server/data/settings";
 import type { AiFeature } from "@/server/db/schema";
 import { getVoiceConfig, type VoiceConfig } from "@/server/env";
 import { completeJson, GroqError } from "@/server/groq";
+import { FREE_PLANS_PER_MONTH } from "@/server/entitlements";
 import { takeVoiceRequest } from "@/server/voice-limit";
 
 /**
@@ -70,12 +71,19 @@ import { takeVoiceRequest } from "@/server/voice-limit";
  */
 
 export type PlannerFailure =
-  "off" | "limit_minute" | "limit_day" | "rate_limited" | "unavailable" | "bad_dates";
+  | "off"
+  | "limit_minute"
+  | "limit_day"
+  | "limit_month"
+  | "rate_limited"
+  | "unavailable"
+  | "bad_dates";
 
 export const PLANNER_MESSAGES: Record<PlannerFailure, string> = {
   off: "The planner isn't set up on this Ledge yet.",
   limit_minute: "That's a lot of planning in a minute. Wait a moment and try again.",
   limit_day: "That's a lot of planning today. Try again tomorrow.",
+  limit_month: `You've made ${FREE_PLANS_PER_MONTH} plans this month.`,
   rate_limited: "Ledge is busy right now. Try again in a minute.",
   unavailable: "Ledge couldn't make a plan right now. Try again.",
   bad_dates: "Pick an end date between tomorrow and six months from today.",
