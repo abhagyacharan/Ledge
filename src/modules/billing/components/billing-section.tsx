@@ -237,7 +237,7 @@ export function BillingSection({ view }: { view: BillingView }) {
         open={confirming}
         onOpenChange={setConfirming}
         title="Cancel Premium?"
-        description={`Premium stays on until ${view.untilOn ?? "the end of the period you paid for"}, then you move to Free. You won't be charged again. No partial refunds.`}
+        description={`Cancelling does not refund what you have paid for this ${view.yearly ? "year" : "month"}. Premium stays on until ${view.untilOn ?? "the end of the period you paid for"}, then you move to Free and you won't be charged again. Your data is kept.`}
         confirmLabel="Cancel Premium"
         onConfirm={cancel}
       />
