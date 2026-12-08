@@ -176,5 +176,16 @@ for (const scheme of SCHEMES) {
         await audit(page, `${path} (${scheme})`);
       });
     }
+
+    // The public site (light only). Reduced motion shows every section in its final state.
+    for (const path of ["/welcome", "/install"]) {
+      test(`${path} has no accessibility violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await audit(page, `${path} (${scheme})`);
+      });
+    }
   });
 }

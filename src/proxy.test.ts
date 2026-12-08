@@ -18,6 +18,13 @@ describe("proxy matcher", () => {
     "/forgot-password",
     "/reset-password",
     "/welcome",
+    "/install",
+    "/pricing",
+    "/terms",
+    "/privacy",
+    "/refunds",
+    "/contact",
+    "/api/billing/webhook",
     "/site/phone-home.png",
     "/api/reminders/00000000-0000-4000-8000-000000000000/done",
   ])("lets %s through signed out", (path) => {
