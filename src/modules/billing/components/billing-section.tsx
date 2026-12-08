@@ -13,7 +13,7 @@ import {
   settingsCard,
   Sub,
 } from "@/modules/account/components/ui";
-import { PREMIUM_PRICE, PREMIUM_YEARLY_PRICE } from "@/config/legal";
+import { PREMIUM_PRICE, PREMIUM_REGION_NOTE, PREMIUM_YEARLY_PRICE } from "@/config/legal";
 import { cn } from "@/lib/utils";
 import { cancelPremium, confirmUpgrade, startUpgrade } from "../actions";
 import type { BillingPeriod } from "../schema";
@@ -276,7 +276,7 @@ export function BillingSection({ view }: { view: BillingView }) {
                   ? `Cancelled. Premium stays on until ${view.untilOn}.`
                   : `Renews on ${view.untilOn}`
                 : view.tier === "free"
-                  ? `3 plans and 30 voice captures a month. Premium is ${PREMIUM_PRICE} a month${view.yearlyOn ? ` or ${PREMIUM_YEARLY_PRICE} a year` : ""} with no monthly cap.`
+                  ? `3 plans and 30 voice captures a month. Premium is ${PREMIUM_PRICE} a month${view.yearlyOn ? ` or ${PREMIUM_YEARLY_PRICE} a year` : ""} with no monthly cap. ${PREMIUM_REGION_NOTE}`
                   : view.tier === "owner"
                     ? "This server's owner account."
                     : "No monthly cap."}

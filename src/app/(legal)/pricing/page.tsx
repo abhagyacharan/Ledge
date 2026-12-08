@@ -5,6 +5,7 @@ import {
   FREE_PLANS_PER_MONTH,
   FREE_VOICE_PER_MONTH,
   PREMIUM_PRICE,
+  PREMIUM_REGION_NOTE,
   PREMIUM_YEARLY_PRICE,
 } from "@/config/legal";
 import { PageTitle } from "../prose";
@@ -79,7 +80,7 @@ export default function PricingPage() {
         </Card>
       </div>
       <p className="mt-8 text-sm text-muted-foreground">
-        Prices are in Indian rupees. Pay monthly or yearly and cancel any time. See{" "}
+        {PREMIUM_REGION_NOTE} Pay monthly or yearly and cancel any time. See{" "}
         <Link href="/refunds" className="underline">
           Refunds
         </Link>{" "}

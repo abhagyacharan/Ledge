@@ -1070,3 +1070,8 @@ O: "Whenever I open Ledge site or app or anything, I want dark mode to be the de
 - **Not found:** one centred card for missing pages and pages an account may not open (`/admin`), worded so it never confirms a page exists; `/admin`'s tab title is "Page not found" for everyone but the owner.
 - **Compose settings:** `docker-compose.yml` lists each setting the app gets; OWNER_EMAIL and the Razorpay settings were missing (billing was off on Oracle). A test now compares it with `.env.example`.
 - **Reason:** O's requests in chat (2026-12-09).
+
+## 2026-12-09: Premium says "India only"; real install screenshots
+
+- **Decision:** wherever prices show (the public pricing section, /pricing, Settings › Billing for Free accounts) one line says Premium is paid in Indian rupees through Razorpay, for now from India only (`PREMIUM_REGION_NOTE` in `src/config/legal.ts`). /install shows O's ten real phone screenshots, with the steps reworded to match what Chrome and Safari show today.
+- **Reason:** O asked whether a US visitor sees ₹89 (yes) and chose to say so rather than show other currencies; Razorpay here is set up for Indian payments.

@@ -652,7 +652,8 @@ function Pricing() {
         <PricingCards />
         <div className="p-under">
           <span>
-            Cancel any time. Payments by Razorpay; your card and UPI details never reach Ledge.
+            Cancel any time. Payments by Razorpay; your card and UPI details never reach Ledge. Paid
+            in Indian rupees, for now from India only.
           </span>
         </div>
       </div>

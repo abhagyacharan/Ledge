@@ -347,9 +347,9 @@ export type InstallStep = {
   /** Where to tap, as a percentage of the screenshot (x from the left, y from the top). */
   tap: { x: number; y: number };
   /**
-   * The real screenshot, once O has taken it (iPhone 1179 × 2556 px, Android 1080 × 2400 px, light
-   * mode, numbers blanked), in public/site/install/. Until then the frame shows a labelled empty
-   * slot and no tap ring.
+   * O's real screenshot (taken 2026-12-09 on his iPhone and Android phone, dark mode, resized to
+   * 738 px wide), in public/site/install/. Without one the frame shows a labelled empty slot and
+   * no tap ring.
    */
   src?: string;
 };
@@ -363,39 +363,44 @@ export const INSTALL: Record<
     note: "Chrome may also offer Install at the bottom of the screen. That works too.",
     steps: [
       {
-        title: "Open Ledge in Chrome",
-        detail: "Go to {url} in Chrome and let the page load.",
-        shot: "Chrome with Ledge loaded",
-        icon: "globe",
-        tap: { x: 45, y: 6.5 },
-      },
-      {
-        title: "Tap the ⋮ menu",
-        detail: "Top right, next to the address bar.",
-        shot: "Chrome's menu button",
+        title: "Open Ledge in Chrome, tap ⋮",
+        detail: "Go to {url} in Chrome, then tap the ⋮ menu at the top right.",
+        shot: "Chrome with Ledge loaded and the menu button",
         icon: "dotsVertical",
-        tap: { x: 94, y: 6.5 },
+        tap: { x: 94.8, y: 7.5 },
+        src: "/site/install/android-1.jpg",
       },
       {
-        title: "Tap Install app",
-        detail: "On some phones it says Add to home screen.",
-        shot: "Chrome's menu with Install app",
+        title: "Scroll the menu down",
+        detail: "Install and create shortcut is near the bottom.",
+        shot: "Chrome's menu, open",
+        icon: "globe",
+        tap: { x: 64.4, y: 89 },
+        src: "/site/install/android-2.jpg",
+      },
+      {
+        title: "Tap Install and create shortcut",
+        detail: "On some phones it says Install app or Add to home screen.",
+        shot: "Chrome's menu with Install and create shortcut",
         icon: "squarePlus",
-        tap: { x: 70, y: 45 },
+        tap: { x: 67.6, y: 72.9 },
+        src: "/site/install/android-3.jpg",
       },
       {
         title: "Tap Install",
-        detail: "In the box that appears.",
-        shot: "The Install box",
+        detail: "Not Create shortcut: Install gives Ledge its own window, without Chrome's bars.",
+        shot: "The Install and create shortcut box",
         icon: "check",
-        tap: { x: 78, y: 58 },
+        tap: { x: 50, y: 82.7 },
+        src: "/site/install/android-4.jpg",
       },
       {
         title: "Find it on your home screen",
         detail: "Ledge is on your home screen and in your app drawer.",
         shot: "The home screen with the Ledge icon",
         icon: "app",
-        tap: { x: 12.5, y: 14 },
+        tap: { x: 50, y: 49 },
+        src: "/site/install/android-5.jpg",
       },
     ],
   },
@@ -404,39 +409,45 @@ export const INSTALL: Record<
     note: "Using Chrome on iPhone? Tap Share in the address bar, then Add to Home Screen.",
     steps: [
       {
-        title: "Open Ledge in Safari",
-        detail: "Go to {url} in Safari and let the page load.",
-        shot: "Safari with Ledge loaded",
+        title: "Open Ledge in Safari, tap ≡",
+        detail: "Go to {url} in Safari, then tap the ≡ button at the left of the address bar.",
+        shot: "Safari with Ledge loaded and the page menu button",
         icon: "globe",
-        tap: { x: 50, y: 91 },
+        tap: { x: 29, y: 93 },
+        src: "/site/install/ios-1.jpg",
       },
       {
         title: "Tap Share",
-        detail: "The square with an arrow. On newer iOS it may sit behind the ⋯ button first.",
-        shot: "Safari's Share button",
+        detail:
+          "At the top of the menu. On older iOS, Share is the square with an arrow in the toolbar.",
+        shot: "Safari's menu with Share",
         icon: "share",
-        tap: { x: 50, y: 95.5 },
+        tap: { x: 32.5, y: 38.6 },
+        src: "/site/install/ios-2.jpg",
       },
       {
         title: "Tap Add to Home Screen",
-        detail: "Scroll down the list if you don't see it straight away.",
+        detail: "Scroll down, or tap View More, if you don't see it straight away.",
         shot: "The Share sheet with Add to Home Screen",
         icon: "squarePlus",
-        tap: { x: 50, y: 72 },
+        tap: { x: 39, y: 85.2 },
+        src: "/site/install/ios-3.jpg",
       },
       {
         title: "Keep the name, tap Add",
         detail: "Leave the name as Ledge. If Open as Web App is shown, leave it on.",
         shot: "The Add to Home Screen sheet",
         icon: "check",
-        tap: { x: 89, y: 7.5 },
+        tap: { x: 87.7, y: 11.5 },
+        src: "/site/install/ios-4.jpg",
       },
       {
         title: "Open it from your Home Screen",
         detail: "The Ledge icon is there now. Tap it and Ledge opens full screen.",
         shot: "The Home Screen with the Ledge icon",
         icon: "app",
-        tap: { x: 12.5, y: 11 },
+        tap: { x: 15.2, y: 13.1 },
+        src: "/site/install/ios-5.jpg",
       },
     ],
   },

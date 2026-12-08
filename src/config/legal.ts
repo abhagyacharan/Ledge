@@ -16,6 +16,9 @@ export const LEGAL = {
 
 export const PREMIUM_PRICE = "₹89";
 export const PREMIUM_YEARLY_PRICE = "₹799";
+/** Shown wherever prices are (O, 2026-12-09): Razorpay here takes Indian payments only. */
+export const PREMIUM_REGION_NOTE =
+  "Premium is paid in Indian rupees, through Razorpay, for now from India only.";
 export const FREE_PLANS_PER_MONTH = 3;
 export const FREE_VOICE_PER_MONTH = 30;
 export const DAILY_AI_GUARD = 30;

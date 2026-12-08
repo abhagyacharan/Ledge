@@ -13,6 +13,7 @@
 
 ## Added after launch (9 December)
 
+- **India only, said plainly.** Someone abroad still sees ₹89, because the price is the same for everyone. Razorpay, as set up here, takes Indian cards and UPI, so a foreign card would probably fail at checkout. The public page, /pricing and the Upgrade screen in Settings now say: "Premium is paid in Indian rupees, through Razorpay, for now from India only."
 - **Asking for reminders.** The first time you open Home on a phone or computer that can show notifications, a small sheet slides up: "Get reminders on this device?" Tap Turn on and the phone asks its own question (allow notifications?). Tap Not now and Ledge stays quiet on that device for 30 days. Phones only show their permission question when you tap something, which is why Ledge asks first in its own words. An iPhone shows it only once Ledge is on the Home Screen.
 - **Send feedback.** Settings › Send feedback has one box. Whatever you write is emailed to the owner, and replying to that email goes straight back to you. It needs the email service (Resend) on the server, and allows five messages a day per person so nobody can flood the inbox by accident.
 - **Premium tag on Home.** On a phone, Premium accounts see a small Premium tag beside their photo at the top of Home (on a computer it was already beside the name in the sidebar). The owner account doesn't show it: the owner isn't paying, just unlimited.
