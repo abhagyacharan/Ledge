@@ -458,7 +458,6 @@ This is the canonical plan. It expands the original suggested build order into p
 **Phases 9 to 17** are built; their goals, full checklists and exit criteria are in `docs/reference/completed-phases.md`. What is still open:
 
 - **Phase 9 (Deploy and backup):** (O) Cloudflare Tunnel configured on the real server; HTTPS working
-- **Phase 9 (Deploy and backup):** (O) Backups copied off the machine (guide step 9.2)
 - **Phase 9 (Deploy and backup):** (O) Restore tested once on the server; O creates his account, then `ALLOW_SIGNUP=false`
 - **Phase 10 (P1 items):** Bulk actions
 - **Phase 10 (P1 items):** Remaining P1 items as chosen by O
