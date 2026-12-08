@@ -24,6 +24,11 @@ export const billingSubscriptions = pgTable("billing_subscriptions", {
    * subscription that resumes Premium from this date.
    */
   paidUntil: timestamp("paid_until", { withTimezone: true }),
+  /**
+   * The owner ended Premium from /admin (after refunding a charge in Razorpay): no Premium from this
+   * moment, whatever Razorpay reports later. Cleared when a new subscription replaces this one.
+   */
+  endedByOwnerAt: timestamp("ended_by_owner_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

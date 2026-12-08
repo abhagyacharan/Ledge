@@ -183,6 +183,13 @@
       "when": 1796716414601,
       "tag": "0025_paid_until",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796717494356,
+      "tag": "0026_ended_by_owner",
+      "breakpoints": true
     }
   ]
 }

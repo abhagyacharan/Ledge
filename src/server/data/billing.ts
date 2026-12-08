@@ -33,7 +33,9 @@ export type PremiumState = {
   endedAt: Date | null;
 };
 
-type PremiumFields = Pick<BillingSubscription, "status" | "currentEnd" | "paidUntil">;
+type PremiumFields = Pick<BillingSubscription, "status" | "currentEnd" | "paidUntil"> & {
+  endedByOwnerAt?: Date | null;
+};
 
 function later(a: Date | null, b: Date | null): Date | null {
   if (!a) return b;
@@ -47,6 +49,10 @@ function later(a: Date | null, b: Date | null): Date | null {
  */
 export function premiumState(sub: PremiumFields | null, now: Date): PremiumState {
   if (!sub) return { premium: false, renewing: false, until: null, endedAt: null };
+  // Ended by the owner (a refund): Free from that moment, whatever the subscription says.
+  if (sub.endedByOwnerAt && sub.endedByOwnerAt.getTime() <= now.getTime()) {
+    return { premium: false, renewing: false, until: null, endedAt: sub.endedByOwnerAt };
+  }
   const renewing = LIVE_STATUSES.has(sub.status);
   const paidEnd = later(sub.status === "cancelled" ? sub.currentEnd : null, sub.paidUntil);
   const paidRunning = paidEnd !== null && paidEnd.getTime() > now.getTime();
@@ -104,6 +110,7 @@ export async function createPendingSubscription(
     currentEnd: null,
     cancelAtCycleEnd: false,
     paidUntil,
+    endedByOwnerAt: null,
   };
   const [row] = await db
     .insert(billingSubscriptions)
@@ -146,6 +153,17 @@ export async function markCancelled(userId: string, paidUntil: Date | null): Pro
   await db
     .update(billingSubscriptions)
     .set({ cancelAtCycleEnd: true, paidUntil })
+    .where(eq(billingSubscriptions.userId, userId));
+}
+
+/**
+ * The owner's "End Premium now" (/admin, after a refund in Razorpay): Free from `now`. Razorpay's
+ * subscription must already be cancelled by the caller if it was renewing.
+ */
+export async function endPremiumByOwner(userId: string, now: Date): Promise<void> {
+  await db
+    .update(billingSubscriptions)
+    .set({ endedByOwnerAt: now, cancelAtCycleEnd: true, paidUntil: now })
     .where(eq(billingSubscriptions.userId, userId));
 }
 

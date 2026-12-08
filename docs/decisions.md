@@ -982,3 +982,4 @@ O: "Whenever I open Ledge site or app or anything, I want dark mode to be the de
 - **Free counts** start when Premium ends, if that is partway through a month, so days on Premium never use up the Free allowance.
 - **Premium label** beside the name in the sidebar and on the phone settings home, so Premium is visible outside Settings.
 - **Reason:** O's test-mode findings and choice in chat (2026-12-08).
+- **End Premium now** in `/admin` (O, same day): after a refund in the Razorpay dashboard, the owner ends that account's Premium at once. Refund policy unchanged (O): cancel any time, no partial refunds, full refund only for a mistaken charge reported within 7 days.

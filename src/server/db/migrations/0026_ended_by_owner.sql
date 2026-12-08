@@ -1,0 +1,1 @@
+ALTER TABLE "billing_subscriptions" ADD COLUMN "ended_by_owner_at" timestamp with time zone;

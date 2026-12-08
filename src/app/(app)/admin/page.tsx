@@ -5,6 +5,7 @@ import { PageTitle } from "@/components/dash/page-title";
 import { StatTile } from "@/components/dash/stat-tile";
 import { EmptyState } from "@/components/shell/empty-state";
 import { formatUsd } from "@/lib/ai-cost";
+import { EndPremiumButton } from "@/modules/billing/components/end-premium-button";
 import { getAdminOverview, type AdminAccount } from "@/server/data/admin";
 import { requireUser } from "@/server/session";
 
@@ -88,7 +89,12 @@ export default async function AdminPage() {
                       <td className="py-3 pr-3 font-mono text-xs whitespace-nowrap">
                         {joined(r.joinedAt)}
                       </td>
-                      <td className="py-3 pr-3">{TIER_LABEL[r.tier]}</td>
+                      <td className="py-3 pr-3 whitespace-nowrap">
+                        {TIER_LABEL[r.tier]}
+                        {r.tier === "premium" ? (
+                          <EndPremiumButton userId={r.userId} email={r.email} />
+                        ) : null}
+                      </td>
                       <td className="py-3 pr-3 text-right font-mono text-xs tabular-nums">
                         {r.aiRequests}
                       </td>
@@ -101,7 +107,8 @@ export default async function AdminPage() {
               </table>
             </div>
             <p className="py-3 text-xs text-dash-ink-soft">
-              AI figures are for this calendar month. Costs are estimates from token counts.
+              AI figures are for this calendar month. Costs are estimates from token counts. To
+              refund someone, refund the payment in the Razorpay dashboard, then use End now.
             </p>
           </>
         )}

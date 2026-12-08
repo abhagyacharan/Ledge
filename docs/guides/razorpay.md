@@ -230,7 +230,9 @@ Only after activation, and after Part 2 passed in Test mode.
 
 ## Day to day
 
-- **Someone was charged by mistake:** the policy promises a full refund if they write within 7 days. Refund from **Payments → Refund**. It shows in their account in about 5–7 working days.
+- **Someone was charged by mistake:** the policy promises a full refund if they write within 7 days.
+  1. Refund the payment in the dashboard (**Payments**, open it, **Refund**). It shows in their account in about 5–7 working days. Razorpay usually keeps its fee.
+  2. In Ledge, open **/admin** and press **End now** on their row. They move to Free straight away and their subscription is cancelled, so it can't charge again. (Without this they would keep Premium until their paid date.)
 - **Someone says they paid but Ledge says Free:**
   1. Find their subscription in the dashboard (**Subscriptions**, search by email) and look at its status.
   2. Check the webhook page for failed deliveries.

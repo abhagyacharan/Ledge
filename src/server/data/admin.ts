@@ -15,6 +15,8 @@ import { billingConfig, ownerEmail } from "@/server/env";
  */
 
 export type AdminAccount = {
+  /** For the owner's own actions on an account (End Premium now); never shown. */
+  userId: string;
   email: string;
   joinedAt: Date;
   tier: Tier;
@@ -31,13 +33,20 @@ export type AdminOverview = {
   rows: AdminAccount[];
 };
 
+/** Whether `userId` is the `OWNER_EMAIL` account (the only one allowed /admin and its actions). */
+export async function isOwner(userId: string): Promise<boolean> {
+  const owner = ownerEmail();
+  if (!owner) return false;
+  const [me] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId));
+  return Boolean(me && me.email.trim().toLowerCase() === owner);
+}
+
 export async function getAdminOverview(
   userId: string,
   now: Date = new Date(),
 ): Promise<AdminOverview | null> {
   const owner = ownerEmail();
-  const [me] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId));
-  if (!owner || !me || me.email.trim().toLowerCase() !== owner) return null;
+  if (!owner || !(await isOwner(userId))) return null;
 
   const settings = await getUserSettings(userId);
   const { start, end } = monthWindow(settings.timezone, now);
@@ -52,6 +61,7 @@ export async function getAdminOverview(
         status: billingSubscriptions.status,
         currentEnd: billingSubscriptions.currentEnd,
         paidUntil: billingSubscriptions.paidUntil,
+        endedByOwnerAt: billingSubscriptions.endedByOwnerAt,
       })
       .from(billingSubscriptions),
     db
@@ -74,6 +84,7 @@ export async function getAdminOverview(
   const rows: AdminAccount[] = users.map((u) => {
     const mine = usage.filter((r) => r.userId === u.id);
     return {
+      userId: u.id,
       email: u.email,
       joinedAt: u.createdAt,
       tier: resolveTier({

@@ -125,6 +125,16 @@ describe("premiumState", () => {
     });
   });
 
+  it("ended by the owner wins over everything, from that moment", () => {
+    const ended = new Date("2026-12-08T09:00:00Z");
+    expect(premiumState({ ...row("active", jan8, jan8), endedByOwnerAt: ended }, now)).toEqual({
+      premium: false,
+      renewing: false,
+      until: null,
+      endedAt: ended,
+    });
+  });
+
   it("a never-paid subscription has no end", () => {
     expect(premiumState(row("created", null), now).endedAt).toBeNull();
   });

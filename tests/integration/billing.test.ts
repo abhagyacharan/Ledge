@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/billing/webhook/route";
 import { cancelPremium, confirmUpgrade, startUpgrade } from "@/modules/billing/actions";
+import { endPremiumNow } from "@/modules/billing/admin-actions";
 import { createPendingSubscription, getSubscription, premiumState } from "@/server/data/billing";
 import { db } from "@/server/db/client";
 import { billingEvents } from "@/server/db/schema";
@@ -318,6 +319,44 @@ describe("actions", () => {
     await startUpgrade({});
     const calls = fetchMock.mock.calls as [string, RequestInit][];
     expect(JSON.parse(String(calls.at(-1)?.[1].body))).not.toHaveProperty("start_at");
+  });
+
+  it("the owner can end someone's Premium now; a late webhook can't bring it back", async () => {
+    process.env.OWNER_EMAIL = "a@example.com";
+    await createPendingSubscription(b.id, "sub_b", "plan_test");
+    await webhook({ id: "sub_b", status: "active", current_end: future }, "e1");
+    expect((await endPremiumNow({ userId: b.id })).ok).toBe(true);
+    const cancelCall = (fetchMock.mock.calls as [string, RequestInit][]).find(([u]) =>
+      u.endsWith("/subscriptions/sub_b/cancel"),
+    );
+    expect(JSON.parse(String(cancelCall?.[1].body))).toEqual({ cancel_at_cycle_end: false });
+    expect(premiumState(await getSubscription(b.id), new Date()).premium).toBe(false);
+    // Razorpay later reports the old paid-up date: still Free.
+    await webhook({ id: "sub_b", status: "cancelled", current_end: future }, "e2");
+    expect(premiumState(await getSubscription(b.id), new Date()).premium).toBe(false);
+    // Upgrading again later starts a fresh subscription at once and is Premium once paid.
+    testAuth.reset(b.id);
+    expect((await startUpgrade({})).ok).toBe(true);
+    const created = (fetchMock.mock.calls as [string, RequestInit][]).filter(
+      ([u, i]) => u.endsWith("/subscriptions") && i.method === "POST",
+    );
+    expect(JSON.parse(String(created.at(-1)?.[1].body))).not.toHaveProperty("start_at");
+    await webhook({ id: "sub_new1", status: "active", current_end: future }, "e3");
+    expect(premiumState(await getSubscription(b.id), new Date()).premium).toBe(true);
+    delete process.env.OWNER_EMAIL;
+  });
+
+  it("only the owner can end Premium, and only for a Premium account", async () => {
+    await createPendingSubscription(b.id, "sub_b", "plan_test");
+    await webhook({ id: "sub_b", status: "active", current_end: future }, "e1");
+    // No OWNER_EMAIL, then someone else's account as owner: refused, nothing changes.
+    expect((await endPremiumNow({ userId: b.id })).ok).toBe(false);
+    process.env.OWNER_EMAIL = "someone@else.com";
+    expect((await endPremiumNow({ userId: b.id })).ok).toBe(false);
+    expect(premiumState(await getSubscription(b.id), new Date()).premium).toBe(true);
+    process.env.OWNER_EMAIL = "a@example.com";
+    expect((await endPremiumNow({ userId: a.id })).ok).toBe(false);
+    delete process.env.OWNER_EMAIL;
   });
 
   it("refuses everything when billing is off", async () => {

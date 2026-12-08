@@ -60,6 +60,8 @@ Razorpay's website review asks for About, Contact, Pricing, Terms, Privacy and R
 
 `/admin`, only for `OWNER_EMAIL` (everyone else gets a 404): number of accounts, sign-ups in the last 30 days, Free and Premium counts, and per account: email, joined, plan, AI requests and estimated AI cost this month. Counts only; never tasks, money, journal or AI text.
 
+**End Premium now** (2026-12-08, O): a Premium account's row has an "End now" button, confirmed in a dialog. It is for after a refund in the Razorpay dashboard (refunds happen there; Ledge does not refund). It cancels the Razorpay subscription at once if it still renews and sets `ended_by_owner_at`, which makes the account Free from that moment whatever Razorpay reports later; a new subscription clears it. The action (`src/modules/billing/admin-actions.ts`) is the only one that takes another person's id, and it refuses anyone but `OWNER_EMAIL`.
+
 ## 7. Oracle Cloud Always Free
 
 - A guide, `docs/guides/deploy-oracle.md`: account (card check, not charged), an Ampere A1 (ARM) machine (suggest 2 OCPU and 12 GB, within the free 4 and 24), Ubuntu, the firewall (no inbound ports: Cloudflare Tunnel only), Docker, cloning, `.env.production`, `docker compose up -d --build` (builds natively on ARM), the tunnel route, `BACKUP_AGE_RECIPIENT`, copying backups off the machine, moving the laptop's data with `restore.sh`, the free-tier caveats ("out of host capacity" in busy regions; idle free machines can be reclaimed, so keep the backups off the machine), and moving to a paid provider later (same Compose file plus a restore).
