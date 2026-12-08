@@ -1,18 +1,6 @@
-import Link from "next/link";
-import { EmptyState } from "@/components/shell/empty-state";
-import { Button } from "@/components/ui/button";
+import { NotFoundView } from "@/components/shell/not-found-view";
 
-/** A list that does not exist (or belongs to someone else) lands here. */
+/** Any page inside the app that does not exist, or that this account may not open (/admin). */
 export default function NotFound() {
-  return (
-    <EmptyState
-      title="We couldn't find that"
-      hint="It may have been deleted, or the link may be wrong."
-      action={
-        <Button asChild className="h-11 md:h-8">
-          <Link href="/tasks">Go to Tasks</Link>
-        </Button>
-      }
-    />
-  );
+  return <NotFoundView className="min-h-[70svh]" />;
 }

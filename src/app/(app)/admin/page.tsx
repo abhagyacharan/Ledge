@@ -6,10 +6,14 @@ import { StatTile } from "@/components/dash/stat-tile";
 import { EmptyState } from "@/components/shell/empty-state";
 import { formatUsd } from "@/lib/ai-cost";
 import { EndPremiumButton } from "@/modules/billing/components/end-premium-button";
-import { getAdminOverview, type AdminAccount } from "@/server/data/admin";
+import { getAdminOverview, isOwner, type AdminAccount } from "@/server/data/admin";
 import { requireUser } from "@/server/session";
 
-export const metadata: Metadata = { title: "Owner view" };
+/** The tab title names the page only for the owner; everyone else sees the not-found title. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { userId } = await requireUser();
+  return { title: (await isOwner(userId)) ? "Owner view" : "Page not found" };
+}
 
 const TIER_LABEL: Record<AdminAccount["tier"], string> = {
   unlimited: "Unlimited",
