@@ -19,7 +19,15 @@ export default function RefundsPage() {
         <p>
           Cancel in Settings under Plan and billing. There is no notice period and no fee. Premium
           stays on until the end of the month or year you have already paid for, then your account
-          moves to Free. Your data is kept.
+          moves to Free. Your data is kept. You will not be charged again.
+        </p>
+      </Section>
+
+      <Section title="Changed your mind?">
+        <p>
+          You can resume Premium on the same page before or after it ends. If your paid time has not
+          run out, the next charge waits until it does. Razorpay may hold ₹5 for a moment to check
+          your card or UPI; that is given back automatically.
         </p>
       </Section>
 
@@ -37,7 +45,7 @@ export default function RefundsPage() {
             {LEGAL.contactEmail}
           </Link>{" "}
           from the email on your account and say which charge it was. Refunds go back to the
-          original payment method through Razorpay.
+          original payment method through Razorpay and usually arrive within 5 to 7 working days.
         </p>
       </Section>
     </>

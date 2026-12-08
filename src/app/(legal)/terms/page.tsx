@@ -21,9 +21,9 @@ export default function TermsPage() {
 
       <Section title="Your account">
         <p>
-          You need an email address and a password, or a Google account. Keep your sign-in details
-          safe. You are responsible for what happens under your account. Please give us a real email
-          so we can reach you about your account.
+          You need to be 18 or older, and to sign up with an email address and a password, or a
+          Google account. Keep your sign-in details safe. You are responsible for what happens under
+          your account. Please give us a real email so we can reach you about your account.
         </p>
       </Section>
 
@@ -55,7 +55,9 @@ export default function TermsPage() {
       <Section title="Plans and payment">
         <p>
           Free is free. Premium costs {PREMIUM_PRICE} a month or {PREMIUM_YEARLY_PRICE} a year,
-          charged through Razorpay. It renews every month or year until you cancel in Settings. See{" "}
+          charged in Indian rupees through Razorpay. It renews every month or year until you cancel
+          in Settings. If the price changes, we will tell you before your next renewal, and you can
+          cancel before it applies. See{" "}
           <Link href="/pricing" className="underline">
             Pricing
           </Link>{" "}
@@ -73,6 +75,17 @@ export default function TermsPage() {
           lose data. Keep your own export of anything important. Ledge is provided as it is, and to
           the extent the law allows we are not liable for losses that come from using it.
         </p>
+      </Section>
+
+      <Section title="Closing an account">
+        <p>
+          You can delete your account at any time in Settings. We may close an account that breaks
+          these terms; if it has Premium, we will refund the time it has not used.
+        </p>
+      </Section>
+
+      <Section title="Law">
+        <p>These terms follow the laws of India. Any dispute goes to the courts in {LEGAL.city}.</p>
       </Section>
 
       <Section title="Changes">

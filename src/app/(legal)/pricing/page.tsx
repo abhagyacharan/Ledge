@@ -79,7 +79,7 @@ export default function PricingPage() {
         </Card>
       </div>
       <p className="mt-8 text-sm text-muted-foreground">
-        Pay monthly or yearly and cancel any time. See{" "}
+        Prices are in Indian rupees. Pay monthly or yearly and cancel any time. See{" "}
         <Link href="/refunds" className="underline">
           Refunds
         </Link>{" "}

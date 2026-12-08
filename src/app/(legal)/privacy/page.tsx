@@ -21,8 +21,13 @@ export default function PrivacyPage() {
           <li>What you add: tasks, money entries, journal pages and plans.</li>
           <li>Your settings and, if you turn them on, your reminder devices.</li>
           <li>How much of the AI features you used, as counts and estimated cost.</li>
+          <li>Feedback you send from Settings, which arrives as an email with your address.</li>
         </List>
-        <p>All of it is kept on Ledge&apos;s own server.</p>
+        <p>
+          It is kept in Ledge&apos;s database on a server rented from Oracle Cloud. Nightly backups
+          are encrypted and a copy is kept with a separate storage provider, so a broken server
+          doesn&apos;t lose your data.
+        </p>
       </Section>
 
       <Section title="Who can see it">
@@ -30,7 +35,7 @@ export default function PrivacyPage() {
           The owner of Ledge can see account emails and usage counts, so the service can be run and
           limits can be applied. As the person who runs the server and its backups, the owner could
           technically open the database; the owner does not read your tasks, money entries, journal
-          or plans. Backups are encrypted when the server is set up to do so.
+          or plans.
         </p>
       </Section>
 
@@ -57,10 +62,33 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section title="Cookies">
+      <Section title="Other services Ledge relies on">
+        <List>
+          <li>
+            Cloudflare carries every visit to Ledge to the server and protects it from attacks. It
+            sees your IP address, as any network does.
+          </li>
+          <li>
+            Google, only if you choose Continue with Google: it tells Ledge your name, email and
+            profile photo.
+          </li>
+          <li>
+            Reminders, if you turn them on, travel through your browser&apos;s push service (Google
+            for Chrome and Android, Apple for iPhone, Mozilla for Firefox). The message is encrypted
+            on the way; the task or bill name shows on your screen when it arrives.
+          </li>
+        </List>
         <p>
-          Ledge uses cookies only to keep you signed in. There is no advertising and no tracking
-          across other sites.
+          Some of these companies, and Groq and Resend, process data outside India. They get only
+          what each job needs, and we do not sell or share your data with anyone else.
+        </p>
+      </Section>
+
+      <Section title="Cookies and storage">
+        <p>
+          Ledge uses a cookie to keep you signed in, and your browser remembers a few small choices
+          on your device, such as the theme. There is no advertising and no tracking across other
+          sites.
         </p>
       </Section>
 
@@ -77,8 +105,23 @@ export default function PrivacyPage() {
           </li>
         </List>
         <p>
-          Backups of the database are kept for a short time, so a deleted account can remain in an
-          older backup until that backup is replaced.
+          Backups are kept for up to 8 weeks, so a deleted account can remain in an older backup
+          until that backup is replaced. Backups are only used to restore Ledge after a failure.
+        </p>
+      </Section>
+
+      <Section title="Age">
+        <p>Ledge is for people aged 18 and over.</p>
+      </Section>
+
+      <Section title="Complaints">
+        <p>
+          For any concern about your data, write to {LEGAL.ownerName}, who looks after privacy and
+          complaints for Ledge, at{" "}
+          <Link href="/contact" className="underline">
+            {LEGAL.contactEmail}
+          </Link>
+          . We reply {LEGAL.responseTime}.
         </p>
       </Section>
 

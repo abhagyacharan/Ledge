@@ -1,8 +1,7 @@
 /**
  * Details shown on the public pages (/pricing, /terms, /privacy, /refunds, /contact).
  *
- * TODO(O): replace every "[...]" placeholder below and read the drafted pages before going live.
- * The pages are plain-English drafts, not legal advice.
+ * The pages are plain-English drafts, reviewed 9 December 2026, not legal advice.
  */
 export const LEGAL = {
   ownerName: "Bhagya Charan Aela",
@@ -10,7 +9,7 @@ export const LEGAL = {
   city: "Hyderabad",
   country: "India",
   /** Shown as "Last updated" on Terms, Privacy and Refunds. */
-  lastUpdated: "2 December 2026",
+  lastUpdated: "9 December 2026",
   /** What people can expect when they write in. */
   responseTime: "within 2 working days",
 } as const;
