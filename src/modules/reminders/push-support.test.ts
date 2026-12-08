@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   detectPushSupport,
   isIosDevice,
+  PUSH_ASK_AGAIN_MS,
   REMINDER_DEFAULT_OPTIONS,
+  shouldAskForPush,
   urlBase64ToUint8Array,
   type PushEnvironment,
 } from "./push-support";
@@ -65,5 +67,33 @@ describe("reminder choices", () => {
     for (const o of REMINDER_DEFAULT_OPTIONS) {
       expect(reminderDefaultSchema.safeParse(o.value).success).toBe(true);
     }
+  });
+});
+
+describe("shouldAskForPush", () => {
+  const now = Date.UTC(2026, 11, 9);
+  const base = {
+    support: "ready" as const,
+    permission: "default" as const,
+    subscribed: false,
+    dismissedAt: null,
+    now,
+  };
+
+  it("asks a device that can take push and was never asked", () => {
+    expect(shouldAskForPush(base)).toBe(true);
+  });
+
+  it("does not ask where push can't work, or was already answered", () => {
+    expect(shouldAskForPush({ ...base, support: "ios-install" })).toBe(false);
+    expect(shouldAskForPush({ ...base, support: "unsupported" })).toBe(false);
+    expect(shouldAskForPush({ ...base, permission: "denied" })).toBe(false);
+    expect(shouldAskForPush({ ...base, permission: "granted" })).toBe(false);
+    expect(shouldAskForPush({ ...base, subscribed: true })).toBe(false);
+  });
+
+  it("waits 30 days after Not now", () => {
+    expect(shouldAskForPush({ ...base, dismissedAt: now - PUSH_ASK_AGAIN_MS + 1 })).toBe(false);
+    expect(shouldAskForPush({ ...base, dismissedAt: now - PUSH_ASK_AGAIN_MS })).toBe(true);
   });
 });

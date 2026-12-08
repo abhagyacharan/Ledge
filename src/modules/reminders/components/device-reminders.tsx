@@ -17,14 +17,14 @@ import {
   Switch,
 } from "@/modules/account/components/ui";
 import { useSave } from "@/modules/account/components/use-save";
+import { currentSupport, enablePush, readyRegistration } from "../enable-push";
 import {
   removeDeviceAction,
   sendTestNotificationAction,
-  subscribePushAction,
   unsubscribePushAction,
   whichDeviceAction,
 } from "../notification-actions";
-import { detectPushSupport, urlBase64ToUint8Array, type PushSupport } from "../push-support";
+import type { PushSupport } from "../push-support";
 
 export type ReminderDevice = {
   id: string;
@@ -34,29 +34,6 @@ export type ReminderDevice = {
 };
 
 type Phase = "loading" | PushSupport;
-
-async function readyRegistration(): Promise<ServiceWorkerRegistration> {
-  const timeout = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error("worker")), 8000),
-  );
-  return Promise.race([navigator.serviceWorker.ready, timeout]);
-}
-
-function currentSupport(): PushSupport {
-  const standalone =
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    window.matchMedia("(display-mode: standalone)").matches;
-  return detectPushSupport({
-    userAgent: navigator.userAgent,
-    platform: navigator.platform,
-    maxTouchPoints: navigator.maxTouchPoints,
-    standalone,
-    hasServiceWorker: "serviceWorker" in navigator,
-    hasPushManager: "PushManager" in window,
-    hasNotification: "Notification" in window,
-    permission: "Notification" in window ? Notification.permission : null,
-  });
-}
 
 /**
  * "Reminders on this device" (docs/specs/reminders.md §2, §8): the switch that asks for permission
@@ -120,45 +97,21 @@ export function DeviceReminders({
   function turnOn() {
     setError(null);
     startBusy(async () => {
-      try {
-        // Asked straight from the tap: iPhone refuses the prompt otherwise.
-        const permission = await Notification.requestPermission();
-        if (permission !== "granted") {
-          setPhase(permission === "denied" ? "denied" : "ready");
-          if (permission !== "denied") setError("Allow notifications to turn reminders on.");
+      // Asked straight from the tap: iPhone refuses the prompt otherwise.
+      const result = await enablePush(publicKey);
+      if (!result.ok) {
+        if (result.denied) {
+          setPhase("denied");
           return;
         }
-        const reg = await readyRegistration();
-        const options = {
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey),
-        };
-        let sub: PushSubscription;
-        try {
-          sub = await reg.pushManager.subscribe(options);
-        } catch {
-          // A subscription made with another key blocks a new one; drop it and try once more.
-          await (await reg.pushManager.getSubscription())?.unsubscribe();
-          sub = await reg.pushManager.subscribe(options);
-        }
-        const result = await subscribePushAction(sub.toJSON());
-        if (!result.ok) {
-          await sub.unsubscribe();
-          setHasSub(false);
-          setError(
-            /push service|host/i.test(result.error)
-              ? "This browser's push service isn't supported."
-              : result.error,
-          );
-          return;
-        }
-        setHasSub(true);
-        setThisDeviceId(result.data.id);
-        setForced(true);
-        switchSave.save(async () => result, { apply: () => {}, undo: () => {} });
-      } catch {
-        setError("Couldn't turn reminders on here. Try again.");
+        setHasSub(false);
+        setError(result.error);
+        return;
       }
+      setHasSub(true);
+      setThisDeviceId(result.deviceId);
+      setForced(true);
+      switchSave.save(async () => ok(), { apply: () => {}, undo: () => {} });
     });
   }
 

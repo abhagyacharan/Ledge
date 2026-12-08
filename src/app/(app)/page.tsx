@@ -36,6 +36,10 @@ import { journalLock } from "@/server/journal-lock";
 import { getUserSettings } from "@/server/data/settings";
 import { getCompletedTasksOn, getDueByTasks } from "@/server/data/views";
 import { requireUser } from "@/server/session";
+import { planBadge } from "@/server/entitlements";
+import { BetaTag } from "@/components/shell/nav-row";
+import { NotificationPrompt } from "@/modules/reminders/components/notification-prompt";
+import { pushConfigured, vapidPublicKey } from "@/server/push";
 import { Avatar } from "@/modules/account/components/ui";
 
 export const metadata: Metadata = { title: "Home" };
@@ -61,7 +65,7 @@ export default async function HomePage() {
       ? offerYear
       : null;
 
-  const [due, done, periods, journal, lock, activePlans, safe] = await Promise.all([
+  const [due, done, periods, journal, lock, activePlans, safe, badge] = await Promise.all([
     getDueByTasks(userId, today),
     getCompletedTasksOn(userId, today, timeZone),
     loadMoneyPeriods(userId),
@@ -69,6 +73,7 @@ export default async function HomePage() {
     journalLock(userId),
     listPlans(userId, { status: "active" }),
     getSafeToSpend(userId, today),
+    planBadge(userId, user.email),
   ]);
 
   const overdueTasks = due.filter((t) => t.dueDate !== null && t.dueDate < today);
@@ -103,6 +108,8 @@ export default async function HomePage() {
     : null;
 
   const firstName = user.name.trim().split(/\s+/)[0] ?? "";
+  // Reminders need the server's VAPID keys; without them Home never offers to turn them on.
+  const pushPublicKey = pushConfigured() ? vapidPublicKey() : null;
   const overdueNote =
     counts.overdue > 0 ? (
       <span className="inline-flex items-center gap-1 font-semibold text-dash-bad">
@@ -194,14 +201,26 @@ export default async function HomePage() {
             <p className="font-mono text-xs font-medium text-dash-ink-soft">
               <time dateTime={today}>{formatShortDay(today, locale)}</time>
             </p>
-            <Link
-              href="/settings"
-              aria-label="Settings and account"
-              className="rounded-full outline-none focus-visible:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--dash-ink)] md:hidden"
-            >
-              {/* The profile photo, or initials (Settings › Account), like the sidebar. */}
-              <Avatar image={user.image} name={user.name} className="size-11 text-[15px]" />
-            </Link>
+            <div className="flex items-center gap-2 md:hidden">
+              {/* Premium accounts see the tag beside their photo, as in the sidebar on wider screens. */}
+              {badge.premium ? (
+                <Link
+                  href="/settings/billing"
+                  aria-label="Premium. Plan and billing"
+                  className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <BetaTag label="Premium" />
+                </Link>
+              ) : null}
+              <Link
+                href="/settings"
+                aria-label="Settings and account"
+                className="rounded-full outline-none focus-visible:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--dash-ink)]"
+              >
+                {/* The profile photo, or initials (Settings › Account), like the sidebar. */}
+                <Avatar image={user.image} name={user.name} className="size-11 text-[15px]" />
+              </Link>
+            </div>
           </div>
           <h1 className="mt-4 font-display text-[32px] leading-[1.1] font-semibold tracking-[-0.015em] text-balance md:mt-2 md:text-[44px] md:leading-[1.05] md:tracking-[-0.02em]">
             {greeting(timeNowIn(timeZone), firstName)}
@@ -251,6 +270,7 @@ export default async function HomePage() {
           <Tile href="/settings" label="Settings" icon={Settings} />
         </nav>
       </div>
+      {pushPublicKey ? <NotificationPrompt publicKey={pushPublicKey} /> : null}
     </>
   );
 }

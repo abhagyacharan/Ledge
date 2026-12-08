@@ -58,3 +58,23 @@ export const REMINDER_DEFAULT_OPTIONS: { value: string; label: string }[] = [
   { value: "before:120", label: "2 hours before" },
   { value: "before:1440", label: "1 day before" },
 ];
+
+/** After "Not now", the Home prompt waits this long before asking again on the same device. */
+export const PUSH_ASK_AGAIN_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether Home should offer to turn reminders on (docs/specs/reminders.md §2): only where push can
+ * work, the browser has never been asked (a "denied" can't be asked again anyway), this device has
+ * no subscription yet, and "Not now" wasn't pressed in the last 30 days.
+ */
+export function shouldAskForPush(input: {
+  support: PushSupport;
+  permission: "default" | "granted" | "denied" | null;
+  subscribed: boolean;
+  /** When "Not now" was last pressed here (ms since epoch), or null. */
+  dismissedAt: number | null;
+  now: number;
+}): boolean {
+  if (input.support !== "ready" || input.permission !== "default" || input.subscribed) return false;
+  return input.dismissedAt === null || input.now - input.dismissedAt >= PUSH_ASK_AGAIN_MS;
+}
