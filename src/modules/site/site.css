@@ -1028,7 +1028,8 @@ html:has(.lg) {
   }
 
   /* ---------- The problem: Before / With ---------- */
-  & .bw-tabs {
+  /* .seg.slide sets display, so match its weight: the switch is for phones only (side by side above 720 px). */
+  & .bw-tabs.seg {
     display: none;
   }
   & .bw-tabs .knob {
@@ -3151,8 +3152,8 @@ html:has(.lg) {
     & .screen {
       border-radius: 39px;
     }
-    & .bw-tabs {
-      display: inline-flex;
+    & .bw-tabs.seg {
+      display: inline-grid;
       margin-top: 32px;
     }
     & .bw {

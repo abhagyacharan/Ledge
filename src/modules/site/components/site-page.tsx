@@ -65,7 +65,7 @@ export function SitePage() {
       <section className="band" aria-labelledby="h-band">
         <div className="wrap">
           <h2 className="h-sec" id="h-band">
-            Start tonight. <span className="ser">Thank yourself tomorrow.</span>
+            Start today. <span className="ser">Thank yourself tomorrow.</span>
           </h2>
           <div className="ctas">
             <Cta href={SITE_LINKS.start}>Start now</Cta>
