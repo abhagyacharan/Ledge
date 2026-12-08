@@ -5,9 +5,9 @@
  * The pages are plain-English drafts, not legal advice.
  */
 export const LEGAL = {
-  ownerName: "[Your name]",
-  contactEmail: "[your-email@example.com]",
-  city: "[Your city]",
+  ownerName: "Bhagya Charan Aela",
+  contactEmail: "a.bhagyacharan@gmail.com",
+  city: "Hyderabad",
   country: "India",
   /** Shown as "Last updated" on Terms, Privacy and Refunds. */
   lastUpdated: "2 December 2026",
