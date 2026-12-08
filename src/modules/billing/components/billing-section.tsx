@@ -14,6 +14,7 @@ import {
   Sub,
 } from "@/modules/account/components/ui";
 import { PREMIUM_PRICE, PREMIUM_YEARLY_PRICE } from "@/config/legal";
+import { cn } from "@/lib/utils";
 import { cancelPremium, confirmUpgrade, startUpgrade } from "../actions";
 import type { BillingPeriod } from "../schema";
 import { loadCheckout, type CheckoutResponse } from "../checkout";
@@ -82,20 +83,121 @@ export function countsNote(view: BillingView): string {
     : `Counts reset on ${view.resetsOn}.`;
 }
 
+/** The plan a cancelled Premium resumes on: the one it had, if this server still offers it. */
+export function resumePeriod(view: Pick<BillingView, "yearly" | "yearlyOn">): BillingPeriod {
+  return view.yearly && view.yearlyOn ? "yearly" : "monthly";
+}
+
+const PERIOD_PRICE: Record<BillingPeriod, string> = {
+  monthly: `${PREMIUM_PRICE} a month`,
+  yearly: `${PREMIUM_YEARLY_PRICE} a year`,
+};
+
+/**
+ * A cancelled Premium: Resume keeps the same plan, Change plan offers both. Either way nothing is
+ * charged until the paid time ends (the subscription starts then); Razorpay only checks the card now.
+ */
+function ResumeBlock({
+  view,
+  opening,
+  pending,
+  changingPlan,
+  onChangePlan,
+  onResume,
+}: {
+  view: BillingView;
+  opening: BillingPeriod | null;
+  pending: boolean;
+  changingPlan: boolean;
+  onChangePlan: (on: boolean) => void;
+  onResume: (period: BillingPeriod) => void;
+}) {
+  const current = resumePeriod(view);
+  const busy = opening !== null || pending;
+  const from = view.untilOn ?? "the day your paid time ends";
+  return (
+    <div className="flex flex-col gap-3 border-t border-dash-edge p-4">
+      <div>
+        <span className="block text-[15px] font-medium">Resume Premium</span>
+        <Sub>
+          {changingPlan
+            ? `Pick a plan. Its first charge is on ${from}; Razorpay takes a refundable ₹5 now to check your payment method.`
+            : `Nothing is charged until ${from}. Razorpay takes a refundable ₹5 now to check your payment method.`}
+        </Sub>
+      </div>
+      {changingPlan ? (
+        <div className="flex flex-col gap-2" role="group" aria-label="Choose a plan">
+          {(["monthly", "yearly"] as const).map((period) => (
+            <button
+              key={period}
+              type="button"
+              className={cn(pill.secondary, "justify-between")}
+              onClick={() => onResume(period)}
+              disabled={busy}
+            >
+              <span>
+                {period === "yearly" ? "Yearly" : "Monthly"}
+                {period === current ? " (your plan)" : ""}
+              </span>
+              <span className="font-mono text-[13px] text-dash-ink-soft">
+                {opening === period ? "Opening…" : PERIOD_PRICE[period]}
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className={cn(pill.small, "self-start")}
+            onClick={() => onChangePlan(false)}
+            disabled={busy}
+          >
+            Back
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={pill.primary}
+            onClick={() => onResume(current)}
+            disabled={busy}
+          >
+            {opening === current
+              ? "Opening…"
+              : current === "yearly"
+                ? "Resume yearly"
+                : "Resume monthly"}
+          </button>
+          {view.yearlyOn ? (
+            <button
+              type="button"
+              className={pill.secondary}
+              onClick={() => onChangePlan(true)}
+              disabled={busy}
+            >
+              Change plan
+            </button>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Settings › Plan and billing (docs/specs/going-public.md §3). */
 export function BillingSection({ view }: { view: BillingView }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState<BillingPeriod | null>(null);
+  const [changingPlan, setChangingPlan] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
 
   async function upgrade(period: BillingPeriod) {
     setError(null);
-    setBusy(true);
+    setOpening(period);
     const started = await startUpgrade({ period });
     if (!started.ok) {
-      setBusy(false);
+      setOpening(null);
       setError(started.error);
       return;
     }
@@ -103,7 +205,7 @@ export function BillingSection({ view }: { view: BillingView }) {
     try {
       Razorpay = await loadCheckout();
     } catch {
-      setBusy(false);
+      setOpening(null);
       setError("Couldn't load Razorpay Checkout. Check your connection and try again.");
       return;
     }
@@ -116,7 +218,8 @@ export function BillingSection({ view }: { view: BillingView }) {
       handler: (response: CheckoutResponse) => {
         startTransition(async () => {
           const confirmed = await confirmUpgrade(response);
-          setBusy(false);
+          setOpening(null);
+          setChangingPlan(false);
           if (!confirmed.ok) {
             setError(confirmed.error);
             return;
@@ -125,13 +228,13 @@ export function BillingSection({ view }: { view: BillingView }) {
             !confirmed.data.premium
               ? "Payment received."
               : view.cancelling
-                ? `Premium resumed. The next charge is on ${view.untilOn ?? "the day your paid time ends"}.`
+                ? `Premium resumed, ${period}. The first charge is on ${view.untilOn ?? "the day your paid time ends"}.`
                 : "You're on Premium.",
           );
           router.refresh();
         });
       },
-      modal: { ondismiss: () => setBusy(false) },
+      modal: { ondismiss: () => setOpening(null) },
     });
     checkout.open();
   }
@@ -180,33 +283,36 @@ export function BillingSection({ view }: { view: BillingView }) {
             </Sub>
           </span>
         </div>
-        {view.tier === "free" || (view.tier === "premium" && view.cancelling) ? (
-          <div className="flex flex-col gap-3 border-t border-dash-edge p-4">
-            {view.cancelling ? (
-              <Sub>
-                {`Resume Premium: the first charge is on ${view.untilOn ?? "the day your paid time ends"}. Razorpay takes a refundable ₹5 now to check your payment method.`}
-              </Sub>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
+        {view.tier === "premium" && view.cancelling ? (
+          <ResumeBlock
+            view={view}
+            opening={opening}
+            pending={pending}
+            changingPlan={changingPlan}
+            onChangePlan={setChangingPlan}
+            onResume={(period) => void upgrade(period)}
+          />
+        ) : null}
+        {view.tier === "free" ? (
+          <div className="flex flex-wrap gap-2 border-t border-dash-edge p-4">
+            <button
+              type="button"
+              className={pill.primary}
+              onClick={() => void upgrade("monthly")}
+              disabled={opening !== null || pending}
+            >
+              {opening === "monthly" ? "Opening…" : `${PREMIUM_PRICE} a month`}
+            </button>
+            {view.yearlyOn ? (
               <button
                 type="button"
-                className={pill.primary}
-                onClick={() => void upgrade("monthly")}
-                disabled={busy || pending}
+                className={pill.secondary}
+                onClick={() => void upgrade("yearly")}
+                disabled={opening !== null || pending}
               >
-                {busy || pending ? "Opening…" : `${PREMIUM_PRICE} a month`}
+                {opening === "yearly" ? "Opening…" : `${PREMIUM_YEARLY_PRICE} a year`}
               </button>
-              {view.yearlyOn ? (
-                <button
-                  type="button"
-                  className={pill.secondary}
-                  onClick={() => void upgrade("yearly")}
-                  disabled={busy || pending}
-                >
-                  {`${PREMIUM_YEARLY_PRICE} a year`}
-                </button>
-              ) : null}
-            </div>
+            ) : null}
           </div>
         ) : null}
         {view.tier === "premium" && !view.cancelling ? (

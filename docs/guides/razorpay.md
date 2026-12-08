@@ -102,7 +102,7 @@ All four of the first lines, or none: with any missing, billing stays off and no
    - the page shows **Premium**;
    - the monthly limits are gone (try a 4th plan).
 7. **Cancel:** click **Cancel Premium** and confirm. It should say "Cancelled. Premium stays on until …" and a Premium tag stays beside your name. In the Razorpay dashboard (**Subscriptions**) the subscription now shows **Cancelled**: Ledge cancels it in Razorpay at once, so it can never be charged again, and keeps you on Premium itself until the paid time ends.
-   - **Resume:** the same page now offers ₹89 a month and ₹799 a year. Pick one: Checkout says a refundable ₹5 is taken now, and the first real charge is on the day your paid time ends. In the dashboard the new subscription starts on that date.
+   - **Resume:** the same page now shows **Resume monthly** (or **Resume yearly**, matching your plan) and **Change plan**, which lists both plans. Either way Checkout says a refundable ₹5 is taken now, and the first real charge is on the day your paid time ends. In the dashboard the new subscription starts on that date.
 8. **Yearly:** use a second test account, click **₹799 a year** and repeat.
 
 **Watch the console.** Any red line saying _Refused to load…_ or _violates the Content Security Policy_ means a Razorpay host is missing from `next.config.ts`. Copy the full line and send it to Claude. These hosts are the part the code couldn't check without a real Checkout:
