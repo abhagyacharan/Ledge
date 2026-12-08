@@ -97,3 +97,4 @@ Moved out of CLAUDE.md on 2026-11-24. Add one line here for every non-trivial ed
 | 2026-12-07 | §8: dark is the default theme (O), System and Light in Settings                                                                                                                                                                                                                                                                                                            |
 
 | 2026-12-08 | Status snapshot test run (cancel at once, resume, Free counts after Premium, Premium label) |
+| 2026-12-09 | Status snapshot (last updated, test run, enabled modules), §4 `feedback/` module and the feedback settings route | Reminders prompt, Send feedback, compose settings fix, not-found page |

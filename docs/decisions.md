@@ -1061,3 +1061,12 @@ O: "Whenever I open Ledge site or app or anything, I want dark mode to be the de
 - **Premium label** beside the name in the sidebar and on the phone settings home, so Premium is visible outside Settings.
 - **Reason:** O's test-mode findings and choice in chat (2026-12-08).
 - **End Premium now** in `/admin` (O, same day): after a refund in the Razorpay dashboard, the owner ends that account's Premium at once. Refund policy unchanged (O): cancel any time, no partial refunds, full refund only for a mistaken charge reported within 7 days.
+
+## 2026-12-09: After launch: reminders prompt, feedback, Premium tag on Home, one not-found page
+
+- **Reminders prompt:** Home offers to turn reminders on in a sheet, once per device, only where push works and the browser hasn't been asked; Not now waits 30 days. The browser prompt opens only from the tap (iPhone refuses otherwise).
+- **Send feedback** in Settings: emailed through Resend to `OWNER_EMAIL` (else the contact address in `src/config/legal.ts`) with Reply-To set to the person, five a day each, in memory. No table: the inbox is the record.
+- **Premium tag** beside the photo on the phone Home header; the owner shows none (unlimited, not paying).
+- **Not found:** one centred card for missing pages and pages an account may not open (`/admin`), worded so it never confirms a page exists; `/admin`'s tab title is "Page not found" for everyone but the owner.
+- **Compose settings:** `docker-compose.yml` lists each setting the app gets; OWNER_EMAIL and the Razorpay settings were missing (billing was off on Oracle). A test now compares it with `.env.example`.
+- **Reason:** O's requests in chat (2026-12-09).

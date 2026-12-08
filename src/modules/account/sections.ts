@@ -5,6 +5,7 @@ import {
   Info,
   ListTodo,
   LockKeyhole,
+  MessageSquareText,
   Mic,
   ShieldCheck,
   SunMoon,
@@ -64,6 +65,13 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: Bell,
     group: "App",
     needsPush: true,
+  },
+  {
+    id: "feedback",
+    href: "/settings/feedback",
+    label: "Send feedback",
+    icon: MessageSquareText,
+    group: "App",
   },
   {
     id: "billing",

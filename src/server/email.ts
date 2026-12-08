@@ -2,7 +2,14 @@ import "server-only";
 import { z } from "zod";
 import { getEmailConfig } from "@/server/env";
 
-export type Email = { to: string; subject: string; text: string; html: string };
+export type Email = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** Where a reply goes, when it isn't the sender (feedback: the person who wrote it). */
+  replyTo?: string;
+};
 
 /**
  * Emails "sent" without a Resend key (development and tests). Tests read the newest one to follow
@@ -30,7 +37,12 @@ export async function sendEmail(email: Email): Promise<void> {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${config.apiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: config.from, to: [email.to], ...pick(email) }),
+    body: JSON.stringify({
+      from: config.from,
+      to: [email.to],
+      ...pick(email),
+      ...(email.replyTo ? { reply_to: email.replyTo } : {}),
+    }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`Resend refused the email (${response.status}).`);

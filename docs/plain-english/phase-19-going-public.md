@@ -11,6 +11,14 @@
 - **Owner view.** `/admin` shows the owner how many people use Ledge and what the AI costs, without showing anyone's tasks, money or journal. If the owner refunds someone (refunds are done on Razorpay's website, only for a charge made by mistake), an "End now" button on that person's row moves them to Free at once and stops their subscription, so they don't keep Premium they got their money back for.
 - **Oracle guide.** `docs/guides/deploy-oracle.md` walks through putting Ledge on Oracle's free cloud server. Some facts in it are marked "(check)" because they could not be confirmed yet.
 
+## Added after launch (9 December)
+
+- **Asking for reminders.** The first time you open Home on a phone or computer that can show notifications, a small sheet slides up: "Get reminders on this device?" Tap Turn on and the phone asks its own question (allow notifications?). Tap Not now and Ledge stays quiet on that device for 30 days. Phones only show their permission question when you tap something, which is why Ledge asks first in its own words. An iPhone shows it only once Ledge is on the Home Screen.
+- **Send feedback.** Settings › Send feedback has one box. Whatever you write is emailed to the owner, and replying to that email goes straight back to you. It needs the email service (Resend) on the server, and allows five messages a day per person so nobody can flood the inbox by accident.
+- **Premium tag on Home.** On a phone, Premium accounts see a small Premium tag beside their photo at the top of Home (on a computer it was already beside the name in the sidebar). The owner account doesn't show it: the owner isn't paying, just unlimited.
+- **Page not found.** A wrong address, or a page your account can't open (like the owner view), now shows one calm card in the middle of the screen with Go to Tasks and Go to Expenses. It never says whether the page exists, so nobody can tell which addresses are worth trying. The browser tab says "Page not found" too.
+- **Server settings fix.** The server only passes the settings it lists by name into the app, and the Razorpay settings and `OWNER_EMAIL` were missing from that list, so billing stayed off on the server. They are listed now, and a test fails if a setting is ever added without being listed.
+
 ## What a careful review found and fixed
 
 - If saving a payment message failed, Razorpay's retry would have been ignored. Now the retry is handled.

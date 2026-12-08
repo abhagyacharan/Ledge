@@ -25,6 +25,8 @@ The push service only sees an encrypted blob, never the task title. The title is
 
 **iPhone:** web push works only for an app **added to the Home Screen**, on iOS or iPadOS **16.4 or later**, and the permission prompt must come from a tap. In Safari's normal tabs it is not available. Settings shows a short "Add Ledge to your Home Screen first" note on an iPhone that is not installed (checked with `navigator.standalone` / `display-mode: standalone`). iPhone notifications show no action buttons, so Done and Snooze are Android and desktop only; tapping still opens the task.
 
+**Home asks once** (O, 2026-12-09): a moment after Home opens, a sheet offers "Get reminders on this device?" with Turn on and Not now, but only where push can work, the browser has never been asked, and this device has no subscription. The browser's own permission prompt opens only from the Turn on tap. Not now is remembered on the device (`ledge-push-asked` in localStorage) and Home asks again after 30 days. The rule is `shouldAskForPush` in `src/modules/reminders/push-support.ts`; the sheet shares `enablePush` (`src/modules/reminders/enable-push.ts`) with the Settings switch.
+
 **Dependency:** `web-push` (npm, the package the Next.js PWA guide uses). It does two hard pieces of cryptography: the VAPID signature (ES256 JWT) and the message encryption (RFC 8291, aes128gcm). Writing those by hand is easy to get subtly wrong, and a mistake fails silently (the push service drops the message). It runs on the server only. The exact version is pinned after checking its current release.
 
 ## 3. Reminder choices on a task
