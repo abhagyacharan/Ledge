@@ -70,6 +70,14 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # This account has no monthly limits and sees /admin (docs/specs/going-public.md).
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      # Premium through Razorpay (docs/guides/razorpay.md). The first four, or billing is off.
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      RAZORPAY_PLAN_ID: ${RAZORPAY_PLAN_ID:-}
+      RAZORPAY_PLAN_ID_YEARLY: ${RAZORPAY_PLAN_ID_YEARLY:-}
     ports:
       # This machine only. The tunnel reaches the app over the internal Docker network instead.
       - "127.0.0.1:${APP_PORT:-3000}:3000"
