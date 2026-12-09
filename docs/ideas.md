@@ -8,6 +8,8 @@ Hold the + button and speak tasks and expenses; Groq Whisper plus a Groq languag
 
 ## Roadmap after deployment (O's plan, 2026-11-13)
 
+**Status (2026-12-09):** this November plan is history. Done or settled: deploying (home server, then Oracle Cloud), the phone app (as the installable PWA, Phase 13), the glass look (tried and removed), public hosting (v1.0.0 with sign-up and Premium). Still open: automatic deploys on push (item 3), smarter search (item 5, on hold), and a licence for the public repository (item 7). The current list of open work is in CLAUDE.md §14.
+
 Nothing here is built or scheduled yet. This is the order O wants once the app is running on the home server, so that each big change can be tried on his own phone while it is being built. Each item needs its own spec and O's go-ahead before work starts. The remaining Phase 10 items (export, bulk actions) are not placed in this order; O decides where they go.
 
 **Order**

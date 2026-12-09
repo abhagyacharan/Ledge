@@ -2,6 +2,7 @@
 
 How to build Ledge with several Claude agents instead of one session doing everything. Written 2026-11-24.
 The workflow itself lives in `.claude/skills/build-feature/SKILL.md` and the two agents in `.claude/agents/`.
+The portable version for other projects, with the lessons below built in, is in `playbook/` (`playbook/skills/build-feature/`, `playbook/agents/`).
 
 ## The idea in one paragraph
 
@@ -95,13 +96,13 @@ high for the orchestrator; normal for implementers.
   CI. Then agent work always goes through review.
 - **Measure:** after a run, use `/explain-usage` to see where the tokens went, and note what you learn
   below.
-- **Other projects:** once it has worked a few times, copy the skill and the two agents to
-  `~/.claude/skills/` and `~/.claude/agents/`, and take the Ledge-specific lines (CLAUDE.md sections,
-  pnpm commands, test database names) out into a short "project notes" part each project fills in.
+- **Other projects:** done 2026-12-09: `playbook/` holds the generic skill and agents with a "Project
+  notes" block each project fills in. Copy them into the new repository's `.claude/` (cloud sessions
+  load project files, not `~/.claude/`).
 
 ## Lessons
 
-_Add a line after each run: what went well, what to change in the skill or agents._
+_Add a line after each run, and make the change in the skill or agent file in the same commit (a lesson that changes nothing repeats: the worktree one below was written three times before the skill was fixed on 2026-12-09)._
 
 - 2026-11-30 (salary cycle): worktree agents start from `main`, not the feature branch, so both had to merge the feature branch in first (and pulled O's README commit from main with it). Say so in the brief, or commit the base work to a branch the worktree can start from. Merging a conflicted file while the dev server runs crashes Turbopack; restart the server after resolving. The reviewer's property script (every rule, random data, seven years) was worth more than unit tests for the date maths; ask for one on any date logic. When O wants to test before committing, local commits plus a final `git reset <base>` worked well.
 

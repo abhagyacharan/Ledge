@@ -215,7 +215,7 @@ The build happens in its own git worktree on `feat/plans-redesign`, because the 
 - **Depends on:** none
 - **Files:**
   - `src/modules/planner/` (schema, json-schema, prompt, resolve, fake, plan-view, actions, and new `plan-status.ts`, `plan-edit.ts`, `goal-hint.ts`, `change.ts`, with tests);
-  - `src/server/planner.ts`, `src/server/data/plans.ts`;
+  - `src/server/planner.ts`, `src/server/data/plans/` (a folder since 2026-12-01);
   - the task row data query (add `planId`, `planTitle`, `planPhase` to the rows Today, Upcoming and the overview use);
   - the new shared components `src/modules/planner/components/shared/` (`plan-timeline.tsx`, `status-pill.tsx`, moved from plans/, `ask-ledge-chips.tsx`);
   - `tests/integration/planner*.test.ts`.

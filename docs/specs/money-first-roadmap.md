@@ -112,7 +112,7 @@ Realistically, 1 to 5 (and 7 if 6 is unblocked) fit by tomorrow night; the rest 
 
 ## 15. Play Store listing (TWA)
 
-- **What:** route A in `docs/specs/android-app.md`: a Trusted Web Activity made with Bubblewrap, so Ledge is on the Play Store, opens full screen and keeps its push reminders.
+- **What:** a Trusted Web Activity made with Bubblewrap, so Ledge is on the Play Store, opens full screen and keeps its push reminders.
 - **New:** an `android/` folder, a `/.well-known/assetlinks.json` route (the proxy must let it through; that file is being edited by the public page session, so this waits until that work is committed), store listing text and screenshots.
 - **Blocking:** O's Google Play developer account (one-time USD 25 fee, identity check), the final hostname, and an app signing key O keeps safe.
 
@@ -188,7 +188,7 @@ Done when: integration test for the aggregates and ownership; phone and desktop,
 
 ### wp5: budget and safe to spend
 
-Files: `src/modules/expenses/safe-to-spend.ts` (pure), `src/server/data/safe-to-spend.ts`, `src/modules/expenses/components/safe-to-spend-card.tsx`, `src/modules/home/safe-to-spend-line.tsx`, `src/modules/account/components/money-section.tsx` (budget field), budget actions, tests.
+Files: `src/modules/expenses/safe-to-spend.ts` (pure), `src/server/data/safe-to-spend.ts`, `src/modules/expenses/components/safe-to-spend-card.tsx`, the Home money row in `src/app/(app)/page.tsx`, `src/modules/account/components/money-section.tsx` (budget field), budget actions, tests.
 Do: the budget rule above, salary-cycle aware (`money-period.ts`); Summary card (left, per day, spent, what is still due, 80% and 100% states); Home line component; budget field in Settings › Money.
 Done when: unit tests (cycle and month, month end, over budget, no budget); phone and desktop, light and dark; typecheck, lint, test pass.
 

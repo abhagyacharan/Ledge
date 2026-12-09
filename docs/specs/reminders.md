@@ -171,7 +171,7 @@ Out of scope: scheduler, task drawer, quick add.
 
 Model: sonnet
 Depends on: wp1
-Files: `src/modules/todos/components/reminder-field.tsx` (new), `task-drawer.tsx`, `task-panel.tsx`, `quick-add.tsx`, `task-row.tsx`, `routine-row.tsx`, `types.ts`, `src/modules/todos/actions/tasks.ts`, `src/server/data/tasks.ts` (duplicate copies the reminder; detail includes it), `src/server/data/views.ts` (rows carry `hasReminder`), related tests
+Files: `src/modules/todos/components/reminder-field.tsx` (new), `task-drawer.tsx`, `task-panel.tsx`, `quick-add.tsx`, `task-row.tsx`, `routine-row.tsx`, `types.ts`, `src/modules/todos/actions/tasks.ts`, `src/server/data/tasks/` (a folder since 2026-12-01) (duplicate copies the reminder; detail includes it), `src/server/data/views.ts` (rows carry `hasReminder`), related tests
 Do: §3 and §5 in the task UI: a Reminder row under the due date (None, At due time, the before choices, Custom with date and time; disabled with a hint when the task has no date; shows "From your default" when the default applies), the same in quick add's More options, the bell on rows, actions with `guarded()`, Zod and ownership; hidden entirely when push is not configured.
 Done when: setting, changing and clearing a reminder works in the drawer and quick add on desktop and phone, light and dark, by keyboard; duplicate copies it; integration test for the actions' ownership; typecheck, lint and tests pass.
 Out of scope: Settings, scheduler, service worker.

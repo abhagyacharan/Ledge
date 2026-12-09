@@ -6,40 +6,42 @@ If a word is unfamiliar, look it up in [glossary.md](glossary.md).
 
 ## What is Ledge?
 
-Ledge is a private app for managing your own life. You run it on your own computer at home, and only you use it. Version 0.1 has four parts:
+Ledge is an app for managing your own life: tasks, money, a daily journal and goal plans in one calm place. It started as a private app on a computer at home, used by one person. Since 10 December 2026 it is **version 1.0.0**: it runs on a free cloud server, anyone can sign up, and a paid Premium plan (₹89 a month) removes the monthly limits on the AI features. Its parts:
 
-1. **Sign in.** A way to create your account and log in, so nobody else can see your things.
-2. **A to-do list.** The main part. Capture tasks, set due dates, group them in lists, tag them, and see them in views like "Today" and "Upcoming".
-3. **An expense tracker.** Your Google Sheet, built in: income, EMIs and loans, expenses and investments, with a summary by month and by year.
-4. **A journal.** One private page per day, with plain facts about the day (tasks done, money spent) at the top, a mood, and your own words.
+1. **Sign in.** Email (checked with a link) or Google, so nobody else can see your things.
+2. **Tasks.** Capture tasks, set due dates, group them in lists, repeat them, get reminders on your phone, and see them in views like "Today" and "Upcoming".
+3. **An expense tracker.** Your Google Sheet, built in: income, EMIs and loans, expenses and investments, by month or by salary cycle, with a budget that says how much is safe to spend until payday.
+4. **A journal.** One private page per day, with plain facts about the day at the top, a mood, your own words, and an optional PIN lock.
+5. **Plans and voice.** Describe a goal and get a plan of tasks; hold + and speak to add things, in eleven languages.
 
-Later it can grow: a calendar, notes, a goals page, a public portfolio.
+[What building it taught](../retrospective.md) is written up separately, mistakes included.
 
 ## How the work is split into phases
 
-The work is done in thirteen steps, called phases, always in the same order. A phase is "done" only when its checklist is finished and the automatic checks pass.
+The work was done in steps called phases. A phase is "done" only when its checklist is finished and the automatic checks pass. The first plan had ten phases; new ones were added as Ledge grew, which is why there are twenty.
 
-| Phase | Name                          | Status                                                 | Read                                                                   |
-| ----- | ----------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------- |
-| 0     | Scaffold (the empty workshop) | Done (2026-11-10)                                      | [phase-0-scaffold.md](phase-0-scaffold.md)                             |
-| 1     | Auth (sign in and sign up)    | Done (2026-11-10); Google and reset added 2026-11-23   | [phase-1-auth.md](phase-1-auth.md)                                     |
-| 2     | Data model                    | Done (2026-11-10)                                      | [phase-2-data-model.md](phase-2-data-model.md)                         |
-| 3     | Lists, tasks and tags         | Done (2026-11-10)                                      | [phase-3-lists-tasks-tags.md](phase-3-lists-tasks-tags.md)             |
-| 4     | Views (Today, Upcoming...)    | Done (2026-11-10)                                      | [phase-4-views.md](phase-4-views.md)                                   |
-| 5     | Safety (undo, trash, keys)    | Done (2026-11-10)                                      | [phase-5-safety.md](phase-5-safety.md)                                 |
-| 6     | Polish                        | Done (2026-11-10)                                      | [phase-6-polish.md](phase-6-polish.md)                                 |
-| 7     | Expense tracker               | Done (2026-11-11)                                      | [phase-7-expense-tracker.md](phase-7-expense-tracker.md)               |
-| 8     | Frontend redesign             | Done (2026-11-11)                                      | [phase-8-redesign.md](phase-8-redesign.md)                             |
-| 9     | Deploy and backup             | Built, you deploy                                      | [phase-9-deploy-and-backup.md](phase-9-deploy-and-backup.md)           |
-| 10    | Extra features (if time)      | In progress                                            | [phase-10-extra-features.md](phase-10-extra-features.md)               |
-| 11    | Journal                       | Built (2026-11-12), browser tests not run yet          | [phase-11-journal.md](phase-11-journal.md)                             |
-| 12    | Voice capture                 | Built (2026-11-15), not tried with a real Groq key yet | [phase-12-voice.md](phase-12-voice.md)                                 |
-| 13    | Installable app (PWA)         | Built (2026-11-21), not tried on a phone yet           | [phase-13-installable-app.md](phase-13-installable-app.md)             |
-| 14    | Goal planner, more languages  | Built (2026-11-22), other languages not spoken yet     | [phase-14-planner-and-languages.md](phase-14-planner-and-languages.md) |
-| 15    | Plans                         | Built (2026-11-23), redesigned 2026-11-26              | [phase-15-plans.md](phase-15-plans.md)                                 |
-| 16    | Task reminders                | Built (2026-11-24), not tried on a phone yet           | [phase-16-reminders.md](phase-16-reminders.md)                         |
-| 18    | Money first (sprint 1)        | Merged (2026-12-02); phone not tried yet               | [phase-18-money-first.md](phase-18-money-first.md)                     |
-| 19    | Going public (sprint 2)       | Built (2026-12-02), pull request waiting for O         | [phase-19-going-public.md](phase-19-going-public.md)                   |
+| Phase | Name                          | Status                                               | Read                                                                   |
+| ----- | ----------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| 0     | Scaffold (the empty workshop) | Done (2026-11-10)                                    | [phase-0-scaffold.md](phase-0-scaffold.md)                             |
+| 1     | Auth (sign in and sign up)    | Done (2026-11-10); Google and reset added 2026-11-23 | [phase-1-auth.md](phase-1-auth.md)                                     |
+| 2     | Data model                    | Done (2026-11-10)                                    | [phase-2-data-model.md](phase-2-data-model.md)                         |
+| 3     | Lists, tasks and tags         | Done (2026-11-10)                                    | [phase-3-lists-tasks-tags.md](phase-3-lists-tasks-tags.md)             |
+| 4     | Views (Today, Upcoming...)    | Done (2026-11-10)                                    | [phase-4-views.md](phase-4-views.md)                                   |
+| 5     | Safety (undo, trash, keys)    | Done (2026-11-10)                                    | [phase-5-safety.md](phase-5-safety.md)                                 |
+| 6     | Polish                        | Done (2026-11-10)                                    | [phase-6-polish.md](phase-6-polish.md)                                 |
+| 7     | Expense tracker               | Done (2026-11-11)                                    | [phase-7-expense-tracker.md](phase-7-expense-tracker.md)               |
+| 8     | Frontend redesign             | Done (2026-11-11)                                    | [phase-8-redesign.md](phase-8-redesign.md)                             |
+| 9     | Deploy and backup             | Live (home server, then Oracle's free cloud)         | [phase-9-deploy-and-backup.md](phase-9-deploy-and-backup.md)           |
+| 10    | Extra features (if time)      | In progress                                          | [phase-10-extra-features.md](phase-10-extra-features.md)               |
+| 11    | Journal                       | Built (2026-11-12), browser tests not run yet        | [phase-11-journal.md](phase-11-journal.md)                             |
+| 12    | Voice capture                 | Built (2026-11-15), in use with the real Groq key    | [phase-12-voice.md](phase-12-voice.md)                                 |
+| 13    | Installable app (PWA)         | Built (2026-11-21), in daily use on a phone          | [phase-13-installable-app.md](phase-13-installable-app.md)             |
+| 14    | Goal planner, more languages  | Built (2026-11-22), other languages not spoken yet   | [phase-14-planner-and-languages.md](phase-14-planner-and-languages.md) |
+| 15    | Plans                         | Built (2026-11-23), redesigned 2026-11-26            | [phase-15-plans.md](phase-15-plans.md)                                 |
+| 16    | Task reminders                | Built (2026-11-24), not tried on a phone yet         | [phase-16-reminders.md](phase-16-reminders.md)                         |
+| 17    | Salary cycle                  | Built (2026-11-30)                                   | [salary-cycle.md](salary-cycle.md)                                     |
+| 18    | Money first (sprint 1)        | Merged (2026-12-02); phone not tried yet             | [phase-18-money-first.md](phase-18-money-first.md)                     |
+| 19    | Going public (sprint 2)       | Live (2026-12-10), version 1.0.0                     | [phase-19-going-public.md](phase-19-going-public.md)                   |
 
 ## Other pages
 
@@ -47,7 +49,7 @@ The work is done in thirteen steps, called phases, always in the same order. A p
 - [The new Settings](settings.md): one section at a time, the profile picture, devices, change password, the Google button under the form, and no tab bar on Settings on a phone (23 November 2026).
 - [The public site](public-site.md): what signed-out visitors see at Ledge's address and the Install page, rebuilt from your new design (21 November 2026, redesigned 3 December 2026).
 - [How the tests work](how-tests-work.md): where test data comes from, why tests were slow, and how they were sped up.
-- [What comes next](whats-next.md): the plan for after deployment (automatic updates, a glass look, smarter search, a phone app, open source). The glass look was tried and dropped; only the floating phone bar stayed. Smarter search and the phone app are on hold (14 November 2026). It also describes a new idea, the Work page with a daily briefing, which is a written proposal only. The rest is not built yet.
+- [What comes next](whats-next.md): what is still open after the launch, and the ideas that might come later (updated 9 December 2026).
 - [Glossary](glossary.md): plain meanings of technical words.
 
 ## What each future phase will do, in one paragraph

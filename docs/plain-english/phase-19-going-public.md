@@ -1,6 +1,6 @@
 # Phase 19: getting Ledge ready for other people
 
-**Status:** built on its own branch, waiting for O to merge it. Not yet tried with a real Razorpay account, real emails or on Oracle.
+**Status:** live since 10 December 2026. Ledge runs on Oracle's free cloud server, Razorpay approved the account, and a real ₹89 payment turned Premium on. Backups are copied off the server every night.
 
 ## What changed and why
 
@@ -29,7 +29,7 @@
 
 ## Not checked yet
 
-A real payment in Razorpay's test mode, real verification emails, phone screens of the new pages, the end-to-end tests, and the Oracle steps.
+The end-to-end tests, light mode, a practice restore of a backup on the Oracle server, and Google's check of the app's name and logo (the domain was verified on 10 December; Google is asked again after a day). Payments from outside India are not possible yet: only Indian payments work through Razorpay.
 
 ## Version 1.0.0
 

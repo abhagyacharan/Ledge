@@ -1080,3 +1080,13 @@ O: "Whenever I open Ledge site or app or anything, I want dark mode to be the de
 
 - **Decision:** every password field on sign in, sign up and reset password has a show or hide button (in `src/modules/auth/form-field.tsx`), like the Settings fields and the journal unlock already had. The journal PIN pad stays as dots. E2e tests find the field with `getByLabel("Password", { exact: true })` so the button's "Show password" label doesn't clash.
 - **Reason:** O asked (2026-12-10); typing a long password blind on a phone is error-prone.
+
+## 2026-12-09: Retrospective, a reusable playbook, and a leaner CLAUDE.md
+
+- **Retrospective:** `docs/retrospective.md` records what worked and what went wrong over the month (scope without a gate, design after code, late phone testing, verification debt, lessons not applied), with the evidence from this log and git.
+- **Playbook:** `playbook/` is a reusable kit for future projects made from those lessons: `PLAYBOOK.md` (the workflow), `LESSONS.md`, skills `kickoff`, `user-flows`, `build-feature`, `go-live` (runbooks for a home server, Oracle, email and Google sign-in, Razorpay, payments abroad, a launch checklist) and `retro`, and generic `implementer` and `reviewer` agents. It is laid out as a Claude Code plugin so it can become its own repository. It is not loaded in Ledge sessions (not under `.claude/`).
+- **CLAUDE.md** rewritten in place (563 to about 400 lines, section numbers kept): facts brought up to date (live on Oracle with Razorpay, v1.0.0, billing no longer a non-goal), the layout and status condensed, §14 reduced to the phase table and one list of open items, the licence added to §16 as an open question. Sessions now **search** this log for the area they touch instead of reading it whole (it is over 40,000 tokens). New rule §2.12: a list of tweaks is done in one session with one commit per item.
+- **Retired:** `docs/reference/claude-md-changelog.md` and `docs/reference/test-runs.md` (both duplicated git history); CLAUDE.md §18 now points to `git log -- CLAUDE.md`, and the status snapshot keeps only the latest test run.
+- **build-feature skill:** the worktree lesson recorded three times is now in the skill itself (every worktree brief starts by resetting to the feature branch), with the real-import and stale-server notes.
+- **Licence:** still open. The repository is public with no licence, which means nobody may reuse the code. Options were given to O in chat.
+- **Reason:** O asked for a retrospective, a better workflow for the next projects, and the docs tidied and brought up to date with Razorpay and Oracle (2026-12-09).

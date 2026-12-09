@@ -1,37 +1,83 @@
 # Ledge
 
-A self-hosted personal life-management app: tasks, money, a daily journal and goal plans in one place. Run on a home server with Docker Compose and reached over HTTPS through a Cloudflare Tunnel.
+**The everyday ledger.** Tasks, money, a daily journal and goal plans in one calm app, built phone first. Free to use, with a Premium plan for heavier AI use.
 
-Built with Next.js 16 (App Router), TypeScript, Tailwind and shadcn/ui, PostgreSQL with Drizzle, and Better Auth.
+**Live:** https://ledge.abhagyacharan.xyz/ · **Version:** 1.0.0 (launched December 2026)
 
-Try it out here: https://ledge.abhagyacharan.xyz/
+<p>
+  <img src="public/site/phone-home-dark.png" alt="Ledge Home on a phone: greeting, what is due today, money left until salary" width="23%" />
+  <img src="public/site/phone-money-dark.png" alt="Expense Tracker summary on a phone" width="23%" />
+  <img src="public/site/phone-plans-dark.png" alt="A goal plan on a phone" width="23%" />
+  <img src="public/site/phone-journal-dark.png" alt="A journal day on a phone" width="23%" />
+</p>
+
+<img src="public/site/laptop-tasks-dark.png" alt="The Tasks overview on a laptop" width="94%" />
 
 ## What's in it
 
-| Module          | What it does                                                                                                                                                                       | Spec                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Tasks           | Overview, Today, Upcoming, All, Completed and your lists; subtasks, repeats, natural-language quick add, drag to reorder, Undo, Trash, search, keyboard shortcuts, command palette | [CLAUDE.md §6](CLAUDE.md)                                          |
-| Expense Tracker | Summary, income, EMIs and loans, expenses and investments by month or year; PDF reports                                                                                            | [docs/specs/expenses.md](docs/specs/expenses.md)                   |
-| Journal         | One private page per day with the day's facts and mood; optional PIN lock                                                                                                          | [docs/specs/journal.md](docs/specs/journal.md)                     |
-| Plans           | Describe a goal, answer a few questions, review the suggested tasks and add them as a plan                                                                                         | [docs/specs/plans-module.md](docs/specs/plans-module.md)           |
-| Voice capture   | Hold + and speak tasks and expenses, in eleven languages; always reviewed before saving                                                                                            | [docs/specs/voice.md](docs/specs/voice.md)                         |
-| Account         | Email and password or Google sign-in, forgot password, devices, export (JSON and CSV), delete account                                                                              | [docs/specs/auth-google-reset.md](docs/specs/auth-google-reset.md) |
+| Module            | What it does                                                                                                                                           | Spec                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Tasks             | Overview, Today, Upcoming, lists, subtasks, repeats and routines, natural-language quick add, drag to reorder, swipe, Undo, Trash, search, shortcuts   | [CLAUDE.md §6](CLAUDE.md)                                                      |
+| Expense Tracker   | Income, EMIs and loans, expenses, investments by month, salary cycle or year; budget with "safe to spend until salary"; repeating entries; PDF reports | [expenses](docs/specs/expenses.md), [salary cycle](docs/specs/salary-cycle.md) |
+| Journal           | One private page per day with the day's facts and mood; optional PIN lock                                                                              | [journal](docs/specs/journal.md)                                               |
+| Plans             | Describe a goal, answer a few questions, review the suggested tasks and add them as a plan; ask Ledge to change a task                                 | [plans](docs/specs/plans-redesign.md)                                          |
+| Voice capture     | Hold + and speak tasks and expenses in eleven languages; always reviewed before saving                                                                 | [voice](docs/specs/voice.md)                                                   |
+| Reminders         | Push notifications for tasks, bills and EMIs, even with the app closed; Done, Snooze and Paid buttons                                                  | [reminders](docs/specs/reminders.md)                                           |
+| Wrapped           | The year in review as a story with a shareable card                                                                                                    | [money first](docs/specs/money-first-roadmap.md)                               |
+| Account           | Email (verified) or Google sign-in, forgot password, devices, export (JSON and CSV), delete account, feedback                                          | [auth](docs/specs/auth-google-reset.md)                                        |
+| Plans and billing | Free (3 plans and 30 voice captures a month) or Premium (₹89 a month, ₹799 a year) through Razorpay; India only for now; an owner view at `/admin`     | [going public](docs/specs/going-public.md)                                     |
 
-It installs to a phone's home screen as an app ([docs/specs/pwa.md](docs/specs/pwa.md)). Plans and voice need a Groq API key; everything else works without outside services.
+It installs to a phone's home screen as an app (a PWA: [pwa](docs/specs/pwa.md)), in light and dark (dark by default). Voice and Plans need a Groq API key; reminders need VAPID keys; billing needs Razorpay keys. Without them, those features stay off and everything else works.
 
-**Status:** in daily use by its owner, being deployed to the home server. Phase-by-phase progress is in [CLAUDE.md §14](CLAUDE.md); decisions are in [docs/decisions.md](docs/decisions.md). New to this? Read the non-technical write-ups in [docs/plain-english](docs/plain-english/README.md).
+## How it works
 
-## Repository layout
+```mermaid
+flowchart LR
+  subgraph Devices
+    P[Phone<br/>installed PWA]
+    L[Laptop browser]
+  end
+  subgraph Edge[Cloudflare]
+    CF[DNS and HTTPS]
+    T[Tunnel<br/>outbound only]
+  end
+  subgraph Server[Oracle Cloud Always Free · ARM · Docker Compose]
+    APP[Next.js app<br/>pages · server actions · API routes<br/>reminder tick every 30 s]
+    MIG[migrate<br/>one-shot]
+    DB[(Postgres 18<br/>port not published)]
+    BK[backup<br/>nightly · age]
+  end
+  OFF[(Off-site copy<br/>rclone)]
+  G[Groq<br/>speech · language model]
+  R[Resend<br/>email]
+  RZ[Razorpay<br/>checkout · subscriptions]
+  GO[Google<br/>sign-in]
+  PUSH[Push services<br/>FCM · Apple · Mozilla]
 
-The root holds only files that tools look for there: `package.json` and `pnpm-*` (packages), `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `.prettier*`, `vitest.config.mts`, `playwright.config.ts`, `drizzle.config.ts`, `components.json` (shadcn), `Dockerfile` and `docker-compose*.yml` (deploy; the `.dev` file only publishes the database port on your machine), `.env*.example` (settings templates), and `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md` (notes for coding agents). The app is in `src/`, tests in `tests/`, server scripts in `scripts/`, and specs in `docs/`.
+  P & L -->|HTTPS| CF --> T --> APP
+  APP <-->|SQL| DB
+  MIG -.-> DB
+  BK -.-> DB
+  BK -.-> OFF
+  APP -->|audio, text| G
+  APP -->|verify, reset, feedback| R
+  APP -->|create subscription| RZ
+  RZ -->|signed webhook| APP
+  APP <-->|OAuth| GO
+  APP -->|Web Push| PUSH --> P
+```
 
-## Documentation
+- **One server, no open ports.** Cloudflare's tunnel is an outbound connection from the server, so nothing listens on the internet. The same Compose file runs on a home server.
+- **Every query is filtered by the signed-in user**, and the database enforces it too (composite foreign keys on `(id, user_id)`).
+- **Money is integer paise; dates are "floating"** and read in each person's time zone.
+- **AI calls go through the server only**, with strict JSON schemas, a daily limit per person, and usage stored as counts (never the text).
+- **Premium is set only from Razorpay's signed webhook** (or a signed checkout answer), after re-reading the subscription from Razorpay.
 
-- [docs/README.md](docs/README.md): a map of every doc (specs, design, guides, decisions, ideas).
-- [docs/guides/deploy.md](docs/guides/deploy.md): step-by-step deploy to a home server.
-- [docs/guides/deploy-oracle.md](docs/guides/deploy-oracle.md): the same on Oracle Cloud's free ARM machine.
-- [docs/plain-english/](docs/plain-english/README.md): the whole project explained without jargon.
-- [CLAUDE.md](CLAUDE.md): working rules, stack, layout and current status.
+A designed version of this diagram can be made from [docs/design/prompts/system-design.md](docs/design/prompts/system-design.md).
+
+## Tech stack
+
+Next.js 16 (App Router) and TypeScript · Tailwind, shadcn/ui, Base UI, Motion · PostgreSQL 18 with Drizzle · Better Auth · Zod · Groq (Whisper and a language model) · Resend · Web Push · Razorpay · Vitest and Playwright with axe · Docker Compose and Cloudflare Tunnel · GitHub Actions (checks and gitleaks).
 
 ## Setup
 
@@ -46,86 +92,82 @@ pnpm db:seed                # optional: demo data (demo@ledge.test / demo-passwo
 pnpm dev                    # http://localhost:3000
 ```
 
-Port 5433 (not 5432) avoids clashing with other local Postgres containers. If you change it, update `DATABASE_URL` and `docker-compose.dev.yml`.
+Port 5433 (not 5432) avoids clashing with other local Postgres containers. In development, emails (verification, reset) print in the dev server's console, and `VOICE_FAKE=1` answers voice and planner requests from built-in rules without Groq.
 
 ## Environment variables
 
-Copy `.env.example` to `.env` and fill it in.
+Copy `.env.example` to `.env` and fill it in. Each optional group turns one feature on; a test checks that `docker-compose.yml` passes every variable to the app.
 
-| Name                                                | Purpose                                                                              |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `DATABASE_URL`                                      | Postgres connection string                                                           |
-| `BETTER_AUTH_SECRET`                                | Long random string (32+ chars) used by Better Auth                                   |
-| `BETTER_AUTH_URL`                                   | Public base URL of the app                                                           |
-| `ALLOW_SIGNUP`                                      | `true` or `false`. Set to `false` on the server after creating the owner account     |
-| `TZ`                                                | Server timezone (`Asia/Kolkata`)                                                     |
-| `CLIENT_IP_HEADER` (optional)                       | Header a proxy sets to the visitor's address (`cf-connecting-ip` behind Cloudflare)  |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (opt.)   | Turn on "Continue with Google" (setup: docs/specs/auth-google-reset.md)              |
-| `RESEND_API_KEY`, `EMAIL_FROM` (optional)           | Send password-reset emails. Unset in development: the link prints in the console     |
-| `GROQ_API_KEY` (optional)                           | Turns voice capture on (docs/specs/voice.md). Empty: voice is off                    |
-| `VOICE_FAKE` (optional)                             | `1` answers voice requests from built-in examples, without Groq (testing)            |
-| `GROQ_TRANSCRIBE_MODEL`, `GROQ_PARSE_MODEL` (opt.)  | Groq model ids; defaults `whisper-large-v3-turbo`, `openai/gpt-oss-120b`             |
-| `VOICE_DAILY_LIMIT` (optional)                      | Voice and planner requests per person per day (default 30, about 15 spoken commands) |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (optional)  | Task reminders as push notifications (docs/specs/reminders.md). `pnpm push:keys`     |
-| `VAPID_SUBJECT` (optional)                          | `mailto:` or `https:` contact for the push services. All three VAPID vars or none    |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Credentials for the Postgres container; must match `DATABASE_URL`                    |
-| `TEST_DATABASE_URL` (optional)                      | Overrides the integration-test database (default: `ledge_test` on the same server)   |
+| Name                                                                                               | Purpose                                                                                                           |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                                     | Postgres connection string                                                                                        |
+| `BETTER_AUTH_SECRET`                                                                               | Long random string (32+ chars)                                                                                    |
+| `BETTER_AUTH_URL`                                                                                  | Public base URL of the app (https in production)                                                                  |
+| `ALLOW_SIGNUP`                                                                                     | `true` or `false`                                                                                                 |
+| `TZ`                                                                                               | Server timezone (`Asia/Kolkata`)                                                                                  |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`                                                | The Postgres container's credentials; must match `DATABASE_URL`                                                   |
+| `CLIENT_IP_HEADER` (optional)                                                                      | The header a proxy sets to the visitor's address (`cf-connecting-ip` behind Cloudflare)                           |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (optional)                                              | "Continue with Google"                                                                                            |
+| `RESEND_API_KEY`, `EMAIL_FROM` (optional)                                                          | Verification, reset and feedback emails. Needed in production for open sign-up                                    |
+| `GROQ_API_KEY` (optional)                                                                          | Voice capture and Plans. `VOICE_FAKE`, `GROQ_TRANSCRIBE_MODEL`, `GROQ_PARSE_MODEL`, `VOICE_DAILY_LIMIT` tune them |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (optional)                                | Reminders as push notifications; make a pair with `pnpm push:keys`                                                |
+| `OWNER_EMAIL` (optional)                                                                           | This account has no monthly limits and sees `/admin`                                                              |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_ID` (optional) | Free and Premium plans; without all four, billing is off and nobody has limits                                    |
+| `RAZORPAY_PLAN_ID_YEARLY` (optional)                                                               | The yearly plan; without it only monthly is offered                                                               |
+| `TEST_DATABASE_URL` (optional)                                                                     | Overrides the integration-test database (default `ledge_test`)                                                    |
 
-## Run
-
-| Command                                                   | What it does                                   |
-| --------------------------------------------------------- | ---------------------------------------------- |
-| `pnpm dev`                                                | Dev server                                     |
-| `pnpm build && pnpm start`                                | Production build and server                    |
-| `pnpm db:up` / `db:generate` / `db:migrate` / `db:studio` | Database container, migrations, Drizzle Studio |
-
-The full command list is in CLAUDE.md §10.
+The server's template, `.env.production.example`, adds `TUNNEL_TOKEN`, `APP_PORT`, `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT` and `BACKUP_AGE_RECIPIENT`.
 
 ## Test
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
+pnpm typecheck && pnpm lint && pnpm test     # about 1,400 unit and integration tests against a real Postgres
+pnpm test:e2e                                # Playwright, desktop and phone, with an accessibility audit
 ```
 
-`pnpm test` needs the dev database running (`pnpm db:up`). It creates a separate `ledge_test` database and migrates it automatically; your dev data is never touched.
-
-End-to-end tests drive a real browser (desktop and phone sizes, including an accessibility audit):
-
-```bash
-pnpm test:e2e
-```
-
-They need the dev database running (`pnpm db:up`) and the Chrome browser installed (no download needed). They use their own database (`ledge_e2e`) and their own server on port 3100, re-seeded on every run, so your dev data and any running `pnpm dev` are not touched.
-
-Unit and integration tests take about 15 seconds. Tests that only need a user use `createUser` (`tests/helpers/fast-users.ts`), which skips slow password hashing.
+`pnpm test` creates and migrates its own `ledge_test` database; `pnpm test:e2e` uses `ledge_e2e` and its own server on port 3100. Your dev data is never touched. CI runs typecheck, lint, format, the tests and a secret scan on every push.
 
 ## Deploy
 
-Ledge runs on a home server with Docker Compose and is reached over HTTPS through a Cloudflare Tunnel (no router ports are opened). **The full step-by-step guide is [docs/guides/deploy.md](docs/guides/deploy.md).** In short, on the server:
+Ledge runs anywhere Docker Compose does, reached over HTTPS through a Cloudflare Tunnel with no inbound ports.
+
+- **Oracle Cloud Always Free (where it runs now):** [docs/guides/deploy-oracle.md](docs/guides/deploy-oracle.md)
+- **A home server:** [docs/guides/deploy.md](docs/guides/deploy.md) (the full step-by-step reference)
+- **Payments:** [docs/guides/razorpay.md](docs/guides/razorpay.md) (test mode, activation, going live)
+
+In short, on the server:
 
 ```bash
 cp .env.production.example .env   # fill in the secrets and your https address
 mkdir -p backups
-docker compose up -d --build                # database, migrations, app, nightly backups
-curl http://127.0.0.1:3000/api/health       # {"status":"ok"} when the app can reach the database
+docker compose up -d --build      # db, one-shot migrate, app, nightly backup
+curl http://127.0.0.1:3000/api/health
+sh scripts/deploy.sh              # later updates: backup, pull, rebuild, health check, prune
 ```
-
-Then add Ledge as one more route on the server's existing Cloudflare tunnel (`ledge.<your-domain>` → `http://localhost:3000` when cloudflared runs as a system service), as step 6 of the guide explains. A server without a tunnel can run the bundled connector instead: put the tunnel token in `TUNNEL_TOKEN` and start with `docker compose --profile tunnel up -d`.
-
-What is in the stack (`docker-compose.yml`): `db` (Postgres 18, named volume, port not published), `migrate` (one-shot: applies new migrations, then exits), `app` (the Next.js standalone server as a non-root user, port bound to 127.0.0.1 only), `cloudflared` (only with `--profile tunnel`), `backup` (nightly dump). The image is built by the multi-stage `Dockerfile`. A build needs internet access once (packages and fonts); the running app does not.
-
-Update later: `sh scripts/deploy.sh` (safety backup, `git pull --ff-only`, rebuild, health check, prune old images; migrations run automatically; see `docs/guides/deploy.md` §10). After creating your account, set `ALLOW_SIGNUP=false` in `.env` and run `docker compose up -d`.
 
 ## Backup and restore
 
-The `backup` container writes a gzip dump of the database every night at 02:30 India time (21:00 UTC) to `./backups/daily` (newest 14 kept) and copies Sunday's into `./backups/weekly` (newest 8 kept). **A backup on the same disk is not enough: copy `./backups` off the machine** (rclone or a second disk; see the guide, step 9.2).
+The `backup` container dumps the database every night at 02:30 India time into `./backups/daily` (14 kept) and `./backups/weekly` (8 kept), optionally encrypted with [age](https://age-encryption.org) (`BACKUP_AGE_RECIPIENT`). **Copy `./backups` off the machine** (rclone; guide §9.2).
 
 ```bash
-docker compose run --rm --entrypoint "sh /backup.sh once" backup     # a backup right now
-sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz        # practice restore into a scratch database
-sh scripts/restore.sh backups/daily/ledge-2026-11-12-2100.sql.gz --live # REPLACE the live database (asks you to type RESTORE)
+docker compose run --rm --entrypoint "sh /backup.sh once" backup          # a backup now
+sh scripts/restore.sh backups/daily/<file>.sql.gz                          # practice restore into a scratch database
+sh scripts/restore.sh backups/daily/<file>.sql.gz --live                   # replace the live database (asks you to type RESTORE)
+sh scripts/restore.sh backups/daily/<file>.sql.gz.age --identity <keyfile> # an encrypted backup
 ```
 
-To encrypt backups with [age](https://age-encryption.org) before they are copied off the machine, set `BACKUP_AGE_RECIPIENT` (a public key, `age1...`) in `.env`; files then end in `.sql.gz.age`. Keep the private key off the server. Restore one with `sh scripts/restore.sh <file>.sql.gz.age --identity <keyfile>` (guide, step 9.2a).
+## Documentation
 
-The restore (scratch and live) was tested on a development machine against a real dump. Test it once on your own server too (guide, step 9.3).
+- [docs/README.md](docs/README.md): a map of every doc (specs, design, guides, decisions, ideas).
+- [docs/retrospective.md](docs/retrospective.md): what building Ledge taught, mistakes included.
+- [docs/plain-english/](docs/plain-english/README.md): the whole project explained without jargon.
+- [CLAUDE.md](CLAUDE.md): working rules, stack, layout and current status (read by coding agents).
+- [playbook/](playbook/README.md): the reusable workflow kit for the next project (skills, agents, runbooks).
+
+## Repository layout
+
+The app is in `src/` (routes in `src/app`, one folder per feature in `src/modules`, server-only code in `src/server`), tests in `tests/`, server scripts in `scripts/`, docs in `docs/`. The root holds only files tools look for there, plus `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` (notes for coding agents).
+
+## Licence
+
+No licence has been chosen yet, so the code is visible but all rights are reserved.
