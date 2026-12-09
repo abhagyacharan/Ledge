@@ -24,7 +24,7 @@ test("sign up shows Check your inbox, sign-in waits for the link, then lets you 
   );
   await page.getByLabel("Name").fill("Verify Person");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
 
   // No session yet: the page asks for the link instead of entering the app.
@@ -36,7 +36,7 @@ test("sign up shows Check your inbox, sign-in waits for the link, then lets you 
 
   // Signing in unverified is refused with a clear message and a resend.
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("Confirm your email first.")).toBeVisible();
   await page.getByRole("button", { name: "Send the link again" }).click();

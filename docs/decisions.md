@@ -1075,3 +1075,8 @@ O: "Whenever I open Ledge site or app or anything, I want dark mode to be the de
 
 - **Decision:** wherever prices show (the public pricing section, /pricing, Settings › Billing for Free accounts) one line says Premium is paid in Indian rupees through Razorpay, for now from India only (`PREMIUM_REGION_NOTE` in `src/config/legal.ts`). /install shows O's ten real phone screenshots, with the steps reworded to match what Chrome and Safari show today.
 - **Reason:** O asked whether a US visitor sees ₹89 (yes) and chose to say so rather than show other currencies; Razorpay here is set up for Indian payments.
+
+## 2026-12-10: Show password on the sign-in pages
+
+- **Decision:** every password field on sign in, sign up and reset password has a show or hide button (in `src/modules/auth/form-field.tsx`), like the Settings fields and the journal unlock already had. The journal PIN pad stays as dots. E2e tests find the field with `getByLabel("Password", { exact: true })` so the button's "Show password" label doesn't clash.
+- **Reason:** O asked (2026-12-10); typing a long password blind on a phone is error-prone.

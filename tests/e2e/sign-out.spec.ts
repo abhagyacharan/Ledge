@@ -9,7 +9,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 async function signIn(page: Page) {
   await page.goto("/sign-in", { waitUntil: "networkidle" });
   await page.getByLabel("Email").fill("demo@ledge.test");
-  await page.getByLabel("Password").fill("demo-password-123");
+  await page.getByLabel("Password", { exact: true }).fill("demo-password-123");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/:\d+\/$/, { timeout: 20_000 });
 }

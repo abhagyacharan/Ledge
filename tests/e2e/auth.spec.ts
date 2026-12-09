@@ -20,18 +20,18 @@ test("sign up, sign out, and sign in again", async ({ page }) => {
   await page.goto("/sign-up");
   await page.getByLabel("Name").fill("E2E Person");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("short");
+  await page.getByLabel("Password", { exact: true }).fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Use at least 10 characters")).toBeVisible();
 
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   // New accounts confirm their email first (verify-email.spec.ts); here we confirm it directly.
   await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
   await markEmailVerified(email);
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   // They then land on Home, which greets them and opens quick add in place.
   await expect(page).toHaveURL(/:\d+\/$/);
@@ -56,13 +56,13 @@ test("sign up, sign out, and sign in again", async ({ page }) => {
 
   // A wrong password gets one general message; the right one gets you in.
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByLabel("Password", { exact: true }).fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("form [role=alert]")).toHaveText(
     "That email and password don't match.",
   );
 
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
   // Home's Log a transaction button opens the expense sheet right there.
@@ -74,7 +74,7 @@ test("sign up, sign out, and sign in again", async ({ page }) => {
 test("an unknown email gets the same message as a wrong password", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill("nobody-here@ledge.test");
-  await page.getByLabel("Password").fill("whatever-it-is");
+  await page.getByLabel("Password", { exact: true }).fill("whatever-it-is");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("form [role=alert]")).toHaveText(
     "That email and password don't match.",
