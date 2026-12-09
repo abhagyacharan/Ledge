@@ -1090,3 +1090,8 @@ O: "Whenever I open Ledge site or app or anything, I want dark mode to be the de
 - **build-feature skill:** the worktree lesson recorded three times is now in the skill itself (every worktree brief starts by resetting to the feature branch), with the real-import and stale-server notes.
 - **Licence:** still open. The repository is public with no licence, which means nobody may reuse the code. Options were given to O in chat.
 - **Reason:** O asked for a retrospective, a better workflow for the next projects, and the docs tidied and brought up to date with Razorpay and Oracle (2026-12-09).
+
+## 2026-12-09: AGPL-3.0 licence and a drawn system diagram
+
+- **Decision:** the public repository is licensed under **AGPL-3.0-only** (`LICENSE`, the SPDX text; `"license"` in `package.json`; a notice in the README). The name Ledge and the logo are not licensed. The README's Mermaid chart is replaced by the light and dark system diagram drawn in Claude Design (`docs/design/system-design*.png`, prompt in `docs/design/prompts/system-design.md`).
+- **Reason:** O chose AGPL-3.0 (2026-12-09). It keeps the code open to read and self-host while anyone who runs a changed copy as a public service must share their changes, so a closed copy cannot compete with Premium. "Only" rather than "or later" keeps the choice of future licence versions with O. As the copyright holder, O is not bound by the licence for their own hosted Ledge.

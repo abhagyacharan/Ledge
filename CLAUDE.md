@@ -360,7 +360,7 @@ All phases are built and merged; detail of each is in `docs/reference/completed-
 2. Hostname and tunnel. **ANSWERED:** Cloudflare Tunnel (2026-11-11); the public address is in README.
 3. Single-user or multi-user? **ANSWERED 2026-12-02:** public sign-up with email verification, Free and Premium plans (`docs/specs/going-public.md`).
 4. Final app name and branding. **ANSWERED:** launched as Ledge with logo B (`docs/brand/`).
-5. Licence for the public repository (it is public and has no licence, so by default nobody may reuse the code). **OPEN.**
+5. Licence for the public repository. **ANSWERED 2026-12-09:** AGPL-3.0-only (`LICENSE`); the name and logo are not licensed.
 
 ---
 

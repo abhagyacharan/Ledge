@@ -139,4 +139,8 @@ The app is in `src/` (routes in `src/app`, one folder per feature in `src/module
 
 ## Licence
 
-No licence has been chosen yet, so the code is visible but all rights are reserved.
+Copyright (C) 2026 Bhagya Charan Aela.
+
+Ledge is free software under the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only). You may read, run, change and share it. If you run a changed copy as a service that other people use over a network, you must offer them the source of your changes under the same licence. It comes with no warranty.
+
+The licence covers the code only. The name Ledge and its logo are not licensed for use in other products.
