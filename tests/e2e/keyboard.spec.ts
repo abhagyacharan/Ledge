@@ -33,7 +33,7 @@ async function tabThrough(page: Page, count: number): Promise<Stop[]> {
 
 test("every stop on the Today screen shows a focus ring", async ({ page }) => {
   await page.goto("/today");
-  await expect(page.getByRole("heading", { level: 2, name: "Today" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   const stops = await tabThrough(page, 45);
   const hidden = stops.filter((s) => !s.visible).map((s) => s.what);
@@ -44,8 +44,12 @@ test("every stop on the Today screen shows a focus ring", async ({ page }) => {
 
 test("every stop on a list screen with a drag handle shows a focus ring", async ({ page }) => {
   await page.goto("/tasks");
-  await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Home" })).toBeVisible();
+  // The list named Home, not the sidebar's Home link.
+  await page
+    .getByRole("group", { name: "Tasks views" })
+    .getByRole("link", { name: "Home", exact: true })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   const stops = await tabThrough(page, 45);
   expect(stops.filter((s) => !s.visible).map((s) => s.what)).toEqual([]);
@@ -85,7 +89,7 @@ test("a task can be added, opened, changed and closed with the keyboard alone", 
   await title.focus();
   await title.fill("Keyboard only task, renamed");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("dialog").getByRole("status")).toHaveText("Saved");
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText(/^Saved/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^Keyboard only task, renamed/ })).toBeVisible();

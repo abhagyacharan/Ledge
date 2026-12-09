@@ -37,7 +37,10 @@ test("/install fits a phone and its step cards move with Next and Back", async (
   const pane = page.getByRole("tabpanel", { name: "Android" });
   await expect(pane.getByText("Open Ledge in Chrome").last()).toBeVisible();
   await pane.getByRole("button", { name: "Next" }).click();
-  await expect(pane.getByText("Tap the ⋮ menu").last()).toBeVisible();
+  await expect(pane.getByText("Step 2 of 5").filter({ visible: true }).first()).toBeVisible();
+  await expect(
+    pane.getByText("Scroll the menu down").filter({ visible: true }).first(),
+  ).toBeVisible();
   await expect(pane.getByRole("img", { name: /Android, step 2/ })).toBeVisible();
   await pane.getByRole("button", { name: "Previous step" }).click();
   await expect(pane.getByRole("img", { name: /Android, step 1/ })).toBeVisible();

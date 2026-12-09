@@ -17,10 +17,12 @@ test("type a command, review the cards, add them, and undo", async ({ page }) =>
     .fill("Spent 640 on swiggy dinner today and create a task to book e2e voice tickets");
   await sheet.getByRole("button", { name: "Continue" }).click();
 
-  await expect(sheet.getByText("Check and add")).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Check and add" })).toBeVisible();
   await expect(sheet.getByRole("heading", { name: "Expense" })).toBeVisible();
   await expect(sheet.getByLabel("Amount")).toHaveValue("640.00");
-  await expect(sheet.getByLabel("Task")).toHaveValue("Book e2e voice tickets");
+  await expect(sheet.getByRole("textbox", { name: "Task", exact: true })).toHaveValue(
+    "Book e2e voice tickets",
+  );
   await expect(sheet.getByText("guessed").first()).toBeVisible();
 
   await sheet.getByRole("button", { name: "Add 2 things" }).click();
@@ -30,7 +32,8 @@ test("type a command, review the cards, add them, and undo", async ({ page }) =>
   await expect(page.locator("[data-sonner-toast]", { hasText: "Undone" })).toBeVisible();
 
   await page.goto("/search?q=e2e%20voice");
-  await expect(page.getByText(/0 tasks and 0 money entries/)).toBeVisible();
+  // Undo removed both, so the search finds nothing.
+  await expect(page.getByText(/Nothing matches .e2e voice./)).toBeVisible();
 });
 
 test("removing a card and Not understood", async ({ page }) => {
@@ -41,9 +44,12 @@ test("removing a card and Not understood", async ({ page }) => {
   await sheet.getByLabel("What to add").fill("hello there");
   await sheet.getByRole("button", { name: "Continue" }).click();
   await expect(sheet.getByRole("heading", { name: "Not understood" })).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Close" })).toBeVisible();
+  // With nothing to add, the footer's Cancel becomes Close (the header's × is also named Close).
+  await expect(sheet.getByRole("button", { name: "Close" }).last()).toHaveText("Close");
   await sheet.getByRole("button", { name: "Add as a task" }).click();
-  await expect(sheet.getByLabel("Task")).toHaveValue("hello there");
+  await expect(sheet.getByRole("textbox", { name: "Task", exact: true })).toHaveValue(
+    "hello there",
+  );
   await sheet.getByRole("button", { name: "Remove new task" }).click();
   await expect(sheet.getByText("Everything was removed.")).toBeVisible();
 });
