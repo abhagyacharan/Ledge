@@ -362,7 +362,7 @@ function MoodPicker({
                 aria-checked={checked}
                 onClick={() => onChange(checked ? null : m.value)}
                 className={cn(
-                  "inline-flex h-10 items-center justify-center gap-1 rounded-full px-2 text-[13px] font-medium outline-none transition-[background-color,color] duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:px-3",
+                  "inline-flex h-11 items-center justify-center gap-1 rounded-full px-2 text-[13px] font-medium outline-none transition-[background-color,color] duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:px-3",
                   checked
                     ? "bg-dash-raised font-semibold text-dash-ink shadow-(--dash-lift)"
                     : "text-dash-ink-soft hover:text-dash-ink",

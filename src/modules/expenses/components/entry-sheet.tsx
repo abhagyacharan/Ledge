@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Plus, Trash2 } from "lucide-react";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { DashButton } from "@/components/dash/dash-button";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
@@ -115,6 +115,20 @@ export function EntrySheet({
   const [typeHandoff, setTypeHandoff] = useState<TypeHandoff | null>(null);
   const editing = Boolean(entry);
   const label = KIND_LABELS[kind].singular;
+  // Switching kind in the type row remounts the form (a new formKey), which would drop focus to
+  // the page. Put it back on the amount, as when the sheet first opens.
+  const switchedKind = useRef(false);
+  useEffect(() => {
+    if (!switchedKind.current) return;
+    switchedKind.current = false;
+    amountRef.current?.focus();
+  }, [formKey]);
+  const changeKind = onKindChange
+    ? (next: EntryKind) => {
+        switchedKind.current = true;
+        onKindChange(next);
+      }
+    : undefined;
   return (
     // A new entry keeps one tall sheet on phones, so switching type in the row doesn't jump the
     // sheet up and down (O, 2026-11-30); the body scrolls instead.
@@ -135,7 +149,7 @@ export function EntrySheet({
         onDelete={onDelete}
         onMarkPaid={onMarkPaid}
         addedAction={addedAction}
-        onKindChange={editing ? undefined : onKindChange}
+        onKindChange={editing ? undefined : changeKind}
         typeHandoff={typeHandoff}
         onTypeHandoff={setTypeHandoff}
         defaultDate={defaultDate}

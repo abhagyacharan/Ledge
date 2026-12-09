@@ -318,6 +318,11 @@ function DrawerBody({
     view.recurrenceUntil,
     ctx.locale,
   );
+  const dueText = view.dueDate
+    ? view.dueDate === ctx.today
+      ? `Today, ${formatRowDay(view.dueDate, ctx.today, ctx.locale).replace(/^\S+ /, "")}`
+      : formatRowDay(view.dueDate, ctx.today, ctx.locale)
+    : "No date";
 
   const listPicker = (trigger: ReactNode) => (
     <DropdownMenu>
@@ -496,15 +501,16 @@ function DrawerBody({
                 )
               }
               trigger={() => (
-                <button type="button" className={rowValue} aria-label="Due date. Change.">
+                // The name holds the words on the button, so voice control can say them (WCAG 2.5.3).
+                <button
+                  type="button"
+                  className={rowValue}
+                  aria-label={`Due date: ${dueText}. Change.`}
+                >
                   <span
                     className={cn("truncate", !view.dueDate && "font-normal text-dash-ink-soft")}
                   >
-                    {view.dueDate
-                      ? view.dueDate === ctx.today
-                        ? `Today, ${formatRowDay(view.dueDate, ctx.today, ctx.locale).replace(/^\S+ /, "")}`
-                        : formatRowDay(view.dueDate, ctx.today, ctx.locale)
-                      : "No date"}
+                    {dueText}
                   </span>
                   <ChevronRight aria-hidden className="size-4 text-dash-ink-soft" />
                 </button>
@@ -579,7 +585,11 @@ function DrawerBody({
               </span>
               <Popover>
                 <PopoverTrigger asChild>
-                  <button type="button" className={rowValue} aria-label="Repeat. Change.">
+                  <button
+                    type="button"
+                    className={rowValue}
+                    aria-label={`Repeat: ${repeatText ?? "Does not repeat"}. Change.`}
+                  >
                     <span
                       className={cn("truncate", !repeatText && "font-normal text-dash-ink-soft")}
                     >
@@ -626,7 +636,7 @@ function DrawerBody({
                     aria-checked={on}
                     onClick={() => void save({ priority: i })}
                     className={cn(
-                      "inline-flex h-10 items-center justify-center gap-1 rounded-full text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
+                      "inline-flex h-11 items-center justify-center gap-1 rounded-full text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
                       on
                         ? "bg-dash-raised font-semibold text-dash-ink shadow-(--dash-lift)"
                         : "text-dash-ink-soft hover:text-dash-ink",

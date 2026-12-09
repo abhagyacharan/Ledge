@@ -99,7 +99,7 @@ test("the bottom tab bar, Home's tiles, the Lists menu and a list's View panel",
   // round Search button too.
   await expect(bar.getByRole("button", { name: "Search" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "More" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Search tasks and expenses" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Search tasks and expenses" })).toBeVisible();
 
   // Trash and Settings are tiles on Home (Search is a tab).
   await bar.getByRole("link", { name: "Home" }).tap();
@@ -123,7 +123,7 @@ test("the bottom tab bar, Home's tiles, the Lists menu and a list's View panel",
   await noSidewaysScroll(page);
   expect(await smallTargets(page)).toEqual([]);
 
-  await page.getByRole("button", { name: /^Sort by:/ }).tap();
+  await page.getByRole("button", { name: /^Sort:/ }).tap();
   await expect(page.getByRole("menu")).toBeVisible();
   await settle(page);
   expect(await smallTargets(page)).toEqual([]);
@@ -147,8 +147,12 @@ test("the drawer of a repeating task has big enough tap targets", async ({ page 
   await page.goto("/today");
   await page.getByRole("link", { name: /^Send monthly invoice/ }).tap();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Repeat every")).toBeVisible();
   await page.waitForTimeout(400); // let the slide-in finish
+  expect(await smallTargets(page)).toEqual([]);
+  // The Repeat row opens its editor in a popover; its chips must be big enough too.
+  await dialog.getByRole("button", { name: /^Repeat: / }).tap();
+  await expect(page.getByRole("radiogroup", { name: "How often" })).toBeVisible();
+  await settle(page);
   expect(await smallTargets(page)).toEqual([]);
   await noSidewaysScroll(page);
 });

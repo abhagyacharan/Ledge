@@ -14,7 +14,7 @@ async function visibleTitles(page: Page): Promise<string[]> {
 
 test("Today shows overdue tasks first, then what is due today", async ({ page }) => {
   await page.goto("/today");
-  await expect(page.getByRole("heading", { level: 2, name: "Today" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
 
   // "Pay rent" was due two days ago: always overdue.
   const overdue = page.locator("section[aria-labelledby=overdue-heading]");
@@ -31,7 +31,7 @@ test("Today shows overdue tasks first, then what is due today", async ({ page })
   await expect(page.getByText("Renew passport")).toHaveCount(0);
 
   // The overdue block comes before the Today block.
-  const headings = await page.getByRole("heading", { level: 3 }).allInnerTexts();
+  const headings = await page.getByRole("heading", { level: 2 }).allInnerTexts();
   const overdueAt = headings.findIndex((h) => h.startsWith("Overdue"));
   const todayAt = headings.findIndex((h) => h.startsWith("Today"));
   expect(overdueAt).toBeGreaterThanOrEqual(0);
@@ -40,7 +40,7 @@ test("Today shows overdue tasks first, then what is due today", async ({ page })
 
 test("Upcoming groups the next days and leaves out undated and overdue tasks", async ({ page }) => {
   await page.goto("/upcoming");
-  await expect(page.getByRole("heading", { level: 2, name: "Upcoming" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Upcoming" })).toBeVisible();
   await expect.poll(() => visibleTitles(page)).toContain("Fix the leaking tap"); // 3 days away
   const titles = await visibleTitles(page);
   expect(titles).toContain("Plan weekend trip"); // 6 days away
@@ -58,10 +58,10 @@ test("create a list, then drag-reorder its tasks with the keyboard", async ({ pa
   await page.getByLabel("Name", { exact: true }).fill("E2E list");
   await page.getByRole("button", { name: "Create list" }).click();
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}/);
-  await expect(page.getByRole("heading", { level: 2, name: "E2E list" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E list" })).toBeVisible();
 
   // Add three tasks in a row; the field stays ready for the next one.
-  const add = page.getByLabel("Add a task");
+  const add = page.getByRole("textbox", { name: "Add to E2E list" });
   for (const title of ["First", "Second", "Third"]) {
     await add.fill(title);
     await add.press("Enter");
@@ -86,10 +86,14 @@ test("create a list, then drag-reorder its tasks with the keyboard", async ({ pa
 
 test("a list remembers how it is sorted", async ({ page }) => {
   await page.goto("/tasks");
-  await page.getByRole("link", { name: "Home", exact: true }).click();
+  // The list named Home, not the sidebar's Home link.
+  await page
+    .getByRole("group", { name: "Tasks views" })
+    .getByRole("link", { name: "Home", exact: true })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
 
-  await page.getByRole("button", { name: /^Sort by:/ }).click();
+  await page.getByRole("button", { name: /^Sort:/ }).click();
   // Saving is a server action (a POST to the page). Wait for it so the reload below sees it.
   const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
   await page.getByRole("menuitemradio", { name: "Due date" }).click();
@@ -104,5 +108,5 @@ test("a list remembers how it is sorted", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Dragging works in manual order")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Reorder/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Sort by: Due date" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sort: Due date" })).toBeVisible();
 });

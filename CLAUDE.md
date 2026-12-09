@@ -10,7 +10,7 @@ _Updated by Claude per §17. If this block disagrees with the repo (git log, fil
 - **Current phase:** **Phase 10: P1 items.** Phases 0 to 8 done. Phases 9 and 11 to 18 are built and merged into `main` (Phase 18, money first, merged 2026-12-02 as PR #13); Sprint 2 (Phase 19, going public: email verification, Free and Premium limits, Razorpay, public legal pages, `/admin`, an Oracle guide, Premium at ₹89 a month or ₹799 a year, India only) ships as **v1.0.0** (spec `docs/specs/going-public.md`) and was merged into `main` as PR #16 on 2026-12-09; the rebuilt public site (`/welcome`, `/install`: dark mode, Monthly / Yearly pricing, link previews) follows as PR #15; what each still needs (O's server steps, phone checks, real Groq speech, e2e runs) is listed under §14. The site is live at the URL in README.
 - **Start date:** 2026-11-10 (Phase 0 began; the §14 stop line is relative to it)
 - **Versions in use:** see §3
-- **Last verified test run:** 2026-12-09 (after launch, on `main`: compose settings fix and its test, centred Page not found, site switch and footer line, Home reminders prompt, Send feedback, Premium tag on Home): `typecheck` and `lint` clean, all 1,423 Vitest tests pass. Tried in the in-app browser (dark): the not-found card at desktop and phone width with its tab title; the Before/With switch hidden at 1280 px and shown at phone width; the reminders sheet and Not now (with the permission faked to "not asked"); the Premium tag beside the photo (phone); the feedback page at both widths. Not checked: Turn on with a real permission prompt and a real feedback email (it would email the owner), light mode, the e2e suite. Older runs: `docs/reference/test-runs.md`.
+- **Last verified test run:** 2026-12-09 (e2e suite back to green, branch `test/e2e-green` on top of `fix/security-alerts`): `typecheck` and `lint` clean, Prettier clean on every changed file, all 1,423 Vitest tests pass. E2E, both projects, one full run: 170 passed, 1 skipped, 3 failed. Two of the three (the weekly repeat in `recurrence.spec.ts` and the shortcuts test in `safety.spec.ts`) pass every time on their own (twice each) and fail only under the full run's load (CI retries once). The third is real and left for O: the Journal's 14 dots for the last 14 days are 24 px on a phone, under the 44 px rule (they meet WCAG's 24 px; 14 × 44 px does not fit across a phone). Specs were brought up to date with the app, and real app bugs the run found were fixed (focus after switching kind in the money sheet, `e` not focusing the textarea title, a repeating task staying ticked in All tasks, j/k/x/e on the All tasks table, the Expense Tracker sidebar losing the period, light-mode Beta tag contrast, accessible names that left out visible words, the Sort menu hiding the page, phone tap targets under 44 px). Not checked: a real phone, real Groq. Older runs: `docs/reference/test-runs.md`.
 - **Open blockers:** none
 - **Enabled modules:** expenses ("Expense Tracker": summary, income, EMIs and loans, expenses, investments); todos ("Tasks": overview, today, upcoming, all, completed, lists); journal ("Journal": one page per day with the day's facts, mood, day picker; optional PIN lock); voice capture (app-wide, hold + to speak, eleven languages; needs `GROQ_API_KEY`); plans ("Plans": saved plans with history, new-plan flow, card review, plan pages; needs `GROQ_API_KEY`); AI usage card in Settings; Settings in sections (account with optional photo, sign-in and devices, appearance, voice and AI, journal lock, tasks, reports and export, delete account); task reminders (Web Push; Settings › Notifications, a Reminder row on tasks; needs the three `VAPID_*` keys); Google sign-in (needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) and forgot password (needs `RESEND_API_KEY` in production); salary cycle view in the Expense Tracker (optional, Settings › Money or the period picker); since Phase 18: a monthly budget with safe to spend until salary (Summary card, Home money row), repeating money entries made unconfirmed on their day with a subscription finder and Subscriptions card, rules that learn category and Need/Want (Settings › Money), bill and EMI reminders and grouped day nudges, Ledge Wrapped (`/wrapped`), encrypted backups (needs `BACKUP_AGE_RECIPIENT` on the server); since 2026-12-09: Home asks once per device to turn reminders on, Settings › Send feedback (emailed to the owner; needs Resend)
 
@@ -443,15 +443,15 @@ This is the canonical plan. It expands the original suggested build order into p
 | 8   | Frontend redesign               | `[x]` done 2026-11-11         |
 | 9   | Deploy and backup               | `[~]` built; O deploys        |
 | 10  | P1 items (only if time remains) | `[~]`                         |
-| 11  | Journal                         | `[~]` built; e2e pending      |
+| 11  | Journal                         | `[~]` built; e2e passes       |
 | 12  | Voice capture                   | `[~]` built; Groq untried     |
 | 13  | Installable app (PWA)           | `[~]` built; phone untried    |
 | 14  | Planner and multilingual voice  | `[~]` built; speech untried   |
-| 15  | Plans module                    | `[~]` redesigned; e2e pending |
+| 15  | Plans module                    | `[~]` redesigned; e2e passing |
 | 16  | Task reminders                  | `[~]` built; phone untried    |
 | 17  | Salary cycle                    | `[~]` built; merged           |
 | 18  | Money first (sprint 1)          | `[~]` merged; phone untried   |
-| 19  | Going public (sprint 2)         | `[~]` live; e2e pending       |
+| 19  | Going public (sprint 2)         | `[~]` live; e2e passes        |
 
 **Phases 0 to 8** (scaffold, auth, data model, CRUD, views, safety, polish, expense tracker, frontend redesign) are done; their deliverables and exit criteria are in `docs/reference/completed-phases.md`. Read it when you need what a finished phase promised or how it was checked.
 
@@ -461,19 +461,18 @@ This is the canonical plan. It expands the original suggested build order into p
 - **Phase 9 (Deploy and backup):** (O) Restore tested once on the server; O creates his account, then `ALLOW_SIGNUP=false`
 - **Phase 10 (P1 items):** Bulk actions
 - **Phase 10 (P1 items):** Remaining P1 items as chosen by O
-- **Phase 11 (Journal):** e2e run (`journal.spec.ts` incl. the PIN lock test, and the updated sidebar, phone and a11y specs): not run yet (pnpm runs again as of 2026-11-24)
+- **Phase 11 (Journal):** the e2e specs pass (2026-12-09), except the phone tap-target check on `/journal`: the 14 dots for the last 14 days are 24 px on a phone. O to choose: larger dots in fewer days, a strip that scrolls, or accept 24 px (WCAG's minimum) as an exception to §8
 - **Phase 12 (Voice capture):** 12.2 Eval set of 60+ real sentences run against Groq (needs O's key)
-- **Phase 12 (Voice capture):** 12.5 Hardening: error states, docs and e2e spec written; e2e not run (pnpm); real microphone and real Groq not yet tried
+- **Phase 12 (Voice capture):** 12.5 Hardening: error states, docs and e2e spec written; the e2e spec passes with `VOICE_FAKE` (2026-12-09); real microphone and real Groq not yet tried
 - **Phase 13 (Installable app):** (O) Installed and tried on his phone over the tunnel; offline page seen with the network off
 - **Phase 14 (Goal planner and multilingual voice):** Real speech in Hindi, Telugu and the other languages, and the per-language eval (needs O's microphone and clips)
-- **Phase 14 (Goal planner and multilingual voice):** e2e run (`planner.spec.ts`)
-- **Phase 15 (Plans module):** Tried on a phone with the real Groq key, and the e2e run (`planner.spec.ts`, needs updating for the redesign)
+- **Phase 15 (Plans module):** Tried on a phone with the real Groq key (`planner.spec.ts` was rewritten for the redesign and passes, 2026-12-09)
 - **Phase 16 (Task reminders):** (O) Tried on his phone over the tunnel: a real notification on Android (Done, Snooze) and on an installed iPhone; the server's `.env` needs the three VAPID keys
 - **Phase 16 (Task reminders):** e2e spec
 - **Phase 17 (Salary cycle):** Light mode, a real phone and an e2e spec
-- **Phase 18 (Money first, `docs/specs/money-first-roadmap.md`):** real push on his phone (the white badge, one logo, Paid and Snooze, the morning and evening nudges); an `age` key on the server (`BACKUP_AGE_RECIPIENT`, guide §9.2a); e2e run; then the next items in the roadmap's order (cloud server, payments, SMS forwarding and import, Share into Ledge, net worth, daily plan and habits, journal additions, Play Store)
+- **Phase 18 (Money first, `docs/specs/money-first-roadmap.md`):** real push on his phone (the white badge, one logo, Paid and Snooze, the morning and evening nudges); an `age` key on the server (`BACKUP_AGE_RECIPIENT`, guide §9.2a); then the next items in the roadmap's order (cloud server, payments, SMS forwarding and import, Share into Ledge, net worth, daily plan and habits, journal additions, Play Store)
 
-- **Phase 19 (Going public, `docs/specs/going-public.md`):** live since 2026-12-10 (Razorpay approved, live keys, plans and webhook; a real ₹89 payment turned Premium on). Still open: Google branding verification (domain verified in Search Console 2026-12-10; retry after 24 hours), a restore test on the server, the e2e run, light mode, and payments from outside India (only Indian payments work; options in chat 2026-12-10)
+- **Phase 19 (Going public, `docs/specs/going-public.md`):** live since 2026-12-10 (Razorpay approved, live keys, plans and webhook; a real ₹89 payment turned Premium on). Still open: Google branding verification (domain verified in Search Console 2026-12-10; retry after 24 hours), a restore test on the server, light mode (the axe audit now passes in light on the app screens), and payments from outside India (only Indian payments work; options in chat 2026-12-10)
 
 ### After the phases: O's roadmap (plan only, 2026-11-13)
 

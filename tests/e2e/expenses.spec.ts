@@ -24,10 +24,26 @@ const toast = (page: Page) => page.locator("[data-sonner-toast]").first();
 const choices = (dialog: Locator, label: string) =>
   dialog.getByRole("radiogroup", { name: label, exact: true });
 
-/** Taps one chip in the sheet. */
+/** Taps one chip in the sheet, opening "N more" first when the chip is folded away. */
 async function choose(dialog: Locator, label: string, option: string) {
-  await choices(dialog, label).getByRole("radio", { name: option, exact: true }).check();
+  const group = choices(dialog, label);
+  const radio = group.getByRole("radio", { name: option, exact: true });
+  const more = group.getByRole("button", { name: /^\d+ more$/ });
+  if ((await radio.count()) === 0 && (await more.count()) > 0) await more.click();
+  await radio.check();
 }
+
+/** Sets the sheet's date. An expense shows it as a pill over a hidden date field. */
+async function setDate(dialog: Locator, iso: string) {
+  await dialog.locator("#entry-date").fill(iso);
+}
+
+/** An entry's row in the page's list (toasts are list items too, so look only in main). */
+const entryRow = (page: Page, title: string) =>
+  page.getByRole("main").getByRole("listitem").filter({ hasText: title });
+
+/** The sheet's main button (it also offers "Save and add another"). */
+const save = (dialog: Locator) => dialog.getByRole("button", { name: "Save", exact: true });
 
 /** The period button between the arrows ("Choose period: November 2026"). */
 const periodButton = (page: Page) => page.getByRole("button", { name: /^Choose period/ });
@@ -106,14 +122,23 @@ test("the five tabs, and the period picker that follows you around", async ({ pa
   await expect(page).toHaveURL(/\/expenses\/income.*m=all/);
   await expect(page.getByRole("heading", { name: `Income in ${YEAR}` })).toBeVisible();
 
-  // Previous and next month.
+  // An entry tab picks a month from its pill, shown short ("Mar 2026")...
   await pickPeriod(page, "March");
-  await expect(periodButton(page)).toContainText(`March ${YEAR}`);
+  await expect(periodButton(page)).toContainText(`Mar ${YEAR}`);
+  await expect(page).toHaveURL(/m=3(&|$)/); // the pill changes first, the address just after
+  // ...and the Summary keeps it, with arrows for the previous and next month.
+  await tabs.getByRole("link", { name: "Summary" }).click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/expenses" &&
+      url.searchParams.get("y") === String(YEAR) &&
+      url.searchParams.get("m") === "3",
+  );
   await page.getByRole("button", { name: "Next month" }).click();
-  await expect(periodButton(page)).toContainText("April");
+  await expect(periodButton(page)).toContainText("Apr");
   await page.getByRole("button", { name: "Previous month" }).click();
   await page.getByRole("button", { name: "Previous month" }).click();
-  await expect(periodButton(page)).toContainText("February");
+  await expect(periodButton(page)).toContainText("Feb");
   // "This month" comes straight back, and the bars of the chart open a month too.
   await periodButton(page).click();
   await page.getByRole("button", { name: "Back to this month", exact: true }).click();
@@ -135,16 +160,17 @@ test("add income, an EMI series, an expense and an investment, and the summary f
   await page.goto(`/expenses/income${march}`);
   await expect(page.getByText("No income in March 2025")).toBeVisible();
   let dialog = await openAdd(page, /^Add income$/);
-  await dialog.getByLabel("Date").fill("2025-03-01");
+  await setDate(dialog, "2025-03-01");
   await dialog.getByLabel("Income stream").fill("E2E salary");
   await expect(choices(dialog, "Category").getByRole("radio", { checked: true })).toHaveCount(0);
   await choose(dialog, "Category", "Salary");
   await expect(choices(dialog, "Category").getByRole("radio", { name: "Salary" })).toBeChecked();
   await dialog.getByLabel("Amount").fill("50,000");
-  await dialog.getByRole("button", { name: "Add income" }).click();
+  await save(dialog).click();
   await expect(toast(page)).toContainText("Added");
   await expect(page.getByRole("button", { name: "Edit E2E salary", exact: true })).toBeVisible();
-  await expect(page.getByText("₹50,000.00").first()).toBeVisible();
+  // Whole rupees drop the paise in the list.
+  await expect(entryRow(page, "E2E salary")).toContainText("₹50,000");
 
   // EMI that repeats for two more months
   await page.goto(`/expenses/emis${march}`);
@@ -156,17 +182,18 @@ test("add income, an EMI series, an expense and an investment, and the summary f
   await choose(dialog, "Category", "Personal loan");
   await dialog.getByLabel("Amount").fill("12000");
   await dialog.getByLabel("Also add for the next months").fill("2");
-  await dialog.getByRole("button", { name: "Add EMI or loan payment" }).click();
+  await save(dialog).click();
   await expect(toast(page)).toContainText("Added 3 EMIs and loans");
   await expect(page.getByRole("button", { name: "Edit E2E loan", exact: true })).toHaveCount(1);
   // March 2025 is long past, so a scheduled EMI there is shown as overdue (in words, not only colour).
   await expect(page.getByText("Overdue").first()).toBeVisible();
 
   // The series continues into April and May
-  await page.getByRole("button", { name: "Next month" }).click();
-  await expect(periodButton(page)).toContainText("April");
+  await pickPeriod(page, "April");
+  await expect(periodButton(page)).toContainText("Apr");
   await expect(page.getByRole("button", { name: "Edit E2E loan", exact: true })).toHaveCount(1);
-  await page.getByRole("button", { name: "Previous month" }).click();
+  await pickPeriod(page, "March");
+  await expect(periodButton(page)).toContainText("Mar");
 
   // Mark it paid
   await page.getByRole("button", { name: "Mark paid: E2E loan" }).click();
@@ -177,23 +204,23 @@ test("add income, an EMI series, an expense and an investment, and the summary f
   // Expense
   await page.goto(`/expenses/spending${march}`);
   dialog = await openAdd(page, /^Add expense$/);
-  await dialog.getByLabel("Date").fill("2025-03-10");
+  await setDate(dialog, "2025-03-10");
   await dialog.getByLabel("Item").fill("E2E groceries");
   await choose(dialog, "Category", "Food & Groceries");
   await choose(dialog, "Paid with", "UPI");
   await dialog.getByLabel("Amount").fill("8,000.50");
-  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await save(dialog).click();
   await expect(page.getByRole("button", { name: "Edit E2E groceries", exact: true })).toBeVisible();
 
   // Investment
   await page.goto(`/expenses/investments${march}`);
   dialog = await openAdd(page, /^Add investment$/);
-  await dialog.getByLabel("Date").fill("2025-03-12");
+  await setDate(dialog, "2025-03-12");
   await dialog.getByLabel("Investment").fill("E2E fund");
   await choose(dialog, "Type", "Mutual fund");
   await dialog.getByLabel("Platform (optional)").fill("Groww");
   await dialog.getByLabel("Amount").fill("5000");
-  await dialog.getByRole("button", { name: "Add investment" }).click();
+  await save(dialog).click();
   await expect(page.getByRole("button", { name: "Edit E2E fund", exact: true })).toBeVisible();
 
   // The summary for March 2025 now adds up (amounts are exact, down to the paisa).
@@ -219,7 +246,7 @@ test("a form refuses bad input with clear messages, then edit and delete with Un
   const dialog = await openAdd(page, /^Add expense$/);
 
   // Empty form: every missing field is named.
-  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await save(dialog).click();
   await expect(dialog.getByText("Enter a name")).toBeVisible();
   await expect(dialog.getByText("Pick a category")).toBeVisible();
   await expect(dialog.getByText("Pick a payment method")).toBeVisible();
@@ -229,18 +256,18 @@ test("a form refuses bad input with clear messages, then edit and delete with Un
   await dialog.getByLabel("Item").fill("Bad amount");
   await choose(dialog, "Category", "Shopping");
   await choose(dialog, "Paid with", "Cash");
-  await dialog.getByLabel("Date").fill("2025-04-02");
+  await setDate(dialog, "2025-04-02");
   await dialog.getByLabel("Amount").fill("12.345");
-  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await save(dialog).click();
   await expect(dialog.getByText(/Enter an amount like 1234/)).toBeVisible();
   await dialog.getByLabel("Amount").fill("0");
-  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await save(dialog).click();
   await expect(dialog.getByText("Enter an amount above zero")).toBeVisible();
 
   // Fix it and save.
   await dialog.getByLabel("Amount").fill("₹ 1,250.75");
-  await dialog.getByRole("button", { name: "Add expense" }).click();
-  const row = page.getByRole("listitem").filter({ hasText: "Bad amount" });
+  await save(dialog).click();
+  const row = entryRow(page, "Bad amount");
   await expect(row).toContainText("1,250.75");
 
   // Edit it.
@@ -249,10 +276,8 @@ test("a form refuses bad input with clear messages, then edit and delete with Un
   await expect(editor.getByLabel("Amount", { exact: true })).toHaveValue("1250.75");
   await editor.getByLabel("Item").fill("Fixed name");
   await editor.getByLabel("Amount", { exact: true }).fill("1300");
-  await editor.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Fixed name" })).toContainText(
-    "1,300.00",
-  );
+  await save(editor).click();
+  await expect(entryRow(page, "Fixed name")).toContainText("₹1,300");
 
   // Delete, then Undo.
   await rowAction(page, "Fixed name", "Delete");
@@ -264,8 +289,12 @@ test("a form refuses bad input with clear messages, then edit and delete with Un
   // Delete again: it is in the Trash, where it can be restored.
   await rowAction(page, "Fixed name", "Delete");
   await page.goto("/trash");
-  await expect(page.getByText("Fixed name")).toBeVisible();
-  await expect(page.getByText(/Expenses entry, 2 Apr 2025/)).toBeVisible();
+  // (Trash keeps a phone list in the page too; the desktop table is the one on show.)
+  const trashRow = page
+    .getByRole("table", { name: "Items in Trash" })
+    .getByRole("row", { name: /Fixed name/ });
+  await expect(trashRow).toBeVisible();
+  await expect(trashRow).toContainText(/Expense, 2 Apr( 2025)?/);
   await page.getByRole("button", { name: "Restore Fixed name" }).click();
   await page.goto(`/expenses/spending${query}`);
   await expect(page.getByRole("button", { name: "Edit Fixed name", exact: true })).toBeVisible();
@@ -276,13 +305,16 @@ test("filter by category, sort, and search", async ({ page }) => {
   await page.goto(`/expenses/spending${query}`);
   const add = async (item: string, category: string, amount: string, notes = "") => {
     const dialog = await openAdd(page, /^Add expense$/);
-    await dialog.getByLabel("Date").fill("2025-05-03");
+    await setDate(dialog, "2025-05-03");
     await dialog.getByLabel("Item").fill(item);
     await choose(dialog, "Category", category);
     await choose(dialog, "Paid with", "UPI");
     await dialog.getByLabel("Amount").fill(amount);
-    if (notes) await dialog.getByLabel("Notes (optional)").fill(notes);
-    await dialog.getByRole("button", { name: "Add expense" }).click();
+    if (notes) {
+      await dialog.getByRole("button", { name: "Add a note" }).click();
+      await dialog.getByLabel("Notes (optional)").fill(notes);
+    }
+    await save(dialog).click();
     await expect(page.getByRole("button", { name: `Edit ${item}`, exact: true })).toBeVisible();
   };
   await add("Cheap lunch", "Food & Groceries", "100");
@@ -299,18 +331,18 @@ test("filter by category, sort, and search", async ({ page }) => {
   await page.getByRole("option", { name: "Lowest amount" }).click();
   await expect.poll(order).toEqual(["Cheap lunch", "Mid shoes", "Big TV"]);
 
-  // Filter by category: the count and total of what is shown follow the filter.
-  const chips = page.getByRole("group", { name: "Category" });
-  await chips.getByRole("button", { name: "Shopping" }).click();
+  // Filter by category (a menu): the count and total of what is shown follow the filter.
+  const category = page.getByRole("combobox", { name: "Category" });
+  await category.click();
+  await page.getByRole("option", { name: "Shopping" }).click();
   await expect.poll(order).toEqual(["Mid shoes", "Big TV"]);
-  await expect(page.getByText("2 of 3 shown · ₹53,000.00")).toBeVisible();
-  await expect(chips.getByRole("button", { name: "Shopping" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.getByText(/^2 of 3 shown · ₹53,000(\.00)?$/)).toBeVisible();
+  await expect(category).toHaveText("Shopping");
 
   // Search in names and notes.
-  await chips.getByRole("button", { name: "All", exact: true }).click();
+  await category.click();
+  await page.getByRole("option", { name: "All", exact: true }).click();
+  await expect(category).toHaveText("Category");
   await expect.poll(order).toEqual(["Cheap lunch", "Mid shoes", "Big TV"]); // still lowest first
   const search = page.getByLabel("Search", { exact: true });
   await search.fill("black friday");
@@ -359,11 +391,11 @@ test("the round button opens the sheet on the page's kind, and the type row swit
   await expect(dialog.getByLabel("Amount", { exact: true })).toBeFocused();
 
   // Logged from the Expenses tab, so the toast offers a way to see it.
-  await dialog.getByLabel("Date").fill("2025-07-04");
+  await setDate(dialog, "2025-07-04");
   await dialog.getByLabel("Income stream").fill("Launcher income");
   await choose(dialog, "Category", "Freelance");
   await dialog.getByLabel("Amount", { exact: true }).fill("1500");
-  await dialog.getByRole("button", { name: "Add income" }).click();
+  await save(dialog).click();
   await expect(toast(page)).toContainText("Added");
   await toast(page).getByRole("button", { name: "View" }).click();
   await expect(page).toHaveURL(/\/expenses\/income\?y=2025&m=7/);

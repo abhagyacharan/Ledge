@@ -277,7 +277,7 @@ export function RepeatField({
                   aria-checked={mode === value}
                   onClick={() => onChange({ recurrenceMode: value })}
                   className={cn(
-                    "inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
+                    "inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
                     mode === value
                       ? "bg-dash-raised font-semibold text-dash-ink shadow-(--dash-lift)"
                       : "text-dash-ink-soft",

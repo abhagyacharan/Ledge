@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { useTheme } from "./theme";
 
 /** The public site (src/app/(site)): /welcome, which signed-out visitors see at /, and /install. */
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -48,30 +49,35 @@ test("signed-out visitors see the public page at /", async ({ page }) => {
 /** The page's background in each theme (site.css). */
 const CANVAS = { light: "rgb(238, 240, 236)", dark: "rgb(11, 13, 12)" } as const;
 
-test("the nav's button switches the site between light and dark", async ({ page }) => {
+test("the site opens dark, and the nav's button switches it to light and back", async ({
+  page,
+}) => {
+  // Dark is the default even on a light device (decision 2026-12-07).
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/welcome");
   const lg = page.locator(".lg");
   const button = page.getByRole("button", { name: "Dark mode" });
-  await expect(lg).toHaveCSS("background-color", CANVAS.light);
-  await button.click();
-  await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(lg).toHaveCSS("background-color", CANVAS.dark);
-  // The choice is kept: the next page opens dark too.
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(lg).toHaveCSS("background-color", CANVAS.light);
+  // The choice is kept: the next page opens light too.
   await page.goto("/install");
-  await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS.dark);
-  await page.getByRole("button", { name: "Dark mode" }).click();
   await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS.light);
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS.dark);
 });
 
 for (const path of ["/welcome", "/install"]) {
   for (const scheme of ["light", "dark"] as const) {
-    test(`${path} follows a ${scheme} device and is accessible`, async ({ page }) => {
+    test(`${path} in ${scheme} is accessible`, async ({ page }) => {
       // Reduced motion shows every section in its final state, so axe sees a still page.
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await useTheme(page, scheme);
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
       await page.waitForLoadState("networkidle");
-      // The site follows the app's theme, which follows the device by default.
+      // The site follows the app's theme (the visitor's choice, else dark).
       await expect(page.locator(".lg")).toHaveCSS("background-color", CANVAS[scheme]);
       const report = await axeReport(page);
       expect(report, report.join("\n")).toEqual([]);

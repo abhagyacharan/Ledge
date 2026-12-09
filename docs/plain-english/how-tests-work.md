@@ -35,3 +35,23 @@ Result: the suite went from about **52 seconds to about 15 seconds**, while grow
 - `pnpm test`: unit and integration tests (needs the database: `pnpm db:up`).
 - `pnpm test:e2e`: the browser tests. They start their own copy of the app on port 3100 with their own database, so they do not disturb the app you may have running. They use the Chrome already installed on this computer, so nothing is downloaded.
 - Before work is called finished, `pnpm typecheck`, `pnpm lint` and `pnpm test` must all pass.
+
+## The browser tests, 9 December 2026
+
+For a while the browser tests had fallen behind the app: screens had changed (the side menu, Plans, the money sheet, the task details, the public site), but the robot scripts still looked for the old buttons and words. On 9 December 2026, 61 of them failed.
+
+They were brought up to date in one go. The rule was: change a test only to match how the app looks now, never to make a check weaker. Where a failing test showed a real fault in the app, the app was fixed instead. The faults it found:
+
+- After switching between Expense, Income and the other kinds in the money sheet, the cursor was lost instead of going to the amount.
+- The `e` shortcut no longer put the cursor in a task's title.
+- In All tasks, ticking a repeating task left it looking ticked after it had moved to its next date.
+- The `j`, `k`, `x` and `e` keys did nothing on the All tasks table.
+- The Expense Tracker's side menu forgot the chosen month when you moved between its pages.
+- Some buttons' names for screen readers left out words you can see on them (the Sort chip, the task's date, repeat and reminder).
+- Opening the Sort menu hid the whole page from screen readers while the button kept the focus.
+- The orange "Beta" tag was too faint to read in light mode.
+- On a phone, several buttons were smaller than 44 pixels (priority, mood, Mark paid, the eye button, the switches and others).
+
+Two small changes help the tests themselves: the test copy of the app hides the Next.js developer button, which sat on top of the round + button; and the light-mode checks now choose light in the app itself, because Ledge opens in dark mode unless you change it.
+
+The result of one full run on both sizes (computer and phone): 170 passed, 1 skipped, 3 failed. Two of the failures pass every time on their own and only trip when the whole run makes the test copy of the app slow; the automatic checks on GitHub try a failed test once more for that reason. The third is a real choice for you: the Journal's row of 14 dots is too small to tap on a phone by Ledge's 44-pixel rule.
