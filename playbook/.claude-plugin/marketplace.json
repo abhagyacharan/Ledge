@@ -1,0 +1,11 @@
+{
+  "name": "playbook",
+  "owner": { "name": "Bhagya Charan Aela" },
+  "plugins": [
+    {
+      "name": "playbook",
+      "source": "./",
+      "description": "Idea to live app with Claude: kickoff, user flows, build-feature agents, go-live runbooks and retro."
+    }
+  ]
+}

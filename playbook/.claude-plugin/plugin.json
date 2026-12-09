@@ -1,0 +1,7 @@
+{
+  "name": "playbook",
+  "version": "0.1.0",
+  "description": "Idea to live app with Claude: kickoff, user flows and Claude Design prompts, build-feature with implementer and reviewer agents, go-live runbooks (home server, Oracle, Razorpay, international payments) and a retro that improves the kit itself.",
+  "author": { "name": "Bhagya Charan Aela" },
+  "keywords": ["workflow", "agents", "planning", "design", "deploy", "payments", "retrospective"]
+}
