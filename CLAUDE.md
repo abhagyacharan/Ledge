@@ -451,7 +451,7 @@ This is the canonical plan. It expands the original suggested build order into p
 | 16  | Task reminders                  | `[~]` built; phone untried    |
 | 17  | Salary cycle                    | `[~]` built; merged           |
 | 18  | Money first (sprint 1)          | `[~]` merged; phone untried   |
-| 19  | Going public (sprint 2)         | `[~]` built; PR pending       |
+| 19  | Going public (sprint 2)         | `[~]` live; e2e pending       |
 
 **Phases 0 to 8** (scaffold, auth, data model, CRUD, views, safety, polish, expense tracker, frontend redesign) are done; their deliverables and exit criteria are in `docs/reference/completed-phases.md`. Read it when you need what a finished phase promised or how it was checked.
 
@@ -473,7 +473,7 @@ This is the canonical plan. It expands the original suggested build order into p
 - **Phase 17 (Salary cycle):** Light mode, a real phone and an e2e spec
 - **Phase 18 (Money first, `docs/specs/money-first-roadmap.md`):** real push on his phone (the white badge, one logo, Paid and Snooze, the morning and evening nudges); an `age` key on the server (`BACKUP_AGE_RECIPIENT`, guide §9.2a); e2e run; then the next items in the roadmap's order (cloud server, payments, SMS forwarding and import, Share into Ledge, net worth, daily plan and habits, journal additions, Play Store)
 
-- **Phase 19 (Going public, `docs/specs/going-public.md`):** O merges; Razorpay account and test keys, the plan and webhook in its dashboard, then Checkout tried in test mode with the console open (the CSP hosts in `next.config.ts` are partly unverified); fill the placeholders in `src/config/legal.ts` and review the legal pages; real verification emails through Resend; an Oracle account and the guide's "(check)" facts; e2e run
+- **Phase 19 (Going public, `docs/specs/going-public.md`):** live since 2026-12-10 (Razorpay approved, live keys, plans and webhook; a real ₹89 payment turned Premium on). Still open: Google branding verification (domain verified in Search Console 2026-12-10; retry after 24 hours), a restore test on the server, the e2e run, light mode, and payments from outside India (only Indian payments work; options in chat 2026-12-10)
 
 ### After the phases: O's roadmap (plan only, 2026-11-13)
 

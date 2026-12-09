@@ -100,3 +100,4 @@ Moved out of CLAUDE.md on 2026-11-24. Add one line here for every non-trivial ed
 | 2026-12-09 | Status snapshot (last updated, test run, enabled modules), §4 `feedback/` module and the feedback settings route | Reminders prompt, Send feedback, compose settings fix, not-found page |
 
 - 2026-12-09: §14 Phase 9: removed "Backups copied off the machine"; O set up rclone to `offsite:ledge-backups` on the Oracle server, nightly at 03:30 UTC from his crontab.
+- 2026-12-10: §14 Phase 19: Razorpay is live; listed what is still open (Google branding, restore test, e2e, light mode, payments from outside India).
