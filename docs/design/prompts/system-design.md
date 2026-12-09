@@ -1,6 +1,6 @@
 # Claude Design prompt: Ledge system design diagram
 
-For the README (2026-12-09). Paste everything below the line into Claude Design. Export a light and a dark version as PNG at 2x and SVG, save them as `docs/design/system-design.png` and `docs/design/system-design-dark.png`, and put them in the README's "How it works" section above the Mermaid diagram (or in its place). Template for other projects: `playbook/skills/kickoff/templates/system-design-prompt.md`.
+For the README (2026-12-09). Drawn in Claude Design from this prompt and exported as `docs/design/system-design.png` (light) and `docs/design/system-design-dark.png` (dark), both shown in the README's "How it works" section. To redraw after an architecture change, paste everything below the line into Claude Design and re-export both at 2x. Template for other projects: `playbook/skills/kickoff/templates/system-design-prompt.md`.
 
 ---
 

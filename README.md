@@ -31,41 +31,10 @@ It installs to a phone's home screen as an app (a PWA: [pwa](docs/specs/pwa.md))
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph Devices
-    P[Phone<br/>installed PWA]
-    L[Laptop browser]
-  end
-  subgraph Edge[Cloudflare]
-    CF[DNS and HTTPS]
-    T[Tunnel<br/>outbound only]
-  end
-  subgraph Server[Oracle Cloud Always Free · ARM · Docker Compose]
-    APP[Next.js app<br/>pages · server actions · API routes<br/>reminder tick every 30 s]
-    MIG[migrate<br/>one-shot]
-    DB[(Postgres 18<br/>port not published)]
-    BK[backup<br/>nightly · age]
-  end
-  OFF[(Off-site copy<br/>rclone)]
-  G[Groq<br/>speech · language model]
-  R[Resend<br/>email]
-  RZ[Razorpay<br/>checkout · subscriptions]
-  GO[Google<br/>sign-in]
-  PUSH[Push services<br/>FCM · Apple · Mozilla]
-
-  P & L -->|HTTPS| CF --> T --> APP
-  APP <-->|SQL| DB
-  MIG -.-> DB
-  BK -.-> DB
-  BK -.-> OFF
-  APP -->|audio, text| G
-  APP -->|verify, reset, feedback| R
-  APP -->|create subscription| RZ
-  RZ -->|signed webhook| APP
-  APP <-->|OAuth| GO
-  APP -->|Web Push| PUSH --> P
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/system-design-dark.png">
+  <img alt="How Ledge works: phones and laptops reach Cloudflare over HTTPS, then a Cloudflare Tunnel to the Next.js app on an Oracle Cloud server running Docker Compose with Postgres, a one-shot migrate job and a nightly encrypted backup copied off-site. The app talks to push services, Groq, Resend, Razorpay and Google." src="docs/design/system-design.png">
+</picture>
 
 - **One server, no open ports.** Cloudflare's tunnel is an outbound connection from the server, so nothing listens on the internet. The same Compose file runs on a home server.
 - **Every query is filtered by the signed-in user**, and the database enforces it too (composite foreign keys on `(id, user_id)`).
