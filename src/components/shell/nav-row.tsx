@@ -79,12 +79,12 @@ export function NavRow({
   );
 }
 
-/** A quiet pill for a module that is still being shaped. */
+/** A quiet pill for a module that is still being shaped. The darker orange in light keeps 4.5:1. */
 export function BetaTag({ label = "Beta", className }: { label?: string; className?: string }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full bg-dash-accent/15 px-1.5 py-px font-mono text-[10px] leading-4 font-medium tracking-wide text-dash-accent uppercase",
+        "shrink-0 rounded-full bg-dash-accent/15 px-1.5 py-px font-mono text-[10px] leading-4 font-medium tracking-wide text-dash-accent-to uppercase dark:text-dash-accent",
         className,
       )}
     >

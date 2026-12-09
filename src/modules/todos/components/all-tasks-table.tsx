@@ -127,7 +127,8 @@ function Row({ task, subtasks, ctx }: { task: ViewTask; subtasks: ViewTask[]; ct
       : (repeat ?? "");
 
   return (
-    <tr className="group/row transition-colors duration-150 hover:bg-dash-well/60">
+    // data-task-row: j and k move between rows, x ticks and e opens (keyboard-shortcuts.tsx).
+    <tr data-task-row className="group/row transition-colors duration-150 hover:bg-dash-well/60">
       <td className="py-1 pr-2 pl-2">
         <div className="flex items-center gap-1">
           <CheckboxButton

@@ -116,7 +116,7 @@ export function VoiceSettings({
                     // At least one language stays.
                     disabled={langs.length === 1}
                     onClick={() => setLanguages(langs.filter((c) => c !== code))}
-                    className="grid size-9 place-items-center rounded-full text-dash-ink-soft outline-none hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40"
+                    className="grid size-11 place-items-center rounded-full text-dash-ink-soft outline-none hover:bg-dash-well focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40 md:size-9"
                   >
                     <X aria-hidden className="size-3.5" />
                   </button>
