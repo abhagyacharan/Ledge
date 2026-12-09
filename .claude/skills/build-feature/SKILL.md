@@ -59,11 +59,17 @@ order. Wait for O's go-ahead or changes. Do not spawn agents before that.
 - Run packages in dependency order. Packages with no dependency between them and no shared files run
   **at the same time**, each with `isolation: "worktree"` so they work on separate copies. A package
   that the next ones depend on runs alone, in this checkout, and you commit it before starting them.
+- **Worktrees are cut from `main`, not from the feature branch** (hit on three runs). Every worktree
+  brief starts with: "First run `git reset --hard feat/<feature>` and confirm `git log -1` shows
+  <commit>." Freeze shared contracts (types, function names, routes, payloads) in the plan.
+- A new package: tell the agent to import it once for real (`node -e "import('pkg')"`) as well as
+  mocking it; a mock once hid a crash.
 - Spawn each one with `subagent_type: "implementer"` (or the model the plan names) and a brief that
   stands on its own. The agent knows only CLAUDE.md and what you write:
 
   ```
   Package: wp<N> <name>   (use wp<N> for the test database name)
+  Start: <in a worktree: git reset --hard feat/<feature>; confirm the commit>
   Feature and spec: <one paragraph of what the feature is> — spec: docs/specs/<feature>.md §<sections>
   Already in place: <what earlier packages built: files, function names, schema columns>
   Do: <from the plan>
@@ -76,7 +82,8 @@ order. Wait for O's go-ahead or changes. Do not spawn agents before that.
   worktree's branch), and confirm its checks really passed. A report is not proof.
 - Bring worktree results in by merging or cherry-picking their commits onto the feature branch (ask the
   agent's worktree branch name from the result). Then run `pnpm typecheck && pnpm lint && pnpm test`
-  on the combined branch.
+  on the combined branch. Restart any dev server with a clean build folder afterwards (Turbopack served
+  stale code), and check `git show --stat` after any formatting commit (Prettier once emptied a file).
 - A blocked or failed package: fix small things yourself; for bigger ones send a follow-up to the same
   agent (SendMessage) with what is wrong, rather than starting a new one.
 
@@ -89,9 +96,9 @@ desktop and phone width, light and dark) and say what you could not check.
 
 ## 5. Integrate (orchestrator)
 
-- Update CLAUDE.md per §17.2 (status snapshot, §4 layout, §14 phase, test run; append to
-  `docs/reference/claude-md-changelog.md`), `docs/decisions.md`, `docs/plain-english/`, README and
-  `.env.example` if they apply.
+- Update CLAUDE.md per §17.2 (status snapshot, §4 layout, §14 open items, test run),
+  `docs/decisions.md`, `docs/plain-english/`, README and `.env.example` if they apply. File every
+  "not checked" item in §14's open items.
 - Commits follow §9: Conventional Commits, one logical change each, no `Co-Authored-By` lines.
 
 **Stop point 2.** Tell O what was built, what the review found and fixed, what is unchecked, and ask
@@ -101,5 +108,7 @@ repo's template). CI must pass. O merges.
 ## 6. Report
 
 Finish with: the PR link, the packages and who built them, the checks and CI result, the review
-verdict, and what is still unchecked (phone, real Groq key, e2e). Note any lesson for this workflow in
-`docs/guides/agentic-workflow.md` ("Lessons" section) so the next run is better.
+verdict, and what is still unchecked (phone, real Groq key, e2e). A lesson about this workflow is only
+done when it changes this skill or an agent file: edit them, then add one line to
+`docs/guides/agentic-workflow.md` ("Lessons"). The portable version of this skill is in
+`playbook/skills/build-feature/`; apply the same change there.

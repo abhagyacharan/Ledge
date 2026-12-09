@@ -19,16 +19,6 @@
       }
     },
     {
-      "name": "money-first-dev",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["node_modules/next/dist/bin/next", "dev", "--port", "3500"],
-      "port": 3500,
-      "autoPort": false,
-      "env": {
-        "BETTER_AUTH_URL": "http://localhost:3500"
-      }
-    },
-    {
       "name": "ledge-auth-check",
       "runtimeExecutable": "node",
       "runtimeArgs": ["node_modules/next/dist/bin/next", "dev", "--port", "3300"],
