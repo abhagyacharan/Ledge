@@ -1080,3 +1080,13 @@ O: "Whenever I open Ledge site or app or anything, I want dark mode to be the de
 
 - **Decision:** every password field on sign in, sign up and reset password has a show or hide button (in `src/modules/auth/form-field.tsx`), like the Settings fields and the journal unlock already had. The journal PIN pad stays as dots. E2e tests find the field with `getByLabel("Password", { exact: true })` so the button's "Show password" label doesn't clash.
 - **Reason:** O asked (2026-12-10); typing a long password blind on a phone is error-prone.
+
+## 2026-12-09: The e2e suite matches the app again
+
+- **Decision:** the Playwright specs were updated to the current app (the sidebar, the Plans redesign, the money sheet, the drawer's labels, the All tasks table, the public site) and the real bugs they found were fixed in the app. The e2e server runs with `LEDGE_E2E=1`, which turns off the Next.js dev tools button (`devIndicators: false`) because it sat over the round + button and the axe audit. Light-mode audits now set next-themes' stored theme, since the app opens dark by default (2026-12-07) and the system setting alone no longer gives light. Expect timeouts are 10 s because the dev server compiles each screen the first time.
+- **Reason:** the 2026-12-09 run had 61 failures, mostly specs written for older screens; without a green suite the e2e items in §14 could not close.
+
+## 2026-12-09: Small accessibility rules found by the e2e run
+
+- **Decision:** (1) a control's accessible name contains its visible words (WCAG 2.5.3): the Sort and Group chips read "Sort: Due date", the drawer's Due and Repeat rows start with the words shown, and the reminder chip and row take their name from what they show with hidden words around it. (2) The Sort and Group chip menus are not modal, so opening one does not mark the page `aria-hidden` while the chip keeps focus. (3) Phone tap targets are 44 px again on the priority and mood choices, the Repeat "counts from" switch, Mark paid and Confirm, the eye button on password fields, the voice language Remove buttons, the AI usage month switch, the Summary rows and the settings switch (its button is 44 px tall around the 28 px track). (4) The Beta tag uses the darker orange in light mode for 4.5:1 contrast.
+- **Reason:** CLAUDE.md §8 (44 px targets, WCAG AA); each was a failing check in the phone or axe specs. The Journal's 14-day dots are left at 24 px for O to decide (they cannot be 44 px wide in one row on a phone).

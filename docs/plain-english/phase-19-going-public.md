@@ -29,7 +29,7 @@
 
 ## Not checked yet
 
-A real payment in Razorpay's test mode, real verification emails, phone screens of the new pages, the end-to-end tests, and the Oracle steps.
+A real payment in Razorpay's test mode, real verification emails, phone screens of the new pages, and the Oracle steps. The end-to-end tests were run in full on 9 December 2026 (see "How the tests work"); there is no browser test for payments.
 
 ## Version 1.0.0
 
