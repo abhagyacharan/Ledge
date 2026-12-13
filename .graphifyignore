@@ -1,0 +1,15 @@
+# Folders graphify skips when it builds the code graph (same syntax as .gitignore)
+node_modules/
+.next/
+.next-e2e/
+.next-auth-check/
+.claude/worktrees/
+.agents/
+.claude/skills/
+graphify-out/
+backups/
+public/
+docs/design/screens/
+src/server/db/migrations/
+test-results/
+playwright-report/

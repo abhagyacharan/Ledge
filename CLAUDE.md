@@ -406,3 +406,13 @@ Small, targeted edits; keep section numbers stable (other docs and code refer to
 ## 18. Change log
 
 `git log -- CLAUDE.md`. (The separate change-log file was retired on 2026-12-09; its history is in git.)
+
+## 19. Code graph (graphify)
+
+A code graph of the repo lives in `graphify-out/` (gitignored, local to each machine): every file, function, type and import as nodes and edges, built from the source code alone (no LLM, no API cost). Use it to find code instead of grepping and reading whole files.
+
+- **Run it as `python -m graphify ...`.** Windows Smart App Control blocks `graphify.exe`, so the bare `graphify` command fails here.
+- Before the first grep or file read for a code question, ask the graph. Precise lookups print `file:line`: `def NAME`, `callers NAME` (add `--depth 3` for callers of callers), `callees NAME`, `chain FROM TO`, `importers FILE`, `tests NAME`, `outline FILE`. Broad "how does X work across files": `query "<question>"` (add `--budget 3000` when it says TRUNCATED). Then read only the lines it points to. Put this rule in every subagent prompt that explores code.
+- `graphify-out/GRAPH_REPORT.md` is the architecture overview (god nodes, communities); read it only for a broad review.
+- The graph rebuilds itself: git hooks (post-commit, checkout, merge, rewrite) run `update`. After big uncommitted edits, run `python -m graphify update .` (about a minute). `.graphifyignore` lists the folders it skips.
+- PreToolUse hooks in `.claude/settings.local.json` (this machine only) remind Claude to use the graph before Grep, Read and Glob.

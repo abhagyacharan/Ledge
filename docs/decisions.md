@@ -1095,3 +1095,12 @@ O: "Whenever I open Ledge site or app or anything, I want dark mode to be the de
 
 - **Decision:** the public repository is licensed under **AGPL-3.0-only** (`LICENSE`, the SPDX text; `"license"` in `package.json`; a notice in the README). The name Ledge and the logo are not licensed. The README's Mermaid chart is replaced by the light and dark system diagram drawn in Claude Design (`docs/design/system-design*.png`, prompt in `docs/design/prompts/system-design.md`).
 - **Reason:** O chose AGPL-3.0 (2026-12-09). It keeps the code open to read and self-host while anyone who runs a changed copy as a public service must share their changes, so a closed copy cannot compete with Premium. "Only" rather than "or later" keeps the choice of future licence versions with O. As the copyright holder, O is not bound by the licence for their own hosted Ledge.
+
+## 2026-12-13: Code graph with graphify
+
+O asked for a code graph so Claude finds code without reading many files. Picked **graphify** (`graphifyy` on PyPI, now 0.9.129): it was already installed with a global skill, it builds the graph from TypeScript syntax trees with no LLM and no API cost, it supports `callers`, `def`, `importers` and `query` lookups, and git hooks keep it current. CodeGraph (an npm tool with an MCP server) was the other option, but it would mean a second tool doing the same job.
+
+- `graphify-out/` is **gitignored**: the graph is rebuilt on each machine by git hooks, so committing it would put a big generated diff in every commit. graphify's union merge driver for `graph.json` was removed for the same reason.
+- Claude Code hooks go in `.claude/settings.local.json`, not `settings.json`, because they are tied to this machine's Python.
+- Commands run as `python -m graphify`, because Windows Smart App Control blocks `graphify.exe`.
+- `.graphifyignore` skips the vendored skills, worktrees, migrations, exported design screens and `public/`.

@@ -47,3 +47,6 @@ tests/e2e/.auth/
 
 # agent worktrees (docs/agentic-workflow.md)
 .claude/worktrees/
+
+# graphify code graph (local; rebuilt by git hooks, see CLAUDE.md §19)
+graphify-out/
