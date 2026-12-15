@@ -219,7 +219,7 @@ docker compose logs -f app
 curl -s http://127.0.0.1:3000/api/health
 ```
 
-It should answer with a short "ok" message. More detail and troubleshooting: [deploy.md](deploy.md) section 5 and section 12.
+It should answer with a short "ok" message. Each Ledge container has a memory cap (`mem_limit` in `docker-compose.yml`), so it cannot starve the other apps on the machine; `docker stats --no-stream` shows use against each cap. If a container keeps restarting, `docker inspect <container> --format '{{.State.OOMKilled}}'` printing `true` means it hit its cap: raise it in `docker-compose.yml`. More detail and troubleshooting: [deploy.md](deploy.md) section 5 and section 12.
 
 ### 8.1 Connect the Cloudflare Tunnel
 

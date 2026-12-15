@@ -1110,3 +1110,9 @@ O asked for a code graph so Claude finds code without reading many files. Picked
 - **Decision:** the `cloudflared` service and the `tunnel` profile are removed from `docker-compose.yml`, and `TUNNEL_TOKEN` from `.env.production.example`. On the Oracle VM one connector serves every app (Ledge, portfolio, Trackr): it runs on its own in `~/oracle-tunnel/` with `network_mode: host`, and each route points at `http://localhost:<port>` (Ledge: 3000).
 - **Reason:** a connector inside one app made the other apps depend on Ledge's Docker network (the portfolio failed to start when Ledge was down), and a second connector on the same tunnel fails about half the requests because container names do not resolve from it. One connector per machine, one route per app.
 - **Keep:** Ledge's `127.0.0.1:${APP_PORT:-3000}:3000` mapping. Changing the port means changing the route in Cloudflare at the same time. Supersedes the "Kept: the compose `cloudflared` service" line of the earlier tunnel entry.
+
+## 2026-12-15: Memory limits on Ledge's containers
+
+- **Decision:** `docker-compose.yml` sets `mem_limit` on every service: `db` 512m, `migrate` 256m, `app` 768m, `backup` 256m (about 1.8 GB in all on the 12 GB VM).
+- **Reason:** the Oracle VM is shared with the portfolio and Trackr, and Trackr's containers already have limits; without them a leak or a runaway query in Ledge could starve the other apps. Measured use on 2026-12-15: app 131 MiB, db 60 MiB, backup under 1 MiB at rest. The caps leave room for traffic spikes and the nightly `pg_dump`, gzip and `age`.
+- **If a limit is hit:** Docker kills the container and `restart: unless-stopped` brings it back; `docker inspect <container> --format '{{.State.OOMKilled}}'` shows it. Raise the limit rather than removing it. The image build is not limited (it does not run under these services).

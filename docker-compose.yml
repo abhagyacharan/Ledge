@@ -11,6 +11,8 @@ services:
   db:
     image: postgres:18
     restart: unless-stopped
+    # Memory caps so one app on the shared VM cannot starve the others (decisions 2026-12-15).
+    mem_limit: 512m
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ledge}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -32,6 +34,7 @@ services:
       target: migrator
     image: ledge-migrate
     restart: "no"
+    mem_limit: 256m
     depends_on:
       db:
         condition: service_healthy
@@ -44,6 +47,7 @@ services:
       target: runner
     image: ledge-app
     restart: unless-stopped
+    mem_limit: 768m
     depends_on:
       db:
         condition: service_healthy
@@ -91,6 +95,8 @@ services:
       context: .
       target: backup
     restart: unless-stopped
+    # pg_dump, gzip and age run here once a night.
+    mem_limit: 256m
     user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
     depends_on:
       db:
