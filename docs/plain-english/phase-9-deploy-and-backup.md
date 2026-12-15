@@ -22,8 +22,9 @@ Until now Ledge only ran on a development computer. To use it every day, it has 
 - **db**: the Postgres database. Its door to the outside is **not** open at all. Its data lives in a named storage area that survives restarts and updates.
 - **migrate**: a helper that runs once every time you start the stack. It brings the database's tables up to date (for example, after an update that adds a column), then stops. The app waits for it to succeed. If an update's database change fails, the app does not start with a half-updated database.
 - **app**: Ledge itself. Its door is open only to the server itself, not to the home network or the internet.
-- **cloudflared**: the connector for Cloudflare Tunnel (see below). It only starts if you ask for it.
 - **backup**: the nightly backup job.
+
+The connector for Cloudflare Tunnel (a program called **cloudflared**, see below) used to be one of these boxes too. Since 2026-12-14 it is not: on the Oracle server one connector runs on its own and serves every app there (Ledge, the portfolio, Trackr). It reaches Ledge through the server's own address, `localhost:3000`.
 
 ### 3. A way in that opens no doors: Cloudflare Tunnel
 

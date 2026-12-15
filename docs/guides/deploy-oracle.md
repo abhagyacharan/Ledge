@@ -20,7 +20,7 @@ It does **not** repeat the whole home-server guide. Where a step is the same, it
         │         (so the machine needs NO open inbound ports)
         ▼
  Oracle machine (Ubuntu, ARM, Docker)
-   cloudflared ──► app (Ledge) ──► db (Postgres, not reachable from outside)
+   cloudflared (its own, shared by every app) ──► localhost:3000 ──► app (Ledge) ──► db (Postgres, not reachable from outside)
    backup ──► ./backups ──► copied OFF the machine every night (rclone)
 ```
 
@@ -46,15 +46,15 @@ The Oracle free machine is **ARM** (`linux/arm64`, also called aarch64). Most ho
 
 I read `Dockerfile`, `docker-compose.yml`, `scripts/` and `pnpm-lock.yaml`. Result: **nothing is x86-only, and no file needed to change.** Docker picks the right build for the machine by itself, so the same files still work on the laptop.
 
-| Image or package                                         | Used for                                  | ARM (arm64) build                                                                                       |
-| -------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `node:26-alpine`                                         | build stages and the running app          | Yes. Official Node images are multi-architecture, and Alpine variants include `linux/arm64` (check)     |
-| `postgres:18`                                            | the database                              | Yes. The official Postgres image is multi-architecture (check)                                          |
-| `postgres:18-alpine` + Alpine package `age`              | the `backup` container                    | Yes. Alpine builds its packages (`age` is in its `community` repo) for every architecture (check)       |
-| `cloudflare/cloudflared:latest`                          | the tunnel (only with `--profile tunnel`) | Yes. Cloudflare publishes `linux/arm64` (check)                                                         |
-| `pnpm` installed with `npm install -g`                   | the build                                 | Pure JavaScript, so no issue                                                                            |
-| Next.js, Tailwind, lightningcss and similar native tools | `pnpm build`                              | `pnpm-lock.yaml` already lists their `linux-arm64-musl` versions (36 entries), which Alpine on ARM uses |
-| `scripts/*.sh`, `wget` health check                      | backups, restore, deploy                  | Plain shell and Alpine tools; no architecture in them                                                   |
+| Image or package                                         | Used for                         | ARM (arm64) build                                                                                       |
+| -------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `node:26-alpine`                                         | build stages and the running app | Yes. Official Node images are multi-architecture, and Alpine variants include `linux/arm64` (check)     |
+| `postgres:18`                                            | the database                     | Yes. The official Postgres image is multi-architecture (check)                                          |
+| `postgres:18-alpine` + Alpine package `age`              | the `backup` container           | Yes. Alpine builds its packages (`age` is in its `community` repo) for every architecture (check)       |
+| `cloudflare/cloudflared` (outside Ledge, section 8.1)    | the tunnel's connector           | Yes. Cloudflare publishes `linux/arm64` (check)                                                         |
+| `pnpm` installed with `npm install -g`                   | the build                        | Pure JavaScript, so no issue                                                                            |
+| Next.js, Tailwind, lightningcss and similar native tools | `pnpm build`                     | `pnpm-lock.yaml` already lists their `linux-arm64-musl` versions (36 entries), which Alpine on ARM uses |
+| `scripts/*.sh`, `wget` health check                      | backups, restore, deploy         | Plain shell and Alpine tools; no architecture in them                                                   |
 
 Notes:
 
@@ -189,7 +189,6 @@ Edit `.env` (`nano .env`, save with Ctrl+O then Enter, exit with Ctrl+X). The te
 - `BETTER_AUTH_URL=https://ledge.yourdomain.com` (your real address; keep the same address you use now if you are moving).
 - **`BETTER_AUTH_SECRET`: use the same value as your old server if you can.** Then your current logins keep working. If you cannot, people just sign in again.
 - `ALLOW_SIGNUP=true` only until your account exists (or `false` right away if you restore your data in section 10, because your account comes with it).
-- `TUNNEL_TOKEN`: leave empty if you will add a route to an existing tunnel; set it if you use the bundled `cloudflared` (section 8).
 - Optional keys (Groq, Google, Resend, VAPID) can be copied from the old `.env`.
 
 Then make the backups folder yourself (deploy.md 4.4), so Docker does not make it owned by root:
@@ -224,17 +223,36 @@ It should answer with a short "ok" message. More detail and troubleshooting: [de
 
 ### 8.1 Connect the Cloudflare Tunnel
 
-Same as [deploy.md](deploy.md) section 6. Two ways:
+**How it runs now (2026-12-14):** the machine has **one** tunnel (named `oracle`, managed in the dashboard) and **one** connector for every app on it. The connector does not belong to Ledge: it runs on its own in `~/oracle-tunnel/` (compose project `oracle-tunnel`, container `oracle-tunnel-cloudflared-1`) with `network_mode: host`, and its own `.env` holds the tunnel token. Because it uses the machine's network, every route points at `http://localhost:<port>`:
 
-- **A new Cloudflare Tunnel just for this machine** (simplest on a fresh Oracle machine): in Cloudflare's dashboard, Zero Trust, Networks, Tunnels, create a tunnel, copy its token into `TUNNEL_TOKEN` in `.env`, add a public hostname `ledge.yourdomain.com` pointing at service `http://app:3000`, then start with the bundled connector:
+| App       | Route service           | Published by                                    |
+| --------- | ----------------------- | ----------------------------------------------- |
+| Ledge     | `http://localhost:3000` | `~/ledge/docker-compose.yml` (`127.0.0.1:3000`) |
+| Portfolio | `http://localhost:3001` | `~/portfolio27/deploy/compose.prod.yaml`        |
+| Trackr    | `http://localhost:3100` | `~/trackr/compose.yaml`                         |
 
-  ```bash
-  docker compose --profile tunnel up -d
-  ```
+Rules:
 
-  This is deploy.md 6.5. The `cloudflared` image has an ARM build (section 2).
+- Keep Ledge's `127.0.0.1:3000` mapping. If you change `APP_PORT`, change Ledge's route at the same time (Zero Trust → Networks → Tunnels → oracle → Routes), or the site shows 502.
+- Never start a cloudflared from Ledge. A second connector joins the same tunnel and fails about half the requests.
+- Do not edit or stop the connector from Ledge's folder. A new app on the machine picks a free `127.0.0.1` port and gets one more route on the `oracle` tunnel.
 
-- **An existing tunnel on another machine:** you cannot reuse it from here. A tunnel's connector runs on one machine. Make the new tunnel as above.
+**Setting it up on a fresh machine:** create a tunnel in the dashboard, then in a folder of its own (for example `~/oracle-tunnel/`) put a `.env` with `TUNNEL_TOKEN=<token>` and a `compose.yaml` like this, and start it with `docker compose up -d`:
+
+```yaml
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    network_mode: host
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+```
+
+Then add the route `ledge.yourdomain.com` → `http://localhost:3000`.
+
+**If it breaks:** `docker logs oracle-tunnel-cloudflared-1 --tail 30` shows the connector; the dashboard should show the tunnel Healthy with exactly 1 replica; `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/` tells whether Ledge or the route is at fault.
 
 **Moving from the home server:** do not point the hostname at the new tunnel until your data is restored (section 10), or visitors will see an empty Ledge. When you are ready, change the hostname's service in Cloudflare so it uses the new tunnel, and stop Ledge at home.
 

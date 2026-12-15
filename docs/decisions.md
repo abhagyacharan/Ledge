@@ -1104,3 +1104,9 @@ O asked for a code graph so Claude finds code without reading many files. Picked
 - Claude Code hooks go in `.claude/settings.local.json`, not `settings.json`, because they are tied to this machine's Python.
 - Commands run as `python -m graphify`, because Windows Smart App Control blocks `graphify.exe`.
 - `.graphifyignore` skips the vendored skills, worktrees, migrations, exported design screens and `public/`.
+
+## 2026-12-14: The tunnel's connector leaves Ledge
+
+- **Decision:** the `cloudflared` service and the `tunnel` profile are removed from `docker-compose.yml`, and `TUNNEL_TOKEN` from `.env.production.example`. On the Oracle VM one connector serves every app (Ledge, portfolio, Trackr): it runs on its own in `~/oracle-tunnel/` with `network_mode: host`, and each route points at `http://localhost:<port>` (Ledge: 3000).
+- **Reason:** a connector inside one app made the other apps depend on Ledge's Docker network (the portfolio failed to start when Ledge was down), and a second connector on the same tunnel fails about half the requests because container names do not resolve from it. One connector per machine, one route per app.
+- **Keep:** Ledge's `127.0.0.1:${APP_PORT:-3000}:3000` mapping. Changing the port means changing the route in Cloudflare at the same time. Supersedes the "Kept: the compose `cloudflared` service" line of the earlier tunnel entry.

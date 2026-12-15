@@ -6,10 +6,10 @@
 
 _If this block disagrees with the repo (git log, file tree, `package.json`), the repo wins: fix this block and tell O._
 
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-15
 - **State:** **v1.0.0 is live** (URL in README) on Oracle Cloud Always Free (ARM, Docker Compose) behind a Cloudflare Tunnel, with Free and Premium plans through Razorpay (₹89 a month or ₹799 a year, India only; live since 2026-12-10), email verification, Google sign-in, nightly encrypted backups copied off the machine with rclone. Phases 0 to 19 are built and merged; the project is now in **maintenance**: open items are in §14.
 - **Modules:** Home; Tasks (overview, today, upcoming, all, completed, lists, Plans inside Tasks); Expense Tracker (summary, income, EMIs and loans, expenses, investments, salary cycle, monthly budget with safe to spend, repeating entries, subscription finder, rules that learn); Journal (optional PIN lock); voice capture in eleven languages; Plans (AI goal planner); task, bill and EMI reminders (Web Push); Ledge Wrapped (`/wrapped`); Settings in sections (account, sign-in and devices, appearance, money, voice and AI usage, journal lock, tasks, notifications, billing, export, feedback, delete); public site (`/welcome`, `/install`, `/pricing`, legal pages); owner view (`/admin`). Optional features switch on with their env vars (§11).
-- **Last verified test run:** 2026-12-13 (graphify code graph, security-review skill, tsconfig types path; tooling only): `typecheck` and `lint` clean, all 1,423 Vitest tests pass. No app code changed, so the browser, phone and e2e were not checked. Earlier runs are in git history.
+- **Last verified test run:** 2026-12-15 (tunnel connector removed from `docker-compose.yml`; compose and docs only): `typecheck` and `lint` clean, all 1,423 Vitest tests pass. No app code changed, so the browser, phone and e2e were not checked; the compose change was not run with Docker. Earlier runs are in git history.
 - **Open blockers:** none.
 
 **Read on demand, not at session start:** `docs/decisions.md` (search it for the area you touch), `docs/reference/completed-phases.md` (what each finished phase promised), `docs/retrospective.md` (lessons from the build), `playbook/` (the reusable kit for future projects; not part of the app).
@@ -258,7 +258,7 @@ pnpm db:migrate        # apply migrations
 pnpm db:studio         # drizzle studio
 pnpm db:seed           # demo user demo@ledge.test (dev only; refuses in production)
 pnpm push:keys         # make a VAPID key pair for reminders
-docker compose up -d --build                     # prod stack: db, migrate (one-shot), app, backup; --profile tunnel adds cloudflared
+docker compose up -d --build                     # prod stack: db, migrate (one-shot), app, backup (the tunnel's connector runs outside Ledge)
 sh scripts/restore.sh <backup.sql.gz> [--live]   # restore a backup (scratch database by default)
 sh scripts/deploy.sh [--skip-backup]             # on the server: backup, git pull --ff-only, rebuild, health check, prune
 ```
@@ -273,7 +273,7 @@ Keep this list equal to `package.json` scripts (§17).
 
 - **Required:** `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ALLOW_SIGNUP`, `TZ`, and for the Postgres container `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (must match `DATABASE_URL`; local port 5433).
 - **Optional, each turning a feature on:** `CLIENT_IP_HEADER` (`cf-connecting-ip` behind the tunnel); `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`; `RESEND_API_KEY` + `EMAIL_FROM`; `GROQ_API_KEY` (and `VOICE_FAKE`, `GROQ_TRANSCRIBE_MODEL`, `GROQ_PARSE_MODEL`, `VOICE_DAILY_LIMIT`); `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT`; `OWNER_EMAIL`; `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` + `RAZORPAY_WEBHOOK_SECRET` + `RAZORPAY_PLAN_ID` (and `RAZORPAY_PLAN_ID_YEARLY`).
-- **Server only** (`.env.production.example`): `TUNNEL_TOKEN`, `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT`, `APP_PORT`, `BACKUP_AGE_RECIPIENT`; compose builds `DATABASE_URL` itself.
+- **Server only** (`.env.production.example`): `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT`, `APP_PORT`, `BACKUP_AGE_RECIPIENT`; compose builds `DATABASE_URL` itself.
 - **Tests:** `TEST_DATABASE_URL`, else `ledge_test` on the same server.
 
 ---
@@ -285,8 +285,8 @@ Guides: `docs/guides/deploy-oracle.md` (where it runs now), `docs/guides/deploy.
 **Deploy**
 
 - Multi-stage `Dockerfile` (base, deps, builder, migrator, runner, backup) with Next.js standalone output; the runner is `node:26-alpine` as non-root user `ledge`. Builds natively on ARM.
-- `docker-compose.yml`: `db` (Postgres 18, named volume, port **not** published), `migrate` (one-shot, must succeed before `app` and `backup`), `app` (port bound to `127.0.0.1`), `backup` (nightly sidecar), `cloudflared` (profile `tunnel`).
-- Reached only through a Cloudflare Tunnel (no inbound ports; HTTPS for `secure` cookies). Rate limits read `CLIENT_IP_HEADER`, safe only because the app port is reachable through the tunnel alone.
+- `docker-compose.yml`: `db` (Postgres 18, named volume, port **not** published), `migrate` (one-shot, must succeed before `app` and `backup`), `app` (port bound to `127.0.0.1`), `backup` (nightly sidecar). No `cloudflared` in it (removed 2026-12-14).
+- Reached only through a Cloudflare Tunnel (no inbound ports; HTTPS for `secure` cookies). On the Oracle VM one connector serves every app there: it runs on its own in `~/oracle-tunnel/` with host networking, and Ledge's route is `http://localhost:3000`. Keep the `127.0.0.1:3000` mapping (a port change means changing the route too) and never start a cloudflared from Ledge. Rate limits read `CLIENT_IP_HEADER`, safe only because the app port is reachable through the tunnel alone.
 - `GET /api/health` returns 200 only if the database answers (503 otherwise). Migrations run as the one-shot service, never on web requests. Updates: `sh scripts/deploy.sh`.
 - Security headers in `next.config.ts` (CSP with `'unsafe-inline'` scripts because Next inlines small scripts, Razorpay Checkout allowed, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, COOP, Permissions-Policy, HSTS in production).
 

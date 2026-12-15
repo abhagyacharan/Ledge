@@ -85,7 +85,7 @@ Copy `.env.example` to `.env` and fill it in. Each optional group turns one feat
 | `RAZORPAY_PLAN_ID_YEARLY` (optional)                                                               | The yearly plan; without it only monthly is offered                                                               |
 | `TEST_DATABASE_URL` (optional)                                                                     | Overrides the integration-test database (default `ledge_test`)                                                    |
 
-The server's template, `.env.production.example`, adds `TUNNEL_TOKEN`, `APP_PORT`, `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT` and `BACKUP_AGE_RECIPIENT`.
+The server's template, `.env.production.example`, adds `APP_PORT`, `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT` and `BACKUP_AGE_RECIPIENT`.
 
 ## Test
 

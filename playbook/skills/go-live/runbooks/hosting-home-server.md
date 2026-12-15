@@ -16,14 +16,14 @@ No router ports are opened. HTTPS comes from Cloudflare, which secure cookies ne
 - `migrate`: one-shot, runs the migrations and exits; `app` and `backup` wait for it with `service_completed_successfully`, so a bad migration stops the deploy instead of serving a broken app.
 - `app`: the production build as a non-root user, port bound to `127.0.0.1` only.
 - `backup`: nightly `pg_dump`, gzip, verify (`gzip -t` and a minimum size), keep 14 daily and 8 weekly, optional `age` encryption.
-- `cloudflared` under a `tunnel` profile, only for a machine without its own tunnel.
+- No `cloudflared` in the app's compose. The tunnel's connector belongs to the machine, not to an app (see step 4).
 
 ## Steps
 
 1. Install Docker (Compose v2), git and openssl. Clone the repo.
 2. `cp .env.production.example .env`; make secrets with `openssl rand -base64 32`; set the public `https://` URL. Create the backups folder yourself (owned by your user) before the first start.
 3. `docker compose up -d --build`, then `curl http://127.0.0.1:3000/api/health` until it answers ok.
-4. **Tunnel: one per machine, one route per app.** If the machine already runs cloudflared for other sites, add a public hostname route (`app.<domain>` → `http://localhost:3000` for a system service, or `http://app:3000` for a cloudflared container joined to the compose network). Otherwise use the bundled `cloudflared` with a tunnel token.
+4. **Tunnel: one per machine, one route per app.** Run exactly one connector per machine, outside every app: a system service, or its own compose project with `network_mode: host`. Each app publishes on its own `127.0.0.1:<port>` and gets one route `app.<domain>` → `http://localhost:<port>`. Do not bundle cloudflared into an app or join the connector to app networks: a second connector on the same tunnel fails half the requests, and joined networks make apps depend on each other (Ledge, 2026-12-14).
 5. Set the client-IP header (`cf-connecting-ip`) for rate limits; safe only because the app port is reachable through the tunnel alone.
 6. Create your account, then close sign-up if it is private (`ALLOW_SIGNUP=false`, `docker compose up -d`).
 7. Backups off the machine (rclone to a cloud drive or a second disk) and **one practice restore** into a scratch database.

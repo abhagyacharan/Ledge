@@ -1,10 +1,11 @@
 # Production stack (CLAUDE.md §12). Full walk-through: docs/guides/deploy.md
 #
 #   docker compose up -d --build                 # database, migrations, app, nightly backups
-#   docker compose --profile tunnel up -d        # the same, plus the Cloudflare Tunnel
 #
 # The database port is NOT published, and the app port is bound to this machine only (127.0.0.1),
-# so the only way in from outside is the Cloudflare Tunnel. For local development use
+# so the only way in from outside is the Cloudflare Tunnel. Its connector (cloudflared) is not part
+# of this file: it runs on its own on the machine, shared by every app there, and its route points
+# at http://localhost:3000 (APP_PORT). Never start a second connector here. For local development use
 # docker-compose.dev.yml, which publishes Postgres on 127.0.0.1 only.
 services:
   db:
@@ -79,20 +80,9 @@ services:
       RAZORPAY_PLAN_ID: ${RAZORPAY_PLAN_ID:-}
       RAZORPAY_PLAN_ID_YEARLY: ${RAZORPAY_PLAN_ID_YEARLY:-}
     ports:
-      # This machine only. The tunnel reaches the app over the internal Docker network instead.
+      # This machine only. The tunnel's connector reaches the app here, at 127.0.0.1:3000.
+      # Changing the port means changing the tunnel's route in Cloudflare at the same time.
       - "127.0.0.1:${APP_PORT:-3000}:3000"
-
-  # The Cloudflare Tunnel connector. Only started with `--profile tunnel`.
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    profiles: ["tunnel"]
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
-    depends_on:
-      app:
-        condition: service_healthy
 
   # Nightly database backup into ./backups (14 daily, 8 weekly). scripts/backup.sh has the details.
   backup:

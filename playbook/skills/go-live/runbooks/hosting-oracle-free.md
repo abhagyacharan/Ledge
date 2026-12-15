@@ -16,7 +16,7 @@ From Ledge's move to Oracle (full guide in Ledge: `docs/guides/deploy-oracle.md`
 3. Lock it down: update packages; the only inbound rule is SSH (22) with key login only, both in the cloud security list and on the machine; no HTTP ports, because the tunnel connects outward.
 4. Install Docker, git and openssl; clone; fill `.env` (public `https://` URL, every optional feature's variables).
 5. `docker compose up -d --build` (builds natively on ARM); check `/api/health`.
-6. Connect the Cloudflare Tunnel (bundled `cloudflared` with a token, or cloudflared as a system service) and add the hostname route.
+6. Connect the Cloudflare Tunnel: one connector for the whole machine, in its own compose project with `network_mode: host` (or as a system service), never inside an app; then add the route `app.<domain>` → `http://localhost:<port>`.
 7. Backups: set an `age` public key (`BACKUP_AGE_RECIPIENT`), keep the private key off the server, copy the backup folder off Oracle nightly with rclone, check it after a few days.
 8. Move existing data: copy the latest dump over and restore it live; then do one practice restore into a scratch database.
 

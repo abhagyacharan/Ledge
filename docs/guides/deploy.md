@@ -177,7 +177,6 @@ Fill in:
 | `BETTER_AUTH_SECRET` | The `-base64` value from above. Keep it forever: changing it logs everyone out.                                                                  |
 | `BETTER_AUTH_URL`    | The public address you will use, **exactly**, starting with `https://` and with no slash at the end. For example `https://ledge.yourdomain.com`. |
 | `ALLOW_SIGNUP`       | Leave `true` for now. You will create your account, then set it to `false` (step 7).                                                             |
-| `TUNNEL_TOKEN`       | Leave empty. Your server already has a tunnel; Ledge joins it as a route (step 6). Only used by the "no tunnel on this machine" path (6.5).      |
 | `BACKUP_UID`         | The number printed by `id -u` (usually 1000).                                                                                                    |
 | `BACKUP_GID`         | The number printed by `id -g` (usually 1000).                                                                                                    |
 
@@ -333,14 +332,7 @@ The first should print `{"status":"ok"}`. The second should print Ledge's securi
 
 ### 6.5 No tunnel on this machine? (the other way)
 
-If Ledge ever runs on a machine without a tunnel, `docker-compose.yml` can run the connector for you. Create a tunnel in the dashboard, choose **Docker** on the install screen and copy only the token (the long text after `--token`, starting `eyJ`; do not run the shown command). Put it in `.env` as `TUNNEL_TOKEN=`, add the route with Service URL `http://app:3000`, then start with:
-
-```bash
-docker compose --profile tunnel up -d
-docker compose logs --tail 20 cloudflared     # look for "Registered tunnel connection"
-```
-
-On your home server you do **not** need this: leave `TUNNEL_TOKEN` empty and never pass `--profile tunnel`, or you would run a second connector for nothing.
+Ledge's `docker-compose.yml` does not run a connector (it used to, under `--profile tunnel`; removed 2026-12-14). On a machine without a tunnel, run one connector on its own, outside Ledge, shared by every app on the machine: a small compose project with `network_mode: host`, so each route is simply `http://localhost:<port>`. [deploy-oracle.md](deploy-oracle.md) section 8.1 has the file and the steps. Never start a second connector for the same tunnel: it would take half the requests and fail them.
 
 ---
 
@@ -741,7 +733,7 @@ Each tunnel has its own connector, so several lines in `ps` are normal when you 
 docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
 ```
 
-On a machine that already has a tunnel, do not start Ledge's bundled connector: leave `TUNNEL_TOKEN` empty and never use `--profile tunnel` (step 6.5).
+Ledge no longer bundles a connector (removed 2026-12-14), so it never adds one of these. Run exactly one connector per tunnel (step 6.5).
 
 **What do the `ICMP proxy ... denied` warnings in the cloudflared log mean?**
 
