@@ -10,62 +10,73 @@ import { expect, test } from "@playwright/test";
 test("make a plan: goal, basics, questions, follow-up, keyboard review, add, undo", async ({
   page,
 }) => {
+  // A long flow on a dev server that compiles each step the first time it is shown.
+  test.setTimeout(120_000);
   await page.goto("/plans/new");
 
   // 1. Goal
   await page.getByLabel("Your goal, in your own words").fill("Learn e2e juggling in two weeks");
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
 
   // 2. Basics
-  await expect(page.getByRole("heading", { name: "Two quick basics" })).toBeVisible();
+  // Next saves the draft first (slow the first time the dev server compiles it).
+  await expect(page.getByRole("heading", { name: "Two quick basics" })).toBeVisible({
+    timeout: 30_000,
+  });
   await page.getByRole("radio", { name: "1 month" }).click();
   await page.getByRole("radio", { name: "30 min" }).click();
-  await expect(page.getByText(/in all,/)).toBeVisible();
-  await page.getByRole("button", { name: "Next" }).click();
+  // The line under the choices sums it up: the dates, and the time a week.
+  await expect(page.getByRole("status").filter({ hasText: /about .+ a week$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
 
-  // 3. Questions: one choice (moves on by itself), several, scale, text
-  await expect(page.getByText("Question 1 of 4")).toBeVisible();
+  // 3. Questions: one choice (moves on by itself), several, scale, text. The stage bar counts them.
+  const stages = page.getByRole("list", { name: "Stages of making a plan" });
+  await expect(stages).toContainText("Questions 1 of 4");
   await page.getByRole("radio", { name: /Landing pages/ }).click();
-  await expect(page.getByText("Question 2 of 4")).toBeVisible();
+  await expect(stages).toContainText("Questions 2 of 4");
   await page.getByRole("checkbox", { name: /Built a site/ }).click();
   await expect(page.getByText("1 picked")).toBeVisible();
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByText("Question 3 of 4")).toBeVisible();
-  await page.getByRole("radio", { name: "4", exact: true }).click();
-  await expect(page.getByText("4 of 5")).toBeVisible();
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByText("Question 4 of 4")).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(stages).toContainText("Questions 3 of 4");
+  const four = page.getByRole("radio", { name: "4", exact: true });
+  await four.click();
+  await expect(four).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(stages).toContainText("Questions 4 of 4");
   await page.getByLabel("Anything you have already tried, or want to avoid?").fill("Cold calls");
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
 
-  // 3b. Follow-up
-  await expect(page.getByText("Follow-up 1 of 1")).toBeVisible();
-  await page.getByRole("radio", { name: /Never/ }).click();
+  // 3b. Follow-up: the end of the Questions stage.
+  await expect(stages).toContainText("Last questions, 1 of 1");
+  await page.getByRole("checkbox", { name: "Never" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
 
-  // 5/6. Review. Cards view, keyboard only.
+  // 5/6. Review. On a desktop it is the outline with a detail panel, driven by keyboard.
   await expect(page.getByText("Review your plan")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("radio", { name: "Cards" }).click();
-  await expect(page.getByText(/Card 1 of 9/)).toBeVisible();
+  await expect(page.getByText(/^9 tasks · /)).toBeVisible();
 
-  await page.getByRole("button", { name: "Edit" }).focus();
+  // The first task starts picked; e opens it in the panel with its title ready to edit.
+  const first = page.getByRole("button", { name: "Write down what done looks like. Open." });
+  await expect(first).toHaveAttribute("aria-current", "true");
   await page.keyboard.press("e");
   const title = page.getByLabel("Task title");
-  await expect(title).toBeVisible();
+  await expect(title).toBeFocused();
   await title.fill("Write down my juggling goal");
-  await title.press("Enter");
-  await expect(page.getByRole("heading", { name: "Write down my juggling goal" })).toBeVisible();
+  await title.press("Enter"); // edits apply at once; Enter leaves the field
+  await expect(
+    page.getByRole("button", { name: "Write down my juggling goal. Open." }),
+  ).toBeVisible();
 
-  // Keep the first card, cut the second, keep the rest.
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByText(/Card 2 of 9 · 0 cut/)).toBeVisible();
-  await page.keyboard.press("ArrowLeft");
-  await expect(page.getByText(/Card 3 of 9 · 1 cut/)).toBeVisible();
-  for (let i = 3; i <= 9; i++) {
-    await page.keyboard.press("ArrowRight");
-    if (i < 9) await expect(page.getByText(new RegExp(`Card ${i + 1} of 9`))).toBeVisible();
-  }
-  await expect(page.getByText("Summary · 9 cards")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("8 tasks");
+  // j moves to the second task, x cuts it: 8 tasks are left.
+  await page.keyboard.press("j");
+  await expect(
+    page.getByRole("button", { name: "Choose your first small project. Open." }),
+  ).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("x");
+  await expect(
+    page.getByRole("button", { name: "Choose your first small project, cut" }),
+  ).toBeVisible();
+  await expect(page.getByText(/^8 tasks · /)).toBeVisible();
 
   // Add plan, then land on the plan's page.
   await page.getByRole("button", { name: "Add plan" }).click();

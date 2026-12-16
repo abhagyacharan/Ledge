@@ -17,5 +17,9 @@ setup("sign in as the demo user", async ({ page }) => {
     await expect(page).toHaveURL(/:\d+\/$/, { timeout: 20_000 });
   }).toPass({ timeout: 90_000, intervals: [2_000] });
 
+  // Home offers to turn reminders on in a sheet, once per device (notification-prompt.tsx). Answer
+  // "Not now" for the saved session, so the sheet never lands on top of another test's page.
+  await page.evaluate(() => window.localStorage.setItem("ledge-push-asked", String(Date.now())));
+
   await page.context().storageState({ path: AUTH_FILE });
 });

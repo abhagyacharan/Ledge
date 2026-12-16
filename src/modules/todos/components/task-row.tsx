@@ -93,9 +93,11 @@ export function useToggleDone(
   // The row stays ticked while it plays its exit (see TaskRow): once the page refreshes, the
   // optimistic value falls back to the old props, and a row that is leaving must not untick.
   const [kept, setKept] = useState(false);
-  const [seen, setSeen] = useState(serverDone);
-  if (serverDone !== seen) {
-    setSeen(serverDone);
+  // A repeating task stays open on the server and moves to its next date instead, so a new date
+  // also ends the tick (otherwise a row that stays in the view, as in All tasks, stays ticked).
+  const [seen, setSeen] = useState({ serverDone, repeatsOn });
+  if (serverDone !== seen.serverDone || repeatsOn !== seen.repeatsOn) {
+    setSeen({ serverDone, repeatsOn });
     setKept(false);
   }
   const done = optimisticDone || kept;

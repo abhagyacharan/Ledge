@@ -172,9 +172,13 @@ function ChipMenu({
   onPick: (value: string) => void;
 }) {
   return (
-    <DropdownMenu>
+    // Not modal: a modal menu marks the page aria-hidden while the chip that opened it keeps
+    // focus, which screen readers and axe flag (aria-hidden-focus). Esc and outside clicks still close it.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label={`${label}: ${shown}`}
+        // A chip with a prefix is named by its own words ("Sort: Due date"), so what a voice-control
+        // user reads on screen is what they can say (WCAG 2.5.3). A bare value gets its label.
+        aria-label={prefix ? undefined : `${label}: ${shown}`}
         className={cn(chip, isChanged ? changed : quiet)}
       >
         <Icon aria-hidden />

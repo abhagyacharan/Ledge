@@ -171,23 +171,25 @@ function SumRow({
   href?: string;
 }) {
   return (
-    <div className="relative -mx-2 flex items-start justify-between gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 has-[a:hover]:bg-dash-well/70">
-      {href ? (
-        <Link
-          href={href}
-          aria-label={`Open ${label}`}
-          className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-      ) : null}
-      <div className="min-w-0">
-        <dt className="text-[15px] font-medium">{label}</dt>
-        {sub ? (
-          <p className={cn("mt-0.5 text-xs", bad ? "text-dash-bad" : "text-dash-ink-soft")}>
-            {sub}
-          </p>
+    // A grid, so the group holds only <dt> and <dd> (a <dl> allows nothing else): the label with
+    // its note under it on the left, the figure on the right.
+    <div className="relative -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-xl px-2 py-1.5 md:min-h-0 transition-colors duration-150 has-[a:hover]:bg-dash-well/70">
+      <dt className="text-[15px] font-medium">{label}</dt>
+      <dd className="row-span-2 shrink-0 font-mono text-[15px] font-medium tabular-nums">
+        {value}
+        {href ? (
+          <Link
+            href={href}
+            aria-label={`Open ${label}`}
+            className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
         ) : null}
-      </div>
-      <dd className="shrink-0 font-mono text-[15px] font-medium tabular-nums">{value}</dd>
+      </dd>
+      {sub ? (
+        <dd className={cn("mt-0.5 text-xs", bad ? "text-dash-bad" : "text-dash-ink-soft")}>
+          {sub}
+        </dd>
+      ) : null}
     </div>
   );
 }
@@ -233,10 +235,10 @@ function MiniTile({
         good ? GOOD_TILE : "border-dash-edge bg-dash-card",
       )}
     >
-      {href ? <TileLink href={href} label={label} /> : null}
       <dt className={cn("text-[13px]", good ? "text-dash-good" : "text-dash-ink-soft")}>{label}</dt>
       <dd className="mt-1 font-display text-[22px] leading-tight font-semibold tabular-nums">
         {value}
+        {href ? <TileLink href={href} label={label} /> : null}
       </dd>
     </div>
   );
@@ -352,7 +354,6 @@ function Tile({
             : "border border-dash-edge bg-dash-card shadow-(--dash-card-shadow) has-[a:hover]:border-dash-ink-soft/40",
       )}
     >
-      {href ? <TileLink href={href} label={label} /> : null}
       <dt
         className={cn(
           "text-[13px]",
@@ -367,10 +368,13 @@ function Tile({
       </dt>
       <dd className="mt-1 font-display text-[28px] leading-tight font-semibold tabular-nums">
         {value}
+        {/* Inside a <dd>, since a <dl> group may hold only <dt> and <dd>; it still covers the
+            whole tile, being absolute to the tile's box. */}
+        {href ? <TileLink href={href} label={label} /> : null}
       </dd>
-      <p className={cn("mt-auto text-xs", accent ? "text-white" : "text-dash-ink-soft")}>
+      <dd className={cn("mt-auto text-xs", accent ? "text-white" : "text-dash-ink-soft")}>
         {children}
-      </p>
+      </dd>
     </div>
   );
 }

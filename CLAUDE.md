@@ -6,10 +6,10 @@
 
 _If this block disagrees with the repo (git log, file tree, `package.json`), the repo wins: fix this block and tell O._
 
-- **Last updated:** 2026-12-15
+- **Last updated:** 2026-12-17
 - **State:** **v1.0.0 is live** (URL in README) on Oracle Cloud Always Free (ARM, Docker Compose) behind a Cloudflare Tunnel, with Free and Premium plans through Razorpay (₹89 a month or ₹799 a year, India only; live since 2026-12-10), email verification, Google sign-in, nightly encrypted backups copied off the machine with rclone. Phases 0 to 19 are built and merged; the project is now in **maintenance**: open items are in §14.
 - **Modules:** Home; Tasks (overview, today, upcoming, all, completed, lists, Plans inside Tasks); Expense Tracker (summary, income, EMIs and loans, expenses, investments, salary cycle, monthly budget with safe to spend, repeating entries, subscription finder, rules that learn); Journal (optional PIN lock); voice capture in eleven languages; Plans (AI goal planner); task, bill and EMI reminders (Web Push); Ledge Wrapped (`/wrapped`); Settings in sections (account, sign-in and devices, appearance, money, voice and AI usage, journal lock, tasks, notifications, billing, export, feedback, delete); public site (`/welcome`, `/install`, `/pricing`, legal pages); owner view (`/admin`). Optional features switch on with their env vars (§11).
-- **Last verified test run:** 2026-12-15 (memory limits in `docker-compose.yml`; compose and docs only): `typecheck` and `lint` clean, all 1,423 Vitest tests pass; `docker compose config` reads the limits. No app code changed, so the browser, phone and e2e were not checked; the prod stack was not started with the limits. Earlier runs are in git history.
+- **Last verified test run:** 2026-12-17 (merge of `test/e2e-green`: updated e2e specs, the bugs and accessibility fixes they found, patched cross-spawn, minimatch and esbuild, demo seed email confirmed): `typecheck` and `lint` clean, all 1,423 Vitest tests pass; e2e, both projects, one full run: 172 passed, 1 skipped, 1 failed (the Journal's 24 px day dots on a phone, §14, left for O). Not checked: a real phone, real Groq, light mode by eye. Earlier runs are in git history.
 - **Open blockers:** none.
 
 **Read on demand, not at session start:** `docs/decisions.md` (search it for the area you touch), `docs/reference/completed-phases.md` (what each finished phase promised), `docs/retrospective.md` (lessons from the build), `playbook/` (the reusable kit for future projects; not part of the app).
@@ -323,11 +323,11 @@ All phases are built and merged; detail of each is in `docs/reference/completed-
 | 0–8 | Scaffold to frontend redesign  | done 2026-11-10 to 2026-11-11   |
 | 9   | Deploy and backup              | live (home server, then Oracle) |
 | 10  | P1 items                       | open: bulk actions              |
-| 11  | Journal                        | built; e2e pending              |
+| 11  | Journal                        | built; e2e passes               |
 | 12  | Voice capture                  | built; Groq eval not done       |
 | 13  | Installable app (PWA)          | built                           |
 | 14  | Planner and multilingual voice | built; other languages untried  |
-| 15  | Plans module (redesigned)      | built; e2e pending              |
+| 15  | Plans module (redesigned)      | built; e2e passes               |
 | 16  | Task reminders                 | built; phone check pending      |
 | 17  | Salary cycle                   | built                           |
 | 18  | Money first (sprint 1)         | built; phone check pending      |
@@ -335,7 +335,8 @@ All phases are built and merged; detail of each is in `docs/reference/completed-
 
 **Open items**
 
-- **Verification debt:** update and run the e2e suite (journal incl. PIN lock, planner and Plans redesign, sidebar, drawer, phone and a11y specs) and get it into CI; light mode across Phases 17 to 19; the two reminder integration tests that fail at random in full runs.
+- **Verification debt:** the e2e suite matches the app again (updated 2026-12-09, merged 2026-12-17) but is not in CI; two e2e tests (the weekly repeat in `recurrence.spec.ts`, the shortcuts test in `safety.spec.ts`) fail only under a full run's load; light mode across Phases 17 to 19; the two reminder integration tests that fail at random in full runs.
+- **Journal dots (O decides):** the 14 day dots on `/journal` are 24 px on a phone, under the 44 px rule (WCAG's minimum is 24 px). Options: larger dots for fewer days, a strip that scrolls, or accept 24 px as an exception to §8.
 - **Real-device and real-API checks (O):** push notifications on Android and an installed iPhone (badge, Done, Snooze, Paid, morning and evening nudges); the voice eval set against Groq (`tests/voice/eval.json`, never made); real speech in Hindi, Telugu and the other languages.
 - **Server (O):** a practice restore on the Oracle machine; Google branding verification (domain verified in Search Console 2026-12-10; retry after 24 hours).
 - **Product (O decides):** bulk actions (Phase 10); payments from outside India (`docs/ideas.md`; options in `playbook/skills/go-live/runbooks/payments-international.md`); the rest of the money-first roadmap (`docs/specs/money-first-roadmap.md`).

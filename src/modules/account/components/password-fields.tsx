@@ -48,7 +48,7 @@ export function PasswordField({
           aria-label={shown ? "Hide password" : "Show password"}
           aria-pressed={shown}
           onClick={() => setShown((s) => !s)}
-          className="grid size-10 place-items-center rounded-full text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="grid size-11 place-items-center rounded-full text-dash-ink-soft outline-none hover:text-dash-ink focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {shown ? (
             <EyeOff aria-hidden className="size-4" />

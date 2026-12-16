@@ -8,6 +8,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 const toast = (page: Page) => page.locator("[data-sonner-toast]").first();
 
+/** Trash with a mouse is a table (screen 6i); phones get a list of rows instead. */
+const trashTable = (page: Page) => page.getByRole("table", { name: "Items in Trash" });
+
 async function quickAdd(page: Page, title: string) {
   await page.keyboard.press("q");
   await page.getByLabel("Task", { exact: true }).fill(title);
@@ -54,23 +57,27 @@ test("open a task in the drawer, edit it, and the changes are saved", async ({ p
   const title = dialog.getByLabel("Title", { exact: true });
   await title.fill("Edited title");
   await title.press("Tab");
-  await expect(dialog.getByRole("status")).toHaveText("Saved");
+  await expect(dialog.getByRole("status")).toHaveText(/^Saved/);
 
   // Notes save on blur too.
   await dialog.getByLabel("Notes").fill("Some notes");
   await dialog.getByLabel("Notes").blur();
 
   // A picker saves at once.
-  await dialog.getByLabel("Priority").click();
-  await page.getByRole("option", { name: "High" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Saved");
+  await dialog
+    .getByRole("radiogroup", { name: "Priority" })
+    .getByRole("radio", { name: "High" })
+    .click();
+  await expect(dialog.getByRole("status")).toHaveText(/^Saved/);
 
   // Everything is still there after a reload, with the drawer open at the same address.
   await page.reload();
   const again = page.getByRole("dialog");
   await expect(again.getByLabel("Title", { exact: true })).toHaveValue("Edited title");
   await expect(again.getByLabel("Notes")).toHaveValue("Some notes");
-  await expect(again.getByLabel("Priority")).toContainText("High");
+  await expect(
+    again.getByRole("radiogroup", { name: "Priority" }).getByRole("radio", { name: "High" }),
+  ).toHaveAttribute("aria-checked", "true");
 });
 
 test("a deleted task can be undone, then restored or erased from the Trash screen", async ({
@@ -90,8 +97,14 @@ test("a deleted task can be undone, then restored or erased from the Trash scree
   await page.getByRole("link", { name: /^Trash me/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await page.goto("/trash");
-  await expect(page.getByText("Trash me")).toBeVisible();
-  await expect(page.getByText(/^Removed for good/).first()).toBeVisible();
+  await expect(trashTable(page).getByText("Trash me")).toBeVisible();
+  // The table says when each item goes for good ("8 Jan"), under its own column.
+  await expect(
+    trashTable(page).getByRole("columnheader", { name: "Removed for good" }),
+  ).toBeVisible();
+  await expect(trashTable(page).getByRole("row", { name: /Trash me/ })).toContainText(
+    /\d{1,2} [A-Z][a-z]{2}/,
+  );
 
   // Restore it, then delete it for good (with a confirmation).
   await page.getByRole("button", { name: "Restore Trash me" }).click();
@@ -109,7 +122,7 @@ test("a deleted task can be undone, then restored or erased from the Trash scree
 
 test("seeded Trash item can be restored", async ({ page }) => {
   await page.goto("/trash");
-  await expect(page.getByText("Old idea (in Trash)")).toBeVisible();
+  await expect(trashTable(page).getByText("Old idea (in Trash)")).toBeVisible();
   await page.getByRole("button", { name: "Restore Old idea (in Trash)" }).click();
   await expect(page.getByRole("button", { name: "Restore Old idea (in Trash)" })).toHaveCount(0);
   await page.goto("/all");
@@ -122,8 +135,8 @@ test("keyboard shortcuts: ?, j and k, x, e, Ctrl+K and /", async ({ page }) => {
   await page.getByRole("button", { name: "New list" }).first().click();
   await page.getByLabel("Name", { exact: true }).fill("Keys list");
   await page.getByRole("button", { name: "Create list" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Keys list" })).toBeVisible();
-  const add = page.getByLabel("Add a task");
+  await expect(page.getByRole("heading", { level: 1, name: "Keys list" })).toBeVisible();
+  const add = page.getByRole("textbox", { name: "Add to Keys list" });
   for (const title of ["Key A", "Key B"]) {
     await add.fill(title);
     await add.press("Enter");
@@ -174,7 +187,7 @@ test("keyboard shortcuts: ?, j and k, x, e, Ctrl+K and /", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
   await page.keyboard.type("Keys list");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 2, name: "Keys list" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Keys list" })).toBeVisible();
 
   // / goes to the search page with its box ready.
   await page.locator("body").click({ position: { x: 5, y: 300 } });
@@ -247,9 +260,18 @@ test("quick add has every task field: date, priority, notes and repeat", async (
   // Everything arrived on the task.
   await page.getByRole("link", { name: /^Full form task/ }).click();
   const drawer = page.getByRole("dialog");
-  await expect(drawer.getByLabel("Priority")).toContainText("High");
+  await expect(
+    drawer.getByRole("radiogroup", { name: "Priority" }).getByRole("radio", { name: "High" }),
+  ).toHaveAttribute("aria-checked", "true");
   await expect(drawer.getByLabel("Notes")).toHaveValue("Written in quick add");
-  await expect(drawer.getByRole("button", { name: "Due date. Change." })).toContainText("Tomorrow");
+  // The drawer names the day ("Thu 10 Dec") rather than saying Tomorrow.
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const dayMonth = new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(tomorrow);
+  await expect(drawer.getByRole("button", { name: /^Due date: / })).toContainText(dayMonth);
   await expect(drawer.getByText(/^Every week on /)).toBeVisible();
 });
 

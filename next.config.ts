@@ -41,6 +41,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // The end-to-end tests run their own dev server next to yours, so they build into another folder.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  // The e2e server hides the Next.js dev tools button: it is not part of the app, and its name
+  // ("Open Next.js Dev Tools") would clash with the app's own buttons in the tests.
+  ...(process.env.LEDGE_E2E === "1" ? { devIndicators: false as const } : {}),
   // Development only: 127.0.0.1 keeps its own cookies apart from localhost, handy for trying the
   // signed-out pages while signed in on localhost. Without this, Next blocks its dev scripts there
   // and nothing hydrates. Better Auth trusts 127.0.0.1 in development too (src/server/auth.ts).

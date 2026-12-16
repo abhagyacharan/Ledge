@@ -16,8 +16,12 @@ function isTyping(target: EventTarget | null): boolean {
 const ROW = "[data-task-row]:not([data-leaving])";
 const LINK = "[data-task-link]";
 
+/** The task links on screen, in order. Hidden ones are skipped: All tasks keeps its phone list
+ * in the page beside the table it shows with a mouse. */
 function taskLinks(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>(`${ROW} ${LINK}`)];
+  return [...document.querySelectorAll<HTMLElement>(`${ROW} ${LINK}`)].filter(
+    (el) => el.getClientRects().length > 0,
+  );
 }
 
 function focusedRow(): HTMLElement | null {
@@ -42,7 +46,8 @@ function focusTitleWhenReady() {
   const timer = window.setInterval(() => {
     const input = document.getElementById("task-title");
     tries += 1;
-    if (input instanceof HTMLInputElement) {
+    // The title is a textarea now (it grows with long titles); accept an input too.
+    if (input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement) {
       window.clearInterval(timer);
       input.focus();
       input.select();

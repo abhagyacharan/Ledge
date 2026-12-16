@@ -192,25 +192,25 @@ export function ReminderField({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         {variant === "chip" ? (
-          <button
-            type="button"
-            className={triggerClassName}
-            aria-label={`Reminder: ${text}${fromDefault || nudged ? ", from your default" : ""}. Change.`}
-          >
+          // The name is the words on the chip, so voice control can say them (WCAG 2.5.3), with
+          // hidden words around them.
+          <button type="button" className={triggerClassName}>
             <Bell aria-hidden className="size-4 shrink-0" />
+            {text === "None" ? null : <span className="sr-only">Reminder: </span>}
             <span className={cn("truncate", text === "None" && "text-dash-ink-soft")}>
               {text === "None" ? "No reminder" : text}
             </span>
             {fromDefault || nudged ? (
-              <span className="text-[11px] font-normal text-dash-ink-soft">default</span>
+              <span className="text-[11px] font-normal text-dash-ink-soft">
+                <span className="sr-only">, </span>default
+              </span>
             ) : null}
+            <span className="sr-only">. Change.</span>
           </button>
         ) : (
-          <button
-            type="button"
-            className={triggerClassName}
-            aria-label={`Reminder: ${text}. Change.`}
-          >
+          // The name comes from the visible lines (WCAG 2.5.3), with hidden words around them.
+          <button type="button" className={triggerClassName}>
+            <span className="sr-only">Reminder: </span>
             <span
               className={cn(
                 "flex min-w-0 flex-col items-end text-right",
@@ -220,10 +220,12 @@ export function ReminderField({
               <span className="truncate">{text}</span>
               {fromDefault || nudged ? (
                 <span className="text-[11px] leading-tight font-normal text-dash-ink-soft">
+                  <span className="sr-only">, </span>
                   From your default
                 </span>
               ) : null}
             </span>
+            <span className="sr-only">. Change.</span>
             <ChevronRight aria-hidden className="size-4 shrink-0 text-dash-ink-soft" />
           </button>
         )}

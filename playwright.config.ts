@@ -23,6 +23,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
+  // The dev server compiles each page the first time a test opens it, which can take longer than
+  // the default 5 seconds on a slow disk.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
@@ -54,6 +57,7 @@ export default defineConfig({
       DATABASE_URL: E2E_DATABASE_URL,
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
       NEXT_DIST_DIR: ".next-e2e",
+      LEDGE_E2E: "1",
       ALLOW_SIGNUP: "true",
       // Voice answers from built-in examples, never Groq (docs/specs/voice.md §11).
       VOICE_FAKE: "1",

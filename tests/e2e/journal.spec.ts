@@ -19,7 +19,7 @@ test("write a page: facts fold away, the page and mood save themselves", async (
   // Writing folds the facts into one line; the line opens them again.
   const box = page.getByRole("textbox", { name: "This day's page" });
   await box.click();
-  const summary = facts.getByRole("button", { name: /^Show your day/ });
+  const summary = facts.getByRole("button", { name: /Show facts$/ });
   await expect(summary).toBeVisible();
   await box.fill("Morning walk.\nEvening: finished the report.");
   await expect(page.getByText(/^Saved /)).toBeVisible();
@@ -41,14 +41,14 @@ test("the day picker marks days with a page and never goes past today", async ({
 
   await page.getByRole("button", { name: /^Choose a day/ }).click();
   const picker = page.getByRole("dialog", { name: "Choose a day" });
-  await expect(picker.getByRole("button", { name: /15 January.*has a page/ })).toBeVisible();
+  await expect(picker.getByRole("button", { name: /15 January.*has entry/ })).toBeVisible();
   await picker.getByRole("button", { name: /^Friday, 16 January/ }).click();
   await expect(page).toHaveURL(/d=2026-01-16/);
 
   await page.getByRole("button", { name: /^Choose a day/ }).click();
   await page
     .getByRole("dialog", { name: "Choose a day" })
-    .getByRole("button", { name: "Today" })
+    .getByRole("button", { name: "Go to today" })
     .click();
   await expect(page).toHaveURL(/\/journal$/);
   await expect(page.getByRole("button", { name: "Next day" })).toBeDisabled();
@@ -58,15 +58,16 @@ test("the fact cards open the same day in Tasks and Expenses", async ({ page }) 
   await openJournal(page, `/journal?d=${DAY}`);
   const facts = page.getByRole("region", { name: "The day in facts" });
   await facts.getByRole("link", { name: /spent|No-spend day/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/expenses/spending\?.*day=${DAY}`));
+  await expect(page).toHaveURL(new RegExp(`/expenses/spending\\?.*day=${DAY}`));
   await expect(page.getByRole("button", { name: /Showing .* only/ })).toBeVisible();
 
   await openJournal(page, `/journal?d=${DAY}`);
   await page
     .getByRole("region", { name: "The day in facts" })
-    .getByRole("link", { name: /done|rest day|ticked off/ })
+    // The tasks card ("4 done" or "A rest day"); the no-spend card also says "Nicely done".
+    .getByRole("link", { name: /^(\d+ done|A rest day|Nothing ticked off)/ })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/completed\?day=${DAY}`));
+  await expect(page).toHaveURL(new RegExp(`/completed\\?day=${DAY}`));
   await expect(page.getByRole("link", { name: "Show all days" })).toBeVisible();
 });
 
@@ -98,14 +99,17 @@ test("the journal lock: turn on, lock when hidden, wrong PIN, unlock, turn off",
 
   // A wrong PIN says how many tries are left; the right one opens it.
   await page.getByLabel("PIN", { exact: true }).fill("0000");
-  await expect(page.getByRole("alert")).toContainText("tries left");
+  // (Next's route announcer is an alert too, so look for this one by its words.)
+  await expect(page.getByRole("alert").filter({ hasText: "tries left" })).toBeVisible();
+  // The boxes shake and then clear before they take the next try.
+  await expect(page.getByLabel("PIN", { exact: true })).toHaveValue("");
   await page.getByLabel("PIN", { exact: true }).fill(E2E_JOURNAL_PIN);
-  await expect(page.getByRole("textbox", { name: "This day's page" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Today's page" })).toBeVisible();
 
   // Turn it off again in Settings with the current PIN, so other tests find it open.
   await page.goto("/settings/journal-lock");
   await page.getByRole("switch", { name: "Lock the Journal" }).click();
-  await page.getByLabel("Enter your current PIN").fill(E2E_JOURNAL_PIN);
+  await page.getByRole("textbox", { name: "Enter your current PIN" }).fill(E2E_JOURNAL_PIN);
   await expect(page.getByRole("switch", { name: "Lock the Journal" })).toHaveAttribute(
     "aria-checked",
     "false",

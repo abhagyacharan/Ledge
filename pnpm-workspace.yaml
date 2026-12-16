@@ -3,3 +3,9 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
 saveExact: true
+# Patched versions of tools' own dependencies (GitHub security alerts, 2026-12-10). All are
+# development tools (ESLint, shadcn, drizzle-kit, Vitest); remove a line once its tool ships the fix.
+overrides:
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
+  "minimatch@>=7.0.0 <11.0.8": 11.0.10
+  "esbuild@<0.25.0": 0.25.12

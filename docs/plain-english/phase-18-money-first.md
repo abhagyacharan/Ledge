@@ -76,5 +76,5 @@ With the build-feature workflow: one Opus plan, seven packages built by Sonnet a
 - **The share picture** (Save image and Share) and the swipe gesture were not tried by hand.
 - **Backups:** encryption was tested with a stand-in database dump, not on the real server; you need to make a key and add it there.
 - **gitleaks** runs for the first time on the pull request.
-- **The automatic browser tests (e2e)** were updated for the new bar and quick add but not run.
+- **The automatic browser tests (e2e)** were updated for the new bar and quick add, and on 9 December 2026 they were brought up to date with the rest of the app and run in full (see "How the tests work").
 - **Next, in your order:** moving Ledge to a cloud server, payments, SMS forwarding and statement import, Share into Ledge, net worth, the daily plan and habits, journal additions (On This Day, weekly review, end-to-end encryption), the Play Store listing.

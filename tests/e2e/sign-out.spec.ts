@@ -21,7 +21,7 @@ async function expectSignedOut(page: Page) {
   // The address of the app itself now shows the public page, not Home.
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "One calm place to run your day.",
+    "Your day and your money, in one calm place.",
   );
 }
 

@@ -2,7 +2,8 @@
 
 import { ChevronRight, House, Lock, Search, Settings, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar";
 import { enabledModules, isCurrent, type AppModule } from "@/config/modules";
 import { cn } from "@/lib/utils";
@@ -61,15 +62,14 @@ export function AppSidebar({
               {active.label}
             </p>
             <div className="flex flex-col gap-1">
-              {active.nav.map((item) => (
-                <NavRow
-                  key={item.route}
-                  href={item.route}
-                  label={item.label}
-                  icon={item.icon}
-                  current={isCurrent(item.route, pathname, active.route)}
-                />
-              ))}
+              {active.id === "expenses" ? (
+                // The chosen month or year goes with you from tab to tab (docs/specs/expenses.md).
+                <Suspense fallback={<ViewRows module={active} pathname={pathname} query="" />}>
+                  <PeriodViewRows module={active} pathname={pathname} />
+                </Suspense>
+              ) : (
+                <ViewRows module={active} pathname={pathname} query="" />
+              )}
               {active.SidebarSection ? <active.SidebarSection /> : null}
             </div>
           </div>
@@ -121,6 +121,39 @@ export function AppSidebar({
       </SidebarFooter>
     </Sidebar>
   );
+}
+
+/** A module's views as rows; `query` is added to each link ("?y=2026&m=11"). */
+function ViewRows({
+  module: m,
+  pathname,
+  query,
+}: {
+  module: AppModule;
+  pathname: string;
+  query: string;
+}) {
+  return m.nav.map((item) => (
+    <NavRow
+      key={item.route}
+      href={`${item.route}${query}`}
+      label={item.label}
+      icon={item.icon}
+      current={isCurrent(item.route, pathname, m.route)}
+    />
+  ));
+}
+
+/** The Expense Tracker's tabs, carrying the period (`y` and `m`) but not one tab's filters. */
+function PeriodViewRows({ module: m, pathname }: { module: AppModule; pathname: string }) {
+  const search = useSearchParams();
+  const keep = new URLSearchParams();
+  for (const key of ["y", "m"]) {
+    const value = search.get(key);
+    if (value) keep.set(key, value);
+  }
+  const text = keep.toString();
+  return <ViewRows module={m} pathname={pathname} query={text ? `?${text}` : ""} />;
 }
 
 /**

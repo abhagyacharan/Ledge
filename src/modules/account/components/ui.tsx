@@ -108,7 +108,10 @@ export function ErrorLine({
   );
 }
 
-/** A 48×28 switch with its state written beside it (never colour alone). */
+/**
+ * A 48×28 switch with its state written beside it (never colour alone). The button itself is
+ * 44 px tall around the track, so it is big enough to tap on a phone.
+ */
 export function Switch({
   on,
   onChange,
@@ -136,18 +139,24 @@ export function Switch({
         aria-disabled={disabled || undefined}
         onClick={() => (disabled ? undefined : onChange(!on))}
         className={cn(
-          "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50",
-          on ? "bg-dash-ink" : "bg-dash-track",
+          "group inline-flex h-11 w-12 shrink-0 items-center outline-none",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
         <span
           aria-hidden
           className={cn(
-            "size-6 rounded-full bg-dash-card shadow-(--dash-lift) transition-transform duration-150 ease-snap",
-            on && "translate-x-5",
+            "inline-flex h-7 w-12 items-center rounded-full p-0.5 transition-colors duration-150 group-focus-visible:ring-3 group-focus-visible:ring-ring/50",
+            on ? "bg-dash-ink" : "bg-dash-track",
           )}
-        />
+        >
+          <span
+            className={cn(
+              "size-6 rounded-full bg-dash-card shadow-(--dash-lift) transition-transform duration-150 ease-snap",
+              on && "translate-x-5",
+            )}
+          />
+        </span>
       </button>
     </span>
   );

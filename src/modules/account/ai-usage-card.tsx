@@ -153,7 +153,7 @@ export function AiUsageCard({
         <div
           role="radiogroup"
           aria-label="Month"
-          className="flex h-11 gap-0.5 rounded-full bg-dash-well p-1"
+          className="flex h-13 gap-0.5 rounded-full bg-dash-well p-1"
         >
           {(
             [

@@ -208,7 +208,7 @@ function EntryRow({
             type="button"
             aria-label={`Confirm: ${entry.title}`}
             onClick={() => onConfirm(entry)}
-            className="relative inline-flex h-9 items-center gap-1 rounded-full bg-dash-ink px-3 text-[12px] font-semibold text-dash-card outline-none transition-[transform,background-color] duration-150 ease-snap hover:bg-dash-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] md:h-8"
+            className="relative inline-flex h-11 items-center gap-1 rounded-full bg-dash-ink px-3 text-[12px] font-semibold text-dash-card outline-none transition-[transform,background-color] duration-150 ease-snap hover:bg-dash-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] md:h-8"
           >
             <Check aria-hidden className="size-3.5" strokeWidth={2.5} />
             Confirm
@@ -218,7 +218,7 @@ function EntryRow({
             type="button"
             aria-label={`Mark paid: ${entry.title}`}
             onClick={() => onMarkPaid(entry)}
-            className="relative inline-flex h-9 items-center gap-1 rounded-full bg-dash-ink px-3 text-[12px] font-semibold text-dash-card outline-none transition-[transform,background-color] duration-150 ease-snap hover:bg-dash-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] md:h-8"
+            className="relative inline-flex h-11 items-center gap-1 rounded-full bg-dash-ink px-3 text-[12px] font-semibold text-dash-card outline-none transition-[transform,background-color] duration-150 ease-snap hover:bg-dash-ink/85 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] md:h-8"
           >
             <Check aria-hidden className="size-3.5" strokeWidth={2.5} />
             Mark paid

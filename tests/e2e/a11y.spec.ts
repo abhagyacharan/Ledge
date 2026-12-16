@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { useTheme } from "./theme";
 
 /**
  * Automatic accessibility audit (CLAUDE.md §8, §15): WCAG 2.1 A and AA rules, including colour
@@ -27,7 +28,7 @@ async function audit(page: Page, label: string) {
 for (const scheme of SCHEMES) {
   test.describe(`signed in, ${scheme} theme`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme });
+      await useTheme(page, scheme);
     });
 
     for (const path of [
@@ -69,7 +70,7 @@ for (const scheme of SCHEMES) {
       await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible();
       await audit(page, `the Work list (${scheme})`);
 
-      await page.getByRole("button", { name: /^Sort by:/ }).click();
+      await page.getByRole("button", { name: /^Sort:/ }).click();
       await expect(page.getByRole("menu")).toBeVisible();
       await audit(page, `the View panel (${scheme})`);
     });
@@ -131,16 +132,27 @@ for (const scheme of SCHEMES) {
     test("the task drawer of a repeating task", async ({ page }) => {
       await page.goto("/today");
       await page.getByRole("link", { name: /^Send monthly invoice/ }).click();
-      const dialog = page.getByRole("dialog");
-      await expect(dialog.getByLabel("Repeat every")).toBeVisible();
+      // The Repeat row opens its editor in a popover.
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: /^Repeat: Every month/ })
+        .click();
+      await expect(page.getByRole("radiogroup", { name: "How often" })).toBeVisible();
+      await page.waitForTimeout(300); // the popover zooms in; let it settle
       await audit(page, `the drawer of a repeating task (${scheme})`);
 
       // A weekly one also shows the weekday buttons.
       await page.goto("/upcoming");
-      await page.getByRole("link", { name: /^Triage new issues/ }).click();
-      await expect(
-        page.getByRole("dialog").getByRole("group", { name: "Repeat on" }),
-      ).toBeVisible();
+      await page
+        .getByRole("link", { name: /^Triage new issues/ })
+        .first()
+        .click(); // later dates are previews
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: /^Repeat: Every week/ })
+        .click();
+      await expect(page.getByRole("group", { name: "Repeat on" })).toBeVisible();
+      await page.waitForTimeout(300);
       await audit(page, `the drawer of a weekly task (${scheme})`);
     });
 
@@ -170,7 +182,7 @@ for (const scheme of SCHEMES) {
       "/contact",
     ]) {
       test(`${path} has no accessibility violations`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme: scheme });
+        await useTheme(page, scheme);
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await audit(page, `${path} (${scheme})`);
@@ -180,7 +192,8 @@ for (const scheme of SCHEMES) {
     // The public site (light only). Reduced motion shows every section in its final state.
     for (const path of ["/welcome", "/install"]) {
       test(`${path} has no accessibility violations`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+        await useTheme(page, scheme);
+        await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await page.waitForLoadState("networkidle");

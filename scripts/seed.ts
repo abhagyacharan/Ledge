@@ -63,6 +63,8 @@ async function main() {
     body: { email: DEMO_EMAIL, password: DEMO_PASSWORD, name: "John Mathew" },
   });
   const userId = created.user.id;
+  // Sign-in needs a confirmed email since Sprint 2; the demo account has no inbox to confirm from.
+  await db.update(user).set({ emailVerified: true }).where(eq(user.id, userId));
 
   // The sign-up hook already created settings and the default list, General (the inbox).
   const [inbox] = await db.select().from(lists).where(eq(lists.userId, userId));

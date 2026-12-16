@@ -3,9 +3,26 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * Repeating tasks (CLAUDE.md §6.2, P1): make a task repeat from the drawer, complete it (a finished
  * copy goes to Completed and the task moves to its next date), undo, and set a custom repeat.
+ * The drawer's Repeat row opens its editor in a popover (docs/design/new-design.md screen 2f).
  */
 
 const toast = (page: Page) => page.locator("[data-sonner-toast]").first();
+
+/** The task drawer (its Details card tells it apart from the popovers it opens). */
+const drawer = (page: Page) =>
+  page.getByRole("dialog").filter({ has: page.getByRole("region", { name: "Details" }) });
+
+/** The Repeat popover. */
+const repeatEditor = (page: Page) =>
+  page.getByRole("dialog").filter({ has: page.getByRole("radiogroup", { name: "How often" }) });
+
+async function openRepeat(page: Page) {
+  await drawer(page)
+    .getByRole("button", { name: /^Repeat: / })
+    .click();
+  await expect(repeatEditor(page)).toBeVisible();
+  return repeatEditor(page);
+}
 
 async function addTask(page: Page, title: string) {
   await page.keyboard.press("q");
@@ -29,20 +46,27 @@ test("a weekly task moves on when completed, keeps a copy in Completed, and undo
 
   // Open it and make it repeat every week, starting today.
   await page.getByRole("link", { name: /^E2E repeater/ }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: /^Due date:/ }).click();
-  await page.getByRole("button", { name: "Today", exact: true }).click();
-  await page.keyboard.press("Escape"); // close the date popover
-  await dialog.locator("#task-repeat").click();
-  await page.getByRole("option", { name: "Every week" }).click();
-  await expect(dialog.getByText(/^Every week on /)).toBeVisible();
-  await expect(dialog.getByRole("status")).toHaveText("Saved");
+  await expect(drawer(page)).toBeVisible();
+  await drawer(page)
+    .getByRole("button", { name: /^Due date:/ })
+    .click();
+  // A quick choice says its weekday too ("Today Wed").
+  await page.getByRole("button", { name: /^Today/ }).click();
+  await expect(drawer(page).getByRole("button", { name: /^Due date: Today/ })).toBeVisible();
+  const repeat = await openRepeat(page);
+  await repeat.getByRole("radio", { name: "Weekly" }).click();
+  await expect(repeat.getByText(/^Every week on /)).toBeVisible();
+  await page.keyboard.press("Escape"); // close the Repeat popover
+  await expect(repeatEditor(page)).toHaveCount(0);
+  await expect(drawer(page).getByRole("button", { name: /^Repeat: Every week on / })).toBeVisible();
+  await expect(drawer(page).getByRole("status")).toHaveText(/^Saved/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // The row says it repeats.
-  const row = page.getByRole("link", { name: /^E2E repeater/ });
+  // The row says it repeats (the All tasks table has a column for the date and repeat).
+  const row = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: /^E2E repeater/ }) });
   await expect(row).toContainText("Every week on");
   await expect(row).toContainText("Today");
 
@@ -50,14 +74,19 @@ test("a weekly task moves on when completed, keeps a copy in Completed, and undo
   await page.getByRole("checkbox", { name: "E2E repeater: mark done" }).click();
   await expect(toast(page)).toContainText('Done "E2E repeater". Next:');
   await expect(row).not.toContainText("Today");
-  await expect(page.getByRole("checkbox", { name: "E2E repeater: mark done" })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
+  // Not ticked: it waits for next week, and can't be ticked ahead of its day.
+  await expect(page.getByRole("checkbox", { name: /^E2E repeater: mark/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "E2E repeater: repeats, not due yet" }),
+  ).toBeVisible();
 
   // Undo puts the date back and removes the copy.
   await toast(page).getByRole("button", { name: "Undo" }).click();
   await expect(row).toContainText("Today");
+  await expect(page.getByRole("checkbox", { name: "E2E repeater: mark done" })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
   await page.goto("/completed");
   await expect(page.getByRole("link", { name: /^E2E repeater/ })).toHaveCount(0);
 
@@ -75,42 +104,56 @@ test("a custom repeat: every 2 weeks on chosen weekdays, counted from when it is
   await page.goto("/all");
   await addTask(page, "E2E custom repeat");
   await page.getByRole("link", { name: /^E2E custom repeat/ }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
+  await expect(drawer(page)).toBeVisible();
 
   // Turning a repeat on gives a task with no date today's date.
-  await dialog.locator("#task-repeat").click();
-  await page.getByRole("option", { name: "Every week" }).click();
-  await expect(dialog.getByRole("button", { name: /^Due date: Today/ })).toBeVisible();
+  let repeat = await openRepeat(page);
+  await repeat.getByRole("radio", { name: "Weekly" }).click();
+  await expect(repeat.getByText(/^Every week on /)).toBeVisible();
+  await expect(drawer(page).getByRole("button", { name: /^Due date: Today/ })).toBeVisible();
 
-  const every = dialog.getByLabel("Repeat every");
+  // "Every N…" swaps in a number: every 2 weeks.
+  await repeat.getByRole("radio", { name: /^Every N/ }).click();
+  const every = repeat.getByLabel("Every", { exact: true });
   await every.fill("2");
   await every.press("Enter");
-  await expect(dialog.getByText(/^Every 2 weeks on /)).toBeVisible();
+  await expect(repeat.getByText(/^Every 2 weeks on /)).toBeVisible();
+  await expect(
+    repeat.getByRole("radiogroup", { name: "Unit" }).getByRole("radio", { name: "weeks" }),
+  ).toHaveAttribute("aria-checked", "true");
 
   // Add Monday and Friday (whatever today is, pressing them keeps at least one day on).
-  await dialog.getByRole("button", { name: "Mon", exact: true }).click();
-  await dialog.getByRole("button", { name: "Fri", exact: true }).click();
-  await expect(dialog.getByRole("button", { name: "Fri", exact: true })).toHaveAttribute(
+  const days = repeat.getByRole("group", { name: "Repeat on" });
+  await days.getByRole("button", { name: "Monday" }).click();
+  await days.getByRole("button", { name: "Friday" }).click();
+  await expect(days.getByRole("button", { name: "Friday" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
 
-  await dialog.locator("#task-repeat-mode").click();
-  await page.getByRole("option", { name: "Counts from when I finish it" }).click();
-  await expect(dialog.getByText(/^Every 2 weeks after you finish it/)).toBeVisible();
+  await repeat
+    .getByRole("radiogroup", { name: "Next one counts from" })
+    .getByRole("radio", { name: "When I complete it" })
+    .click();
+  await expect(repeat.getByText(/^Every 2 weeks after you finish it/)).toBeVisible();
 
   // It is all saved: same after a reload. (Wait for every save to finish first: the Saved label
   // can still be showing from an earlier change.)
   await page.waitForLoadState("networkidle");
-  await expect(dialog.getByRole("status")).toHaveText("Saved");
+  await expect(drawer(page).getByRole("status")).toHaveText(/^Saved/);
   await page.reload();
-  const again = page.getByRole("dialog");
-  await expect(again.getByLabel("Repeat every")).toHaveValue("2");
-  await expect(again.getByText(/^Every 2 weeks after you finish it/)).toBeVisible();
+  await expect(
+    drawer(page).getByRole("button", { name: /^Repeat: Every 2 weeks after you finish it/ }),
+  ).toBeVisible();
+  repeat = await openRepeat(page);
+  await expect(repeat.getByLabel("Every", { exact: true })).toHaveValue("2");
 
-  // Switching it off removes the extra controls and the label on the row.
-  await again.locator("#task-repeat").click();
-  await page.getByRole("option", { name: "Does not repeat" }).click();
-  await expect(again.getByLabel("Repeat every")).toHaveCount(0);
+  // Tapping the chosen chip again stops the repeat and removes the extra controls.
+  await repeat.getByRole("radio", { name: /^Every N/ }).click();
+  await expect(repeat.getByText("Does not repeat. Pick how often.")).toBeVisible();
+  await expect(repeat.getByLabel("Every", { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(
+    drawer(page).getByRole("button", { name: /^Repeat: Does not repeat/ }),
+  ).toBeVisible();
 });

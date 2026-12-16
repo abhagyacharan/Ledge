@@ -81,7 +81,7 @@ The journal is the most personal thing in Ledge.
   - the day picker with its dots;
   - the facts opening the right day in Expenses;
   - the Need/Want choice in the expense form.
-- **Not yet run.** The automatic browser tests for the journal (written in `tests/e2e/journal.spec.ts`), and the updated side-menu, phone and accessibility tests. They need pnpm, which Windows is currently blocking.
+- **Browser tests run (9 December 2026).** The automatic browser tests for the journal (`tests/e2e/journal.spec.ts`, including the PIN lock) pass, and so do the side-menu and accessibility tests. One phone check still fails on purpose: the row of 14 dots for the last 14 days has dots 24 pixels wide, smaller than the 44 pixels Ledge asks for on a phone. Fourteen 44-pixel dots do not fit across a phone, so you choose what to do: fewer days, bigger dots that scroll, or keep 24 pixels (the smallest size the accessibility rules allow).
 
 ## Not in this version (saved in `docs/ideas.md`)
 

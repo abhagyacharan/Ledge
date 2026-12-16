@@ -29,7 +29,7 @@
 
 ## Not checked yet
 
-The end-to-end tests, light mode, a practice restore of a backup on the Oracle server, and Google's check of the app's name and logo (the domain was verified on 10 December; Google is asked again after a day). Payments from outside India are not possible yet: only Indian payments work through Razorpay.
+Light mode, a practice restore of a backup on the Oracle server, and Google's check of the app's name and logo (the domain was verified on 10 December; Google is asked again after a day). Payments from outside India are not possible yet: only Indian payments work through Razorpay. The end-to-end tests were run in full on 9 December 2026 (see "How the tests work"); there is no browser test for payments.
 
 ## Version 1.0.0
 
