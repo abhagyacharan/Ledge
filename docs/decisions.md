@@ -1126,3 +1126,10 @@ O asked for a code graph so Claude finds code without reading many files. Picked
 - **Decision:** `docker-compose.yml` sets `mem_limit` on every service: `db` 512m, `migrate` 256m, `app` 768m, `backup` 256m (about 1.8 GB in all on the 12 GB VM).
 - **Reason:** the Oracle VM is shared with the portfolio and Trackr, and Trackr's containers already have limits; without them a leak or a runaway query in Ledge could starve the other apps. Measured use on 2026-12-15: app 131 MiB, db 60 MiB, backup under 1 MiB at rest. The caps leave room for traffic spikes and the nightly `pg_dump`, gzip and `age`.
 - **If a limit is hit:** Docker kills the container and `restart: unless-stopped` brings it back; `docker inspect <container> --format '{{.State.OOMKilled}}'` shows it. Raise the limit rather than removing it. The image build is not limited (it does not run under these services).
+
+## 2026-12-30: The public site refined into one ruled page
+
+- **Decision:** `/welcome` and `/install` keep their look (palette, faces, app pictures, orange dots, section order, footer word) and are laid out again on one column with hairline rules. `docs/design/site.md` holds the findings, tokens and patterns; `site.css` was rewritten to them. Branch `feat/site-refine`.
+- **Reason:** O liked the vision of a bolder redesign ("The wall", on the unmerged branch `feat/site-the-wall`) but wanted it simple: use the existing site and refine it to the max. The old page had five left edges, an orange label and an italic word on every section, and 9 to 11 px text on laptops.
+- **Supersedes, from 2026-12-03:** the 80% `zoom` on laptops (it caused the tiny text; sections still fit a 1920 × 1080 screen), "See how it works" as the hero's main button (Start free leads, the other is a link beside it), and the eight roadmap cards.
+- **Cut:** the voice, one calm Home, email or Google, and your data cards (each repeated another section); the tour's fake browser bar; section labels; the "Building now" and "Coming soon" tags. "Being built now" became "Coming next", because nothing in the repo shows those three items being built.

@@ -63,9 +63,9 @@ export function Tour({ intro }: { intro: ReactNode }) {
       onMouseLeave={() => (hover.current = false)}
       onFocus={() => (auto.current = false)}
     >
-      <div className="tour-head">
-        <div className="tour-copy">{intro}</div>
-        <div className="tour-tabs">
+      <div className="hd">
+        <div className="hd-t">{intro}</div>
+        <div className="hd-c">
           <div
             className="seg slide"
             role="tablist"
@@ -116,18 +116,12 @@ export function Tour({ intro }: { intro: ReactNode }) {
               aria-hidden={tab !== i}
               inert={tab !== i}
             >
-              <h3 className="tp-h">
-                {t.heading[0]}
-                <span className="ser">{t.heading[1]}</span>
-                {t.heading[2]}
-              </h3>
+              <h3 className="tp-h">{t.heading}</h3>
               <p className="tp-line">{t.line}</p>
               <ul className="tp-points">
                 {t.points.map((p) => (
                   <li key={p.text}>
-                    <span className="ic">
-                      <Ico name={p.icon} size="s" />
-                    </span>
+                    <Ico name={p.icon} />
                     {p.text}
                   </li>
                 ))}
@@ -136,7 +130,7 @@ export function Tour({ intro }: { intro: ReactNode }) {
           ))}
         </div>
 
-        <div className="tour-stage rv">
+        <div className="tour-stage">
           {TOUR.map((t, i) => (
             <div
               key={t.label}
@@ -144,23 +138,15 @@ export function Tour({ intro }: { intro: ReactNode }) {
               aria-hidden={tab !== i}
               inert={tab !== i}
             >
-              <div className="dk tp-l">
-                <div className="dk-bar" aria-hidden="true">
-                  <span className="d" />
-                  <span className="d" />
-                  <span className="d" />
-                  <span className="url">{t.url}</span>
-                </div>
-                <div className="dk-shot">
-                  <ThemedShot
-                    className="shot-img"
-                    src={t.laptop.src}
-                    alt={t.laptop.alt}
-                    width={1440}
-                    height={900}
-                    sizes="(max-width: 720px) 1px, (max-width: 1080px) 70vw, 900px"
-                  />
-                </div>
+              <div className="tp-l">
+                <ThemedShot
+                  className="shot-img"
+                  src={t.laptop.src}
+                  alt={t.laptop.alt}
+                  width={1440}
+                  height={900}
+                  sizes="(max-width: 720px) 1px, (max-width: 1080px) 70vw, 820px"
+                />
               </div>
               <div className="tp-m">
                 <div className="phone mini">

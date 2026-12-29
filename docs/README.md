@@ -53,6 +53,7 @@ Auth and the to-do tracker are specified in `CLAUDE.md` §5 and §6.
 | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
 | [`design/new-design.md`](design/new-design.md)             | The source of truth for how Ledge looks and behaves; wins over the next one |
 | [`design/dashboard-design.md`](design/dashboard-design.md) | The "dashboard cards" language used by the Expense Tracker                  |
+| [`design/site.md`](design/site.md)                         | The public site's layout rules: one column, type, spacing, what was cut     |
 | [`design/prompts/`](design/prompts/)                       | Briefs pasted into Claude Design (Plans, Settings, site, system design)     |
 | [`design/screens/`](design/screens/)                       | Exported Claude Design screens, kept as exported (Prettier skips them)      |
 

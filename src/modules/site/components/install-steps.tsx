@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type ReactNode,
   type TouchEvent,
 } from "react";
 import { INSTALL, type InstallStep, type Platform } from "../content";
@@ -33,7 +34,7 @@ function detectPlatform(): Platform {
 }
 
 /**
- * The install steps: the Android / iPhone switch, then for the chosen phone a numbered list beside
+ * The page's heading with the Android / iPhone switch beside it, then for the chosen phone a numbered list beside
  * a phone frame (wide screens) or one card per step under the frame with dots, Back and Next and a
  * swipe (phones). Both platforms share one grid cell, so switching never changes the page height.
  *
@@ -41,7 +42,7 @@ function detectPlatform(): Platform {
  * ring where to tap. Until then it shows a plainly drawn card (the step's icon and name), never
  * anything made to look like a real screen.
  */
-export function InstallSteps() {
+export function InstallSteps({ intro }: { intro: ReactNode }) {
   const detected = useSyncExternalStore(noSubscribe, detectPlatform, () => "android" as const);
   const host = useSyncExternalStore(
     noSubscribe,
@@ -109,8 +110,9 @@ export function InstallSteps() {
 
   return (
     <>
-      <div className="wrap">
-        <div className="ins-tog">
+      <header className="wrap ins-head hd" id="top">
+        <div className="hd-t">{intro}</div>
+        <div className="hd-c">
           <div
             className="seg slide"
             data-theme="dark"
@@ -135,7 +137,7 @@ export function InstallSteps() {
             ))}
           </div>
         </div>
-      </div>
+      </header>
 
       <section className="wrap" aria-label="Steps">
         <div className="ins-stage" ref={stageRef}>

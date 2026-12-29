@@ -34,7 +34,7 @@ export function SiteFooter({ base = "" }: { base?: string }) {
               <a href={`${base}#tour`}>Tour</a>
               <a href={`${base}#capture`}>Capture</a>
               <a href={`${base}#pricing`}>Pricing</a>
-              <a href={`${base}#next`}>What&apos;s next</a>
+              <a href={`${base}#next`}>Coming next</a>
               <a href={SITE_LINKS.install}>Install</a>
             </div>
             <div>
