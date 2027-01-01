@@ -62,7 +62,8 @@ main() {
     echo "Already up to date ($after). Rebuilding anyway, in case settings changed."
   else
     echo "Updated $before -> $after:"
-    git log --oneline "$before..$after"
+    # No pager: a long list would wait for a key and hold up the update.
+    git --no-pager log --oneline "$before..$after"
   fi
 
   step "3/5 Rebuilding and restarting"
