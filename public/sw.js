@@ -11,10 +11,13 @@
  *
  * Registered as /sw.js?dev=1 (development, push only) it skips all caching and the offline page.
  */
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const DEV = new URL(self.location.href).searchParams.get("dev") === "1";
 const STATIC_CACHE = `ledge-static-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
+/* Every release brings new file names, so the old ones would pile up. One whole build is about 135
+ * files and a phone uses only part of it, so this many always covers the current release. */
+const MAX_BUILD_FILES = 150;
 
 self.addEventListener("install", (event) => {
   if (DEV) {
@@ -40,12 +43,28 @@ self.addEventListener("activate", (event) => {
             .map((key) => caches.delete(key)),
         ),
       )
+      // The browser asks the server for a page while this worker is still starting, instead of after.
+      // (In development nothing below would use that answer, so every page would be asked for twice.)
+      .then(() => {
+        const preload = self.registration.navigationPreload;
+        return preload ? (DEV ? preload.disable() : preload.enable()) : undefined;
+      })
       .then(() => self.clients.claim()),
   );
 });
 
 function isStaticAsset(url) {
   return url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/");
+}
+
+/* Oldest first: the browser lists stored files in the order they were added. The offline page and
+ * the icons are never counted or removed. A file still in use is simply stored again when needed. */
+async function removeOldBuildFiles(cache) {
+  const files = (await cache.keys()).filter((request) =>
+    new URL(request.url).pathname.startsWith("/_next/static/"),
+  );
+  const extra = files.slice(0, Math.max(0, files.length - MAX_BUILD_FILES));
+  await Promise.all(extra.map((request) => cache.delete(request)));
 }
 
 self.addEventListener("fetch", (event) => {
@@ -59,9 +78,9 @@ self.addEventListener("fetch", (event) => {
   // Pages: always the network. Only when it fails, the offline page (never a stored copy of a page).
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() =>
-        caches.match(OFFLINE_URL).then((cached) => cached ?? Response.error()),
-      ),
+      Promise.resolve(event.preloadResponse)
+        .then((early) => early || fetch(request))
+        .catch(() => caches.match(OFFLINE_URL).then((cached) => cached ?? Response.error())),
     );
     return;
   }
@@ -75,7 +94,12 @@ self.addEventListener("fetch", (event) => {
           fetch(request).then((response) => {
             if (response.ok) {
               const copy = response.clone();
-              caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+              event.waitUntil(
+                caches
+                  .open(STATIC_CACHE)
+                  .then((cache) => cache.put(request, copy).then(() => removeOldBuildFiles(cache)))
+                  .catch(() => undefined), // storage full or blocked: the page has its file anyway
+              );
             }
             return response;
           }),
