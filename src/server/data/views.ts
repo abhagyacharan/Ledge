@@ -1,6 +1,7 @@
 import "server-only";
 import {
   and,
+  count,
   desc,
   eq,
   gte,
@@ -16,7 +17,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/server/db/client";
 import { lists, tasks, type Task } from "@/server/db/schema";
-import { planTagOf, withPlanTags, withReminderFlags, type TaskRow } from "./tasks";
+import { planTagOf, taskColumns, withPlanTags, withReminderFlags, type TaskRow } from "./tasks";
 
 /**
  * Queries behind the cross-list views: Overview, Today, Upcoming, All and Completed.
@@ -41,7 +42,7 @@ async function fetchViewTasks(
 ): Promise<ViewTask[]> {
   const query = db
     .select({
-      task: tasks,
+      task: taskColumns,
       listName: lists.name,
       listIcon: lists.icon,
       listIsInbox: lists.isInbox,
@@ -171,9 +172,40 @@ export function getPlansDueByTasks(
   );
 }
 
-/** Every task (open and done), subtasks included, so parents can show progress. */
-export function getAllTasks(userId: string): Promise<ViewTask[]> {
-  return fetchViewTasks(userId, undefined);
+/**
+ * Every task, subtasks included, so parents can show progress. With `openOnly`, finished tasks are
+ * left out, except the finished subtasks of an open task (its "2/5" needs them): years of finished
+ * tasks would otherwise be sent to a page that hides them.
+ */
+export function getAllTasks(
+  userId: string,
+  options: { openOnly?: boolean } = {},
+): Promise<ViewTask[]> {
+  return fetchViewTasks(
+    userId,
+    options.openOnly ? or(eq(tasks.status, "open"), eq(parent.status, "open")) : undefined,
+    // Open tasks first, then the latest finished, so the row limit only ever cuts the oldest ones.
+    { order: sql`${tasks.completedAt} desc nulls first` },
+  );
+}
+
+/** How many finished top-level tasks All tasks holds (for its "12 completed"), without reading them. */
+export async function countDoneTasks(userId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(tasks)
+    .innerJoin(lists, and(eq(lists.id, tasks.listId), eq(lists.userId, userId)))
+    .where(
+      and(
+        eq(tasks.userId, userId),
+        eq(tasks.status, "done"),
+        isNull(tasks.parentId),
+        isNull(tasks.deletedAt),
+        isNull(lists.deletedAt),
+        eq(lists.isArchived, false),
+      ),
+    );
+  return row?.n ?? 0;
 }
 
 /** The most recently finished tasks, newest first. */

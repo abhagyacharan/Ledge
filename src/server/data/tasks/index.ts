@@ -9,7 +9,15 @@ import "server-only";
  * restoring brings back exactly the rows that were trashed together.
  */
 
-export { withPlanTags, withReminderFlags, planTagOf, type TaskRow, type PlanTag } from "./rows";
+export {
+  withPlanTags,
+  withReminderFlags,
+  planTagOf,
+  taskColumns,
+  type TaskData,
+  type TaskRow,
+  type PlanTag,
+} from "./rows";
 export { listTasksInList, getListTasks, getTask, getTaskDetail } from "./reads";
 export {
   createTask,

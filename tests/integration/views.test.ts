@@ -10,6 +10,7 @@ import {
   trashTask,
 } from "@/server/data/tasks";
 import {
+  countDoneTasks,
   getAllTasks,
   getCompletedTasks,
   getDueBetweenTasks,
@@ -116,6 +117,63 @@ describe("All and Completed queries", () => {
     const done = await taskFor(a, home.id, "done");
     await setTaskDone(a.id, done.id, true);
     expect(titles(await getAllTasks(a.id))).toEqual(["child", "done", "parent"]);
+  });
+
+  it("openOnly leaves finished tasks out but keeps an open parent's finished subtasks", async () => {
+    const home = await listFor(a);
+    const parent = await taskFor(a, home.id, "open parent");
+    const step = await taskFor(a, home.id, "done step", { parentId: parent.id });
+    await setTaskDone(a.id, step.id, true);
+    const old = await taskFor(a, home.id, "done parent");
+    const oldStep = await taskFor(a, home.id, "done step of done parent", { parentId: old.id });
+    await setTaskDone(a.id, oldStep.id, true);
+    await setTaskDone(a.id, old.id, true);
+
+    expect(titles(await getAllTasks(a.id, { openOnly: true }))).toEqual([
+      "done step",
+      "open parent",
+    ]);
+  });
+
+  it("getAllTasks puts open tasks before finished ones, so a row limit never drops them", async () => {
+    const home = await listFor(a);
+    const first = await taskFor(a, home.id, "done first");
+    const second = await taskFor(a, home.id, "done second");
+    await setTaskDone(a.id, first.id, true);
+    await setTaskDone(a.id, second.id, true);
+    await taskFor(a, home.id, "open");
+    expect((await getAllTasks(a.id)).map((t) => t.title)).toEqual([
+      "open",
+      "done second",
+      "done first",
+    ]);
+  });
+
+  it("countDoneTasks counts finished top-level tasks that the view would show, only mine", async () => {
+    const home = await listFor(a);
+    const archived = await listFor(a, "Archived");
+    const theirs = await listFor(b);
+    const parent = await taskFor(a, home.id, "done");
+    const step = await taskFor(a, home.id, "done step", { parentId: parent.id });
+    const gone = await taskFor(a, home.id, "done, in Trash");
+    const away = await taskFor(a, archived.id, "done, archived list");
+    await taskFor(a, home.id, "open");
+    const other = await taskFor(b, theirs.id, "not mine");
+    for (const t of [step, parent, gone, away]) await setTaskDone(a.id, t.id, true);
+    await setTaskDone(b.id, other.id, true);
+    await trashTask(a.id, gone.id);
+    await setListArchived(a.id, archived.id, true);
+
+    expect(await countDoneTasks(a.id)).toBe(1);
+  });
+
+  it("view and list rows never carry the full-text search column", async () => {
+    const home = await listFor(a);
+    await taskFor(a, home.id, "plain");
+    const [viewRow] = await getAllTasks(a.id);
+    const [listRow] = await getListTasks(a.id, home.id);
+    expect(viewRow).not.toHaveProperty("search");
+    expect(listRow).not.toHaveProperty("search");
   });
 
   it("getCompletedTasks returns finished tasks newest first and respects the limit", async () => {
