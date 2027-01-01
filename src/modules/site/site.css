@@ -552,19 +552,85 @@ html:has(.lg) {
   & .signin {
     padding: 0 12px;
     color: var(--ink);
+    /* The logo's orange rule: drawn from the left on hover, leaving to the right */
+    & span {
+      position: relative;
+    }
+    & span::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -5px;
+      height: 2.5px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.35s var(--ease);
+    }
   }
   & .startbtn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     height: 44px;
     margin-left: 4px;
-    padding: 0 20px;
+    padding: 0 28px;
     border-radius: 999px;
     background: var(--accent);
     color: #121514;
     font: 600 15px var(--ui);
     text-decoration: none;
     white-space: nowrap;
+  }
+  /* The label steps aside and the hero button's circle opens in the room it leaves, colours swapped.
+     The pill keeps its size, so nothing beside it moves. */
+  & .startbtn > span {
+    transition: transform 0.35s var(--ease);
+  }
+  & .startbtn .go {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #121514;
+    color: #f58445;
+    transform: scale(0);
+    & .i {
+      transform: translateX(-8px) rotate(-45deg);
+      transition: transform 0.4s var(--ease);
+    }
+  }
+  & .startbtn:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) {
+    & .signin:hover span::after {
+      transform: none;
+      transform-origin: left;
+    }
+    & .startbtn:hover > span:first-child {
+      transform: translateX(-13px);
+    }
+    & .startbtn:hover .go,
+    & .startbtn:hover .go .i {
+      transform: none;
+    }
+  }
+  & .signin:focus-visible span::after {
+    transform: none;
+    transform-origin: left;
+  }
+  & .startbtn:focus-visible > span:first-child {
+    transform: translateX(-13px);
+  }
+  & .startbtn:focus-visible .go,
+  & .startbtn:focus-visible .go .i {
+    transform: none;
   }
   /* Light and dark: the sun shows in light, the moon in dark; they turn as they swap. */
   & .themebtn,
