@@ -40,6 +40,13 @@ describe("todayIn (the date in the user's timezone)", () => {
     const instant = new Date("2026-06-30T20:00:00Z");
     expect(todayIn("Asia/Kolkata", instant)).toBe("2026-07-01");
     expect(todayIn("America/Los_Angeles", instant)).toBe("2026-06-30");
+    // Asked again, each zone still gets its own answer (formatters are kept per zone).
+    expect(todayIn("Asia/Kolkata", instant)).toBe("2026-07-01");
+  });
+
+  it("refuses an unknown time zone every time", () => {
+    expect(() => todayIn("Mars/Olympus")).toThrow(RangeError);
+    expect(() => todayIn("Mars/Olympus")).toThrow(RangeError);
   });
 });
 

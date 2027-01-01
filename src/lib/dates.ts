@@ -32,20 +32,44 @@ export function trimTime(value: IsoTime): IsoTime {
   return value.slice(0, 5);
 }
 
+/**
+ * One formatter per time zone, kept: making one costs far more than using it, and views call these
+ * for hundreds of finished tasks. Only for formatters that name their time zone; one that follows
+ * the device's own zone must be made fresh, or it would go stale when the device travels.
+ */
+function perTimeZone(make: (timeZone: string) => Intl.DateTimeFormat) {
+  const made = new Map<string, Intl.DateTimeFormat>();
+  return (timeZone: string): Intl.DateTimeFormat => {
+    let formatter = made.get(timeZone);
+    if (!formatter) {
+      formatter = make(timeZone);
+      made.set(timeZone, formatter);
+    }
+    return formatter;
+  };
+}
+
+// The en-CA locale formats dates as YYYY-MM-DD.
+const dateIn = perTimeZone((timeZone) => new Intl.DateTimeFormat("en-CA", { timeZone }));
+
+const clockIn = perTimeZone(
+  (timeZone) =>
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }),
+);
+
 /** Calendar date in `timeZone` for the instant `now`. */
 export function todayIn(timeZone: string, now: Date = new Date()): IsoDate {
-  // The en-CA locale formats dates as YYYY-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+  return dateIn(timeZone).format(now);
 }
 
 /** Wall-clock time (`HH:MM`, 24-hour) in `timeZone` for the instant `now`. */
 export function timeNowIn(timeZone: string, now: Date = new Date()): IsoTime {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now);
+  const parts = clockIn(timeZone).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
   return `${get("hour")}:${get("minute")}`;
 }
