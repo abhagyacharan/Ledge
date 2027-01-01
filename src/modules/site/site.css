@@ -2449,8 +2449,21 @@ html:has(.lg) {
   }
 
   /* ---------- Install page ---------- */
+  /* The same two columns as the steps and the phone under it, so the switch is centred over the
+     phone it changes (O, 2027-01-01). The heading may run past its column, above the switch. */
   & .ins-head {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 24px;
+    align-items: end;
     padding-top: 128px;
+    & .hd-c {
+      justify-self: center;
+    }
+    & .h-sec {
+      width: max-content;
+      max-width: calc(100cqw - 2 * var(--gut));
+    }
   }
   & .ins-lead-m {
     display: none;
@@ -2768,6 +2781,9 @@ html:has(.lg) {
     & .hd {
       flex-direction: column;
       align-items: flex-start;
+    }
+    & .ins-head {
+      align-items: end;
     }
     & .margin-grid {
       grid-template-columns: minmax(0, 1fr);
@@ -3163,6 +3179,7 @@ html:has(.lg) {
     /* Install: a smaller switch, frame and margins, so the phone and the first step fit on the
        first screen; the line under the heading moves below them */
     & .ins-head {
+      grid-template-columns: minmax(0, 1fr);
       padding-top: 84px;
       gap: 16px;
     }

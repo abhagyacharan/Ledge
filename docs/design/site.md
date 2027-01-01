@@ -41,7 +41,7 @@ Colours are unchanged, in light and dark, plus two used only in Coming next: tur
 
 ## Layout patterns
 
-1. **Head with a control:** heading and line on the left, the switch on the right at the same baseline. Tour, pricing, install.
+1. **Head with a control:** heading and line on the left, the switch on the right at the same baseline. The tour. On `/install` the switch is centred over the phone it changes.
 2. **Margin and entries:** heading in the left four columns, ruled rows in the right eight. FAQ, trouble list.
 3. **Side by side:** hero and capture.
 4. **Cards** only when the thing inside is a picture of the app or a price.
