@@ -13,11 +13,13 @@ import {
   countDoneTasks,
   getAllTasks,
   getCompletedTasks,
+  getCompletedTasksOn,
   getDueBetweenTasks,
   getDueByTasks,
+  getTodayTaskCounts,
 } from "@/server/data/views";
 import { db } from "@/server/db/client";
-import { lists } from "@/server/db/schema";
+import { lists, tasks } from "@/server/db/schema";
 import { eq } from "drizzle-orm";
 import { parseViewSettings } from "@/modules/todos/view-settings";
 import { createUser, resetAuthData, type TestUser } from "../helpers/fast-users";
@@ -41,6 +43,88 @@ async function taskFor(user: TestUser, listId: string, title: string, extra = {}
   if (!task) throw new Error("expected the task to be created");
   return task;
 }
+
+/** Ticks a task off at an exact moment. */
+async function finishAt(user: TestUser, listId: string, title: string, at: string) {
+  const task = await taskFor(user, listId, title);
+  await setTaskDone(user.id, task.id, true);
+  await db
+    .update(tasks)
+    .set({ completedAt: new Date(at) })
+    .where(eq(tasks.id, task.id));
+  return task;
+}
+
+describe("Home's task figures and one day's finished tasks", () => {
+  const INDIA = "Asia/Kolkata"; // midnight there is 18:30 UTC the day before
+
+  it("counts what the full lists hold, leaving out Trash, archived lists and other people", async () => {
+    const home = await listFor(a, "Home");
+    const parent = await taskFor(a, home.id, "Overdue", { dueDate: "2026-11-08" });
+    await taskFor(a, home.id, "Its subtask", { dueDate: "2026-11-10", parentId: parent.id });
+    await taskFor(a, home.id, "Today", { dueDate: "2026-11-10" });
+    await taskFor(a, home.id, "Tomorrow", { dueDate: "2026-11-11" });
+    await taskFor(a, home.id, "Undated");
+    const gone = await taskFor(a, home.id, "In Trash", { dueDate: "2026-11-01" });
+    await trashTask(a.id, gone.id);
+    const away = await listFor(a, "Away");
+    await taskFor(a, away.id, "Archived", { dueDate: "2026-11-01" });
+    await finishAt(a, away.id, "Archived and done", "2026-11-10T06:00:00Z");
+    await setListArchived(a.id, away.id, true);
+    await finishAt(a, home.id, "Done", "2026-11-10T06:00:00Z");
+    const theirs = await listFor(b, "Theirs");
+    await taskFor(b, theirs.id, "B overdue", { dueDate: "2026-11-01" });
+    await finishAt(b, theirs.id, "B done", "2026-11-10T06:00:00Z");
+
+    expect(await getTodayTaskCounts(a.id, "2026-11-10", INDIA)).toEqual({
+      dueToday: 2,
+      overdue: 1,
+      doneToday: 1,
+      overdueDate: "2026-11-08",
+    });
+    expect(await getDueByTasks(a.id, "2026-11-10")).toHaveLength(3);
+  });
+
+  it("gives the overdue date only when there is exactly one, and zeros when there is nothing", async () => {
+    const home = await listFor(a, "Home");
+    expect(await getTodayTaskCounts(a.id, "2026-11-10", INDIA)).toEqual({
+      dueToday: 0,
+      overdue: 0,
+      doneToday: 0,
+      overdueDate: null,
+    });
+    await taskFor(a, home.id, "One", { dueDate: "2026-11-01" });
+    await taskFor(a, home.id, "Two", { dueDate: "2026-11-02" });
+    expect(await getTodayTaskCounts(a.id, "2026-11-10", INDIA)).toMatchObject({
+      overdue: 2,
+      overdueDate: null,
+    });
+  });
+
+  it("starts and ends the day at the user's own midnight", async () => {
+    const home = await listFor(a, "Home");
+    await finishAt(a, home.id, "just before", "2026-11-09T18:29:59.999Z");
+    await finishAt(a, home.id, "first moment", "2026-11-09T18:30:00Z");
+    await finishAt(a, home.id, "last moment", "2026-11-10T18:29:59.999Z");
+    await finishAt(a, home.id, "just after", "2026-11-10T18:30:00Z");
+    expect(titles(await getCompletedTasksOn(a.id, "2026-11-10", INDIA))).toEqual([
+      "first moment",
+      "last moment",
+    ]);
+    expect((await getTodayTaskCounts(a.id, "2026-11-10", INDIA)).doneToday).toBe(2);
+  });
+
+  it("covers the whole of a 25-hour day when the clocks go back", async () => {
+    const home = await listFor(a, "Home");
+    await finishAt(a, home.id, "early", "2026-11-01T04:00:00Z"); // 00:00 in New York, summer time
+    await finishAt(a, home.id, "late", "2026-11-02T04:59:00Z"); // 23:59, winter time
+    await finishAt(a, home.id, "next day", "2026-11-02T05:00:00Z");
+    expect(titles(await getCompletedTasksOn(a.id, "2026-11-01", "America/New_York"))).toEqual([
+      "early",
+      "late",
+    ]);
+  });
+});
 
 const titles = (rows: { title: string }[]) => rows.map((r) => r.title).sort();
 

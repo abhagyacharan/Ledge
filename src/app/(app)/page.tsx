@@ -21,7 +21,6 @@ import {
   plansHealthHint,
   tasksHint,
   tasksSentence,
-  type TaskCounts,
 } from "@/modules/home/hints";
 import { loadMoneyPeriods } from "@/modules/expenses/money-period";
 import { formatWhole, safeLineText, untilText } from "@/modules/expenses/safe-to-spend";
@@ -34,7 +33,7 @@ import { getJournalEntry } from "@/server/data/journal";
 import { listPlans } from "@/server/data/plans";
 import { journalLock } from "@/server/journal-lock";
 import { getUserSettings } from "@/server/data/settings";
-import { getCompletedTasksOn, getDueByTasks } from "@/server/data/views";
+import { getTodayTaskCounts } from "@/server/data/views";
 import { requireUser } from "@/server/session";
 import { planBadge } from "@/server/entitlements";
 import { BetaTag } from "@/components/shell/nav-row";
@@ -65,9 +64,8 @@ export default async function HomePage() {
       ? offerYear
       : null;
 
-  const [due, done, periods, journal, lock, activePlans, safe, badge] = await Promise.all([
-    getDueByTasks(userId, today),
-    getCompletedTasksOn(userId, today, timeZone),
+  const [counts, periods, journal, lock, activePlans, safe, badge] = await Promise.all([
+    getTodayTaskCounts(userId, today, timeZone),
     loadMoneyPeriods(userId),
     getJournalEntry(userId, today),
     journalLock(userId),
@@ -76,13 +74,6 @@ export default async function HomePage() {
     planBadge(userId, user.email),
   ]);
 
-  const overdueTasks = due.filter((t) => t.dueDate !== null && t.dueDate < today);
-  const counts: TaskCounts = {
-    dueToday: due.length - overdueTasks.length,
-    overdue: overdueTasks.length,
-    doneToday: done.length,
-    overdueDate: overdueTasks.length === 1 ? (overdueTasks[0]?.dueDate ?? null) : null,
-  };
   // In cycle view "this cycle" is the one holding today, which can belong to next year's January.
   const cycleView = periods.view === "cycle";
   const current = periods.defaultPeriod;
