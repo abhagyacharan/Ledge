@@ -56,7 +56,7 @@ export function SiteFooter({ base = "" }: { base?: string }) {
           <span className="by">
             Built and maintained by <a href={SITE_LINKS.portfolio}>{SITE_LINKS.builtBy}</a>
           </span>
-          <span className="cr">© 2026 Ledge. All rights reserved.</span>
+          <span className="cr">© 2027 Ledge. All rights reserved.</span>
         </div>
       </div>
     </footer>
