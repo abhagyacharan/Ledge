@@ -127,6 +127,7 @@ Nothing here is built or scheduled yet. This is the order O wants once the app i
 - 2026-11-11: **Uptime alert**: ping `/api/health` from outside (Cloudflare Health Checks, UptimeRobot or Healthchecks.io) and notify O when it fails or when the nightly backup stops.
 - 2026-11-11: **Pin `cloudflared` and other image versions** in `docker-compose.yml` after the first successful deploy (the compose file uses `latest` for cloudflared).
 - 2026-11-12, **built 2026-11-13** (solid pill, `docs/design/dashboard-design.md` §5e): **Floating pill tab bar on phones**: make the bottom navigation a pill-shaped bar that floats above the bottom edge (rounded ends, a little gap from the screen edges and the home bar) instead of the full-width solid bar. O's idea for later; check the 44px tap targets, the safe area, and that the round + button still clears it.
+- 2027-01-01: **Draw only the rows on screen** in very long lists. With 1,200 open tasks on a slow phone, clearing the title filter in All tasks still takes 3 to 5 seconds, nearly all of it drawing rows. Lists of a few hundred are fine.
 
 ## P2 items already named in the spec (do not build now)
 
