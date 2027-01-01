@@ -187,7 +187,7 @@ html:has(.lg) {
   --t-lead: clamp(17px, 1.4cqw, 20px);
 
   /* Space between sections, and from a heading to what it introduces */
-  --sec: clamp(88px, 8.6cqw, 124px);
+  --sec: clamp(112px, 12.5cqw, 196px);
   --head: clamp(32px, 3.9cqw, 56px);
 
   /* Corners: inside a card, a card, a panel */
