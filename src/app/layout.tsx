@@ -16,11 +16,13 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-// Page titles and the big numbers: a grotesque with some character, used sparingly.
+// Page titles and the big numbers: a grotesque with some character, used sparingly. Without its
+// width axis, which makes the file almost twice as big: only the public site's footer uses that
+// (src/app/(site)/layout.tsx).
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
   subsets: ["latin"],
-  axes: ["opsz", "wdth"],
+  axes: ["opsz"],
 });
 
 // Money, dates and column heads: the cash-book voice.
