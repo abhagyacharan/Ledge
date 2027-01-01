@@ -48,20 +48,15 @@ export function SitePage() {
       <Capture />
       <SmallThings />
       <ComingNext />
-      <section className="sec" id="pricing" aria-labelledby="h-price">
+      <section className="sec pricing" id="pricing" aria-labelledby="h-price">
         <div className="wrap">
-          <PricingCards
-            intro={
-              <>
-                <h2 className="h-sec" id="h-price">
-                  Free to start. Cheap to keep.
-                </h2>
-                <p className="lead">
-                  Everything in Ledge is free. Premium takes the monthly caps off the AI.
-                </p>
-              </>
-            }
-          />
+          <h2 className="h-sec" id="h-price">
+            Free to start. Cheap to keep.
+          </h2>
+          <p className="lead">
+            Everything in Ledge is free. Premium takes the monthly caps off the AI.
+          </p>
+          <PricingCards />
           <p className="p-under">
             Payments by Razorpay; your card and UPI details never reach Ledge. Paid in Indian
             rupees, for now from India only.

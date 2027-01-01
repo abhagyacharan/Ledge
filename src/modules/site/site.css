@@ -2000,32 +2000,44 @@ html:has(.lg) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px;
-    margin-top: var(--head);
+    max-width: 880px;
+    margin: 32px auto 0;
+    text-align: left;
   }
   & .pc3 {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 40px;
-    padding: 40px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 36px;
     border-radius: var(--r-panel);
     border: 1px solid var(--edge);
     background: var(--card);
     color: var(--ink);
     box-shadow: var(--card-sh);
-  }
-  & .pc3-l {
-    display: flex;
-    flex-direction: column;
+    & > :not(.dz) {
+      position: relative;
+      z-index: 1;
+    }
+    /* Under the short list, never behind it */
+    & > .dz {
+      right: 0;
+      bottom: 0;
+      width: 70%;
+      height: 24%;
+    }
   }
   & .pc3 .nm {
-    font: 600 var(--t-sub) / 1.15 var(--fig);
-    letter-spacing: -0.02em;
+    font: 700 30px/1.1 var(--fig);
+    letter-spacing: -0.025em;
     margin: 0;
   }
   & .pc3 .aud {
-    font: 400 15px/1.5 var(--ui);
+    font: 400 16px/1.5 var(--ui);
     color: var(--soft);
     margin: 10px 0 0;
+    min-height: 3em;
+    text-wrap-style: balance;
   }
   /* A fixed height, one line of the big figure: NumberFlow draws a taller box than plain text, and
      the price and the button must line up across Free and Premium (O, 2026-12-03). */
@@ -2034,9 +2046,7 @@ html:has(.lg) {
     align-items: center;
     gap: 12px;
     height: 64px;
-    margin: auto 0 0;
-    padding-top: 8px;
-    box-sizing: content-box;
+    margin: 24px 0;
   }
   & .pc3 .pr .big {
     font: 700 60px/1 var(--fig);
@@ -2074,8 +2084,7 @@ html:has(.lg) {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 48px;
-    margin-top: 24px;
+    height: 52px;
     border-radius: 999px;
     background: var(--ink);
     color: var(--on-ink);
@@ -2087,26 +2096,59 @@ html:has(.lg) {
     background: var(--accent);
     color: #121514;
   }
+  & .pbtn > span {
+    position: relative;
+    transition: transform 0.35s var(--ease);
+    & .i {
+      position: absolute;
+      left: calc(100% + 8px);
+      top: calc(50% - 8px);
+      opacity: 0;
+      transform: translateX(-10px);
+      transition:
+        transform 0.35s var(--ease),
+        opacity 0.2s var(--ease);
+    }
+  }
+  @media (hover: hover) {
+    & .pbtn:hover > span {
+      transform: translateX(-12px);
+      & .i {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
   & .feat-h {
     font: 600 15px/1.4 var(--ui);
-    margin: 0 0 12px;
+    margin: 28px 0 0;
   }
   & .feat {
     list-style: none;
     padding: 0;
-    margin: 0;
+    margin: 16px 0 0;
+    display: grid;
+    gap: 13px;
   }
   & .feat li {
     display: flex;
     gap: 12px;
     align-items: center;
-    padding: 10px 0;
-    border-top: 1px solid var(--rule);
-    font: 400 15px/1.4 var(--ui);
+    font: 400 16px/1.4 var(--ui);
   }
-  & .feat .i {
-    color: var(--accent-text);
-    stroke-width: 2.2;
+  & .feat .ck {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 11%, transparent);
+    & .i {
+      width: 12px;
+      height: 12px;
+      stroke-width: 2.4;
+    }
   }
   & .p-under {
     margin: 24px 0 0;
@@ -2686,15 +2728,6 @@ html:has(.lg) {
     & .nlinks2 {
       gap: 22px;
     }
-    & .pc3 {
-      grid-template-columns: minmax(0, 1fr);
-      align-content: start;
-      gap: 32px;
-      padding: 32px;
-    }
-    & .pc3 .pr {
-      margin-top: 20px;
-    }
     & .bc {
       grid-column: span 6;
     }
@@ -3077,7 +3110,13 @@ html:has(.lg) {
     & .pc3 {
       padding: 28px 20px;
       border-radius: 24px;
-      gap: 28px;
+    }
+    /* Stacked, the short card needs its own room for the dots */
+    & .pc3.prem {
+      padding-bottom: 112px;
+      & > .dz {
+        height: 96px;
+      }
     }
 
     & .faq-q {
