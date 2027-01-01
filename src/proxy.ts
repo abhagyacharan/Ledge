@@ -12,7 +12,11 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   if (!getSessionCookie(request)) {
     if (request.nextUrl.pathname === "/") {
-      return NextResponse.rewrite(new URL("/welcome", request.url));
+      const page = NextResponse.rewrite(new URL("/welcome", request.url));
+      // The public page is ready-made and would say "keep me for a year"; after signing in, this
+      // same address is Home, so nothing between here and the visitor may keep it.
+      page.headers.set("Cache-Control", "private, no-cache");
+      return page;
     }
     const url = new URL("/sign-in", request.url);
     return NextResponse.redirect(url);

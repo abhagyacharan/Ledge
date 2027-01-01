@@ -45,6 +45,9 @@ services:
     build:
       context: .
       target: runner
+      args:
+        # Written into the public pages' link previews when they are built.
+        BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL in .env (your https address)}
     image: ledge-app
     restart: unless-stopped
     mem_limit: 768m

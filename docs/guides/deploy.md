@@ -285,7 +285,7 @@ Docker remembers this connection across restarts and reboots. If you ever **re-c
 3. **Service:** type `HTTP`, URL `localhost:3000` (case A) or `app:3000` (case B), so the full **Service URL** reads `http://localhost:3000` or `http://app:3000`.
 4. Save. Cloudflare adds the DNS record by itself. Nothing needs restarting: cloudflared picks up dashboard routes within a few seconds.
 
-Your address is now `https://ledge.<your-domain>`. It must be **exactly** what you put in `BETTER_AUTH_URL` (step 4.3). If you chose a different name, fix `.env` and run `docker compose up -d`.
+Your address is now `https://ledge.<your-domain>`. It must be **exactly** what you put in `BETTER_AUTH_URL` (step 4.3). If you chose a different name, fix `.env` and run `docker compose up -d --build` (the public pages are made during the build and carry the address in their link previews).
 
 > **If the screen looks different:** Cloudflare renames menus often. What you need is always one thing: a route on your existing tunnel from `ledge.<your-domain>` to the service URL in the table above. Cloudflare's current instructions: https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/
 

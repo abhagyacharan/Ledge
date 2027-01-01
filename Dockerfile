@@ -26,9 +26,12 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # `next build` loads the server code, which validates its environment. These are throw-away
 # placeholders for the build only: this stage is not shipped, and nothing here is a real secret.
+# The address is the exception: the public pages are made here, and their link previews carry it.
+# docker-compose.yml passes the real one from .env.
+ARG BETTER_AUTH_URL=http://localhost:3000
 ENV DATABASE_URL=postgres://build:build@localhost:5432/build \
     BETTER_AUTH_SECRET=build-time-placeholder-not-a-secret-0123456789 \
-    BETTER_AUTH_URL=http://localhost:3000
+    BETTER_AUTH_URL=${BETTER_AUTH_URL}
 RUN pnpm build
 
 # ---- migrator: applies the database migrations, then exits --------------------------------------
