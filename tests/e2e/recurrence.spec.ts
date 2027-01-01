@@ -138,6 +138,37 @@ test("the Repeat box stays open while its changes are being saved", async ({ pag
   await expect(repeat).toBeVisible();
 });
 
+test("a box opened the moment another one has closed stays open", async ({ page }) => {
+  await page.goto("/all");
+  await addTask(page, "E2E quick boxes");
+  await page.getByRole("link", { name: /^E2E quick boxes/ }).click();
+  const due = drawer(page).getByRole("button", { name: /^Due date:/ });
+  await due.click();
+  await expect(page.getByRole("button", { name: /^Today/ })).toBeVisible();
+
+  // Press Repeat in the instant the date box leaves the page: too short for a real click to hit.
+  await page.evaluate(() => {
+    const box = document.querySelector("[data-slot=popover-content]");
+    const repeat = document.querySelector<HTMLElement>('button[aria-label^="Repeat:"]');
+    new MutationObserver((_, watcher) => {
+      if (box?.isConnected) return;
+      watcher.disconnect();
+      repeat?.focus();
+      repeat?.click();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole("button", { name: /^Today/ }).click();
+  await expect(repeatEditor(page)).toBeVisible();
+  // Long enough for the focus to have been taken back, and the box to have faded out.
+  await page.waitForTimeout(600);
+  await expect(repeatEditor(page)).toBeVisible();
+
+  // Closed the normal way, a box still gives the focus back to its button.
+  await page.keyboard.press("Escape");
+  await expect(repeatEditor(page)).toHaveCount(0);
+  await expect(drawer(page).getByRole("button", { name: /^Repeat:/ })).toBeFocused();
+});
+
 test("a custom repeat: every 2 weeks on chosen weekdays, counted from when it is finished", async ({
   page,
 }) => {
