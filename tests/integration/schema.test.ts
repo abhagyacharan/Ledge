@@ -237,6 +237,15 @@ describe("full-text search column", () => {
   });
 });
 
+describe("erasing tasks", () => {
+  it("finds a repeat's finished copies by index, not by reading every task", async () => {
+    const { rows } = await db.execute<{ indexdef: string }>(
+      sql`select indexdef from pg_indexes where indexname = 'tasks_recurrence_origin_idx'`,
+    );
+    expect(rows[0]?.indexdef).toContain("(recurrence_origin_id)");
+  });
+});
+
 describe("tags", () => {
   it("are unique per user ignoring case", async () => {
     await makeTag(a.id, "Home");

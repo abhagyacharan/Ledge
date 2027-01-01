@@ -86,6 +86,11 @@ export const tasks = pgTable(
     index("tasks_search_idx").using("gin", t.search),
     index("tasks_user_completed_at_idx").on(t.userId, t.completedAt),
     index("tasks_parent_idx").on(t.parentId),
+    // Erasing a task clears this column on its copies; without the index each erased task reads the
+    // whole table. Few tasks have a value, so only those are indexed.
+    index("tasks_recurrence_origin_idx")
+      .on(t.recurrenceOriginId)
+      .where(sql`${t.recurrenceOriginId} is not null`),
     index("tasks_user_plan_idx").on(t.userId, t.planId),
     check("tasks_title_check", sql`char_length(${t.title}) between 1 and 500`),
     check("tasks_status_check", sql`${t.status} in ('open', 'done')`),
