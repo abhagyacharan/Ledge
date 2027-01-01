@@ -122,25 +122,26 @@ export function useToggleDone(
       if (repeat) {
         // A repeating task is not finished for good: it moved to its next date.
         const when = formatDueDate(repeat.nextDueDate, todayIn(timeZone), locale).toLowerCase();
-        undoToast(
-          `Done "${title}". Next: ${when}`,
-          () =>
-            void run(
-              undoRecurringCompletionAction({
-                taskId,
-                snapshotId: repeat.snapshotId,
-                previousDueDate: repeat.previousDueDate,
-                previousDueTime: repeat.previousDueTime,
-                reopenedSubtaskIds: repeat.reopenedSubtaskIds,
-              }),
-            ),
-        );
+        undoToast(`Done "${title}". Next: ${when}`, () => {
+          setKept(false);
+          void run(
+            undoRecurringCompletionAction({
+              taskId,
+              snapshotId: repeat.snapshotId,
+              previousDueDate: repeat.previousDueDate,
+              previousDueTime: repeat.previousDueTime,
+              reopenedSubtaskIds: repeat.reopenedSubtaskIds,
+            }),
+          );
+        });
         return;
       }
-      undoToast(
-        `Completed "${title}"`,
-        () => void run(setTaskDoneAction({ id: taskId, done: false })),
-      );
+      undoToast(`Completed "${title}"`, () => {
+        // Undo can land before the page shows the task as done. The row then never leaves and its
+        // props never change, so nothing else would end the kept tick.
+        setKept(false);
+        void run(setTaskDoneAction({ id: taskId, done: false }));
+      });
     });
   }
 

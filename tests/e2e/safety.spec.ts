@@ -44,6 +44,33 @@ test("quick-add a task with q, complete it, and undo", async ({ page }) => {
   );
 });
 
+test("undo pressed the moment the message appears still unticks the task", async ({ page }) => {
+  await page.goto("/all");
+  await quickAdd(page, "Undo me fast");
+  const checkbox = page.getByRole("checkbox", { name: "Undo me fast: mark done" });
+  await expect(checkbox).toBeVisible();
+
+  // Press Undo from inside the page, before the refreshed list can arrive.
+  await page.evaluate(() => {
+    const look = new MutationObserver(() => {
+      const shown = [...document.querySelectorAll("[data-sonner-toast]")].find((t) =>
+        t.textContent?.includes('Completed "Undo me fast"'),
+      );
+      const undo = shown?.querySelector<HTMLElement>("button[data-action], button[data-button]");
+      if (!undo) return;
+      look.disconnect();
+      document.body.dataset.undone = "yes";
+      undo.click();
+    });
+    look.observe(document.body, { childList: true, subtree: true });
+  });
+  await checkbox.click();
+  await expect(page.locator("body")).toHaveAttribute("data-undone", "yes");
+  await expect(checkbox).toHaveAttribute("aria-checked", "false");
+  await page.waitForLoadState("networkidle");
+  await expect(checkbox).toHaveAttribute("aria-checked", "false");
+});
+
 test("open a task in the drawer, edit it, and the changes are saved", async ({ page }) => {
   await page.goto("/all");
   await quickAdd(page, "Edit me");
