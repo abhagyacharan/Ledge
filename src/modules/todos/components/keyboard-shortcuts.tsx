@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { dialogIsOpen } from "@/lib/open-dialog";
 import { sendVoice, useVoiceAvailable } from "@/modules/voice/components/voice-events";
 import { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT } from "./shortcuts";
 
@@ -75,7 +76,7 @@ export function KeyboardShortcuts() {
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target) || document.querySelector("[role=dialog]")) return;
+      if (isTyping(event.target) || dialogIsOpen()) return;
 
       const onTaskLink =
         document.activeElement instanceof HTMLElement && document.activeElement.matches(LINK);

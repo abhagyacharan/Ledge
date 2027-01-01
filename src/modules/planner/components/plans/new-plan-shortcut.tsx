@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { dialogIsOpen } from "@/lib/open-dialog";
 
 /**
  * `n` on Plans home starts a new plan. It ignores typing in a field, held modifier keys and an
@@ -18,7 +19,7 @@ export function NewPlanShortcut({ enabled = true }: { enabled?: boolean }) {
       }
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
-      if (document.querySelector("[role='dialog'], [role='alertdialog']")) return;
+      if (dialogIsOpen()) return;
       event.preventDefault();
       router.push("/plans/new");
     }

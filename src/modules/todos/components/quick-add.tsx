@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Deferred, LoadWhenIdle } from "@/components/load-when-idle";
 import { FAB_CLASS, FAB_ICON_CLASS, FabVoiceHint, noFabOnRoute } from "@/components/shell/fab";
 import { useOpenOnArrival } from "@/hooks/use-open-on-arrival";
+import { dialogIsOpen } from "@/lib/open-dialog";
 import { cn } from "@/lib/utils";
 import { useHoldToTalk, useVoiceAvailable } from "@/modules/voice/components/voice-events";
 import { PLAN_CAPTURE_EVENT } from "./capture-type-row";
@@ -75,7 +76,7 @@ export function QuickAdd() {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "q" || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTypingTarget(event.target) || document.querySelector("[role=dialog]")) return;
+      if (isTypingTarget(event.target) || dialogIsOpen()) return;
       event.preventDefault();
       show();
     }

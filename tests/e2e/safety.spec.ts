@@ -416,3 +416,26 @@ test("the inline add field opens the full form with what was typed", async ({ pa
   await expect(dialog.getByRole("radiogroup", { name: "Priority" })).toBeVisible();
   await expect(dialog.getByLabel("Notes")).toBeVisible();
 });
+
+test("a shortcut works while the last sheet is still sliding away", async ({ page }) => {
+  await page.goto("/tasks");
+  await page.keyboard.press("q");
+  const sheet = page.getByRole("dialog", { name: "Add a task" });
+  await expect(sheet).toBeVisible();
+
+  // Press q the moment the sheet starts to close, which a person (or a slow machine) can do too.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector("[role=dialog][data-closed]")) return;
+      observer.disconnect();
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "q", bubbles: true }));
+      document.body.dataset.pressed = "true";
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body[data-pressed]")).toBeAttached();
+  // An open one: the sheet that is leaving is still on the page for a moment.
+  await expect(page.locator("[role=dialog]:not([data-closed])")).toBeVisible();
+  await expect(sheet).toBeVisible();
+});

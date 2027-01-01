@@ -1174,3 +1174,7 @@ The reliability items of the audit.
 - **The site is watched from outside**, on `/api/health`. No code: it was already right. An alert from the server itself was not built, because it stops when the server does. A GitHub scheduled job was not chosen: it runs late, and GitHub turns it off in a quiet repository.
 - **CI starts the real image** the way `deploy.sh` does (build, migrate an empty database, start, back up), which covers the production build. **The browser tests run in three parts.** Nothing is deployed from CI.
 - **The Journal's 24 px day dots are an expected failure** in `phone.mobile.spec.ts`, only for the tap size. Otherwise CI would always be red and a new failure would go unseen. The test turns red when the dots are fixed, so the mark cannot be forgotten.
+
+## 2027-01-01: A closing sheet no longer swallows a shortcut
+
+Found by the first CI run on GitHub. The single-letter shortcuts did nothing while any dialog was on the page, and a sheet stays there while it slides away, so `q` pressed right after saving was lost. `dialogIsOpen()` (`src/lib/open-dialog.ts`) leaves out a dialog that is closing. Used for the letters only: the planner's Enter and Escape keep the stricter check, because those keys can close a dialog and would then also act on the page behind it. While the cursor is still in a field of the closing sheet, letters are still ignored.
