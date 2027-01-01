@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { IsoDate } from "@/lib/dates";
 import { dailyKindTotals, monthlyTotals, salaryDates } from "@/server/data/finance";
 import { getUserSettings } from "@/server/data/settings";
@@ -51,7 +52,8 @@ function calendarPeriodOf(date: IsoDate): Period {
   return { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) };
 }
 
-export async function loadMoneyPeriods(userId: string): Promise<MoneyPeriods> {
+/** Read once per request: the layout, the page and safe to spend all ask for it. */
+export const loadMoneyPeriods = cache(async (userId: string): Promise<MoneyPeriods> => {
   const [money, settings, dates] = await Promise.all([
     loadMoneyContext(userId),
     getUserSettings(userId),
@@ -87,4 +89,4 @@ export async function loadMoneyPeriods(userId: string): Promise<MoneyPeriods> {
       return bucketByCycle(rows, year, rule, dates);
     },
   };
-}
+});

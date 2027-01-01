@@ -45,6 +45,9 @@ services:
     build:
       context: .
       target: runner
+      args:
+        # Written into the public pages' link previews when they are built.
+        BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL in .env (your https address)}
     image: ledge-app
     restart: unless-stopped
     mem_limit: 768m
@@ -111,6 +114,8 @@ services:
       PGDATABASE: ${POSTGRES_DB:-ledge}
       BACKUP_AT: ${BACKUP_AT:-21:00}
       BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      # Told after every nightly backup, good or bad, so a failure reaches you. Empty: no alerts.
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
     volumes:
       - ./backups:/backups
       - ./scripts/backup.sh:/backup.sh:ro

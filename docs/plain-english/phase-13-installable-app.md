@@ -44,3 +44,11 @@ It needs the HTTPS address from your Cloudflare Tunnel; phones will not install 
 - Try the install on your own phone and tell me how it feels.
 - The offline page test needs a real phone or a browser with the network switched off.
 - The browser tests (Playwright) were not extended for this phase.
+
+## Tidier and a little quicker (2027-01-01)
+
+- **Old files are cleared away.** Each new version of Ledge brings new helper files, and the old ones used to stay on your phone for good. Now only the newest 150 are kept, which is more than one whole version needs.
+- **Pages are asked for sooner.** The helper needs a moment to wake up. The browser now asks the server for the page during that moment instead of after it.
+- **The public pages are ready-made.** The welcome page, prices and legal pages are the same for everyone, so they are now made once, when a new version is installed, instead of again for every visitor.
+
+The privacy rule above has not changed: nothing of yours is kept on the phone. Checked with automatic tests and in Chrome on a computer, with the internet switched off too. **Not checked:** a real phone.

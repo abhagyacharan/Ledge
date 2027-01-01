@@ -61,6 +61,7 @@ import {
   undoRecurringCompletionAction,
 } from "../actions/tasks";
 import { run, undoToast } from "./run-action";
+import { detailFromRow, openTaskNow } from "./open-task";
 import { useTaskLinks } from "./use-task-links";
 import { useTodos } from "./todos-provider";
 import { PRIORITY_LABELS, type DateContext } from "./types";
@@ -122,25 +123,26 @@ export function useToggleDone(
       if (repeat) {
         // A repeating task is not finished for good: it moved to its next date.
         const when = formatDueDate(repeat.nextDueDate, todayIn(timeZone), locale).toLowerCase();
-        undoToast(
-          `Done "${title}". Next: ${when}`,
-          () =>
-            void run(
-              undoRecurringCompletionAction({
-                taskId,
-                snapshotId: repeat.snapshotId,
-                previousDueDate: repeat.previousDueDate,
-                previousDueTime: repeat.previousDueTime,
-                reopenedSubtaskIds: repeat.reopenedSubtaskIds,
-              }),
-            ),
-        );
+        undoToast(`Done "${title}". Next: ${when}`, () => {
+          setKept(false);
+          void run(
+            undoRecurringCompletionAction({
+              taskId,
+              snapshotId: repeat.snapshotId,
+              previousDueDate: repeat.previousDueDate,
+              previousDueTime: repeat.previousDueTime,
+              reopenedSubtaskIds: repeat.reopenedSubtaskIds,
+            }),
+          );
+        });
         return;
       }
-      undoToast(
-        `Completed "${title}"`,
-        () => void run(setTaskDoneAction({ id: taskId, done: false })),
-      );
+      undoToast(`Completed "${title}"`, () => {
+        // Undo can land before the page shows the task as done. The row then never leaves and its
+        // props never change, so nothing else would end the kept tick.
+        setKept(false);
+        void run(setTaskDoneAction({ id: taskId, done: false }));
+      });
     });
   }
 
@@ -441,6 +443,15 @@ export function TaskRow({
         <div className="flex min-w-0 flex-1 flex-col">
           <Link
             href={hrefFor(task.id)}
+            onClick={(e) =>
+              openTaskNow(
+                e,
+                hrefFor(task.id),
+                detailFromRow(task, subtasks, context?.parentTitle ?? null),
+              )
+            }
+            // The sheet opens from the row itself, so there is nothing to fetch ahead.
+            prefetch={false}
             data-task-link
             // No native "drag this link" gesture: it cancels the swipe in a desktop browser.
             draggable={false}

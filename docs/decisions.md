@@ -1134,6 +1134,58 @@ O asked for a code graph so Claude finds code without reading many files. Picked
 - **Supersedes, from 2026-12-03:** the 80% `zoom` on laptops (it caused the tiny text; sections still fit a 1920 × 1080 screen), "See how it works" as the hero's main button (Start free leads, the other is a link beside it), and the eight roadmap cards.
 - **Cut:** the voice, one calm Home, email or Google, and your data cards (each repeated another section); the tour's fake browser bar; section labels; the "Building now" and "Coming soon" tags. "Being built now" became "Coming next", because nothing in the repo shows those three items being built.
 
+## 2027-01-01: Four speed fixes on the server and in the database
+
+Measured with a made-up account of about three years (3,250 tasks, 229 of them open) on the laptop, old code against new on the same data. O asked for these four first; the phone-side items wait.
+
+- **Hidden finished tasks are not sent.** All tasks reads finished tasks only when Show completed is on (`getAllTasks(userId, { openOnly })`), plus the finished subtasks of open tasks for their "2/5"; `countDoneTasks` gives the header's count. View and list rows no longer carry the `search` column. The page went from 4,402 KB to 1,712 KB. All tasks also now sorts open tasks first in the query: reads stop at 5,000 rows, and with no order an account with more than that could lose open tasks from the page.
+- **One date formatter per time zone** in `src/lib/dates.ts` (`perTimeZone`). Only for formatters that name their zone; one that follows the device's own zone must be made fresh.
+- **Index on `tasks.recurrence_origin_id`** (migration 0027, partial: only rows with a value). Erasing a task clears that column on its copies, and without the index every erased task read the whole table: 200 tasks took about 1,250 ms, now 8 ms. `plan_id` did not get its own index: `tasks_user_plan_idx` covers the app's queries, and plans are erased one or a few at a time.
+- **Shared lookups are read once per request** with React `cache()`: lists, General, money periods, plan tags and open tasks' reminders (`getUserSettings` already was). The Tasks overview went from 34 to 36 queries to 19, Today from 21 to 23 to 12. **Keep in mind:** inside one request, a cached function called before a write still gives the old answer after it. Outside a request (tests, the reminder tick) nothing is cached.
+- **Result:** median of four loads each: Tasks 1,096 to 137 ms, Today 412 to 104 ms, All tasks 1,147 to 380 ms, Completed 462 to 245 ms (busy laptop; compare the pairs, not the numbers).
+- **Still slow:** All tasks with hundreds of open tasks on a slow phone, because every row is drawn; and All tasks with Show completed on, which sends every finished task (about 41 MB at 5,000).
+
+## 2027-01-01: Undo ends a row's kept tick itself
+
+- **Decision:** pressing Undo clears the row's own "kept" tick (`useToggleDone` in `task-row.tsx`) before it asks the server, for plain and repeating tasks.
+- **Reason:** the kept tick ended only when the page showed the task as done in between. An Undo that landed before that refresh left the row ticked although the task was open again, until a reload. The bug is older than the speed fixes (forced, it happened 10 times out of 10 on the old code too); a browser test now presses Undo the moment the message appears.
+
+## 2027-01-01: Four changes you feel on a phone
+
+The phone half of the speed work (items 5 to 8 of the audit). Measured in Chrome slowed to a phone (processor 4 times slower, 6 Mbps), old build against new, same account (229 open tasks).
+
+- **A task opens from its row.** The row already holds the whole task, so its link hands it to the page's drawer (`open-task.ts`, a cancelable window event) and the sheet opens with it; every subtask, the reminder and Ask Ledge follow from the server. The address changes at once, so Back closes the task even before the answer. Closing no longer waits either, and saves the field being typed in. First and second open: All tasks 2,567 and 2,838 ms to 540 and 279 ms, Today 860 and 604 to 427 and 203; close 440 to 2,500 ms to under 90. A task of an archived plan, a repeat's preview and the Upcoming Repeating card still wait for the server: the row does not know enough.
+- **Task links are not prefetched** (`prefetch={false}`): about 25 requests a page for something the row now does alone.
+- **"Saved" means saved.** Saves go one after another, and the status could say Saved while one was still queued (a reload then lost it). It now says Saving… from the tap until the last one is in.
+- **Sheets load after the page** (`useLoaded`, `Deferred`, `LoadWhenIdle`): quick add, the transaction sheet, the task details, voice, the plan box, the palette and the shortcut list are fetched when the browser is idle after loading, or at once when asked for early, and the early tap is kept. Loading them only on the first tap was not chosen: that tap would wait, and an iPhone opens the keyboard only if the field is there during the tap. Home needs 300 KB of JavaScript to start instead of 459 (the total is the same). Rule for new always-mounted UI: keep the button and its listener in the page, put the sheet behind `Deferred`.
+- **Inline add never locks.** The field empties at once and each task shows above it until the list has it; one that fails goes back into the field.
+- **The title font without its width axis:** 128 KB to 76. Only the public site's footer word is set narrow; it uses a local copy of the wide font (`src/modules/site/fonts/`, SIL Open Font License), because `next/font/google` gives every version of a font the same family name and two would clash.
+- **Never leave the focus nowhere inside a box over the task sheet.** Enter in the Repeat box's number used to call `blur()`; the sheet then takes the focus back at its next change ("Saved") and the box closes. Enter now saves and stays in the field. Found by the full browser run, forced with slow saves: the new sheet lost the box every time, the old one never did.
+- **A closing box leaves the focus alone if it is already elsewhere** (`components/ui/popover.tsx`). Radix gives the focus back to the box's button just after the fade; a second box opened in that instant lost it and closed. Older than this work: forced, it happened 5 times out of 5 on both versions. This is why the repeat tests failed now and then.
+
+## 2027-01-01: The smaller speed improvements
+
+The "smaller improvements" of the audit. Measured on a laptop, old build against new, with about 5,000 finished tasks.
+
+- **Home counts in the database** (`getTodayTaskCounts`) instead of reading every due task, with its reminders and plans, to count them. One day's finished tasks are found by a range of moments (`completed_at >= midnight and < next midnight` in the user's zone), which the index can use; turning each row into a date could not: 4.3 ms to 0.1 ms. Home as a whole: 37 to 32 ms.
+- **Subtasks are found in one pass** (`subtaskLookup`), not by searching the whole list for every row. In a 1,200-row list on a slowed processor, clearing the filter went from 4 to 7 seconds to 3 to 5. What is left is drawing the rows themselves (`docs/ideas.md`).
+- **The service worker keeps the newest 150 build files.** Old releases piled up on the device for good. A build has about 135 files, so the current release always fits; the offline page and icons are never counted. It also turns on navigation preload, so the browser asks for a page while the worker starts. It still stores nothing but static files.
+- **The public pages are made once, at build** (welcome, install, pricing, terms, privacy, refunds, contact): 15 to 5 ms, and about 5 times as many a second. The root layout used to wait for a request only to read `BETTER_AUTH_URL` for the link preview, which made every page render per visit. The Docker build now gets the address as a build argument from `.env`. So **a changed address needs `docker compose up -d --build`**, not only `up -d`. Sign-in, sign-up and the app stay per request: they read the session and the settings.
+- **At `/` the public page is sent as `private, no-cache`** (`proxy.ts`). Ready-made pages say "keep me for a year" to shared caches, and the same address is Home after signing in. For the same reason the legal pages do not fetch `/` ahead.
+
+## 2027-01-01: Alerts, and a CI that starts the app
+
+The reliability items of the audit.
+
+- **Backups report to a watching service** (`BACKUP_PING_URL`, in `backup.sh`): the address after a good nightly backup, with `/fail` after a bad one. The service also emails when it hears nothing, which the server could never do about itself. Better Stack and Healthchecks.io use the same form. Only the nightly run reports: one made by hand, or by `deploy.sh`, could otherwise hide a missed night. A report that cannot be sent never fails the backup, and the address is never logged.
+- **The site is watched from outside**, on `/api/health`. No code: it was already right. An alert from the server itself was not built, because it stops when the server does. A GitHub scheduled job was not chosen: it runs late, and GitHub turns it off in a quiet repository.
+- **CI starts the real image** the way `deploy.sh` does (build, migrate an empty database, start, back up), which covers the production build. **The browser tests run in three parts.** Nothing is deployed from CI.
+- **The Journal's 24 px day dots are an expected failure** in `phone.mobile.spec.ts`, only for the tap size. Otherwise CI would always be red and a new failure would go unseen. The test turns red when the dots are fixed, so the mark cannot be forgotten.
+
+## 2027-01-01: A closing sheet no longer swallows a shortcut
+
+Found by the first CI run on GitHub. The single-letter shortcuts did nothing while any dialog was on the page, and a sheet stays there while it slides away, so `q` pressed right after saving was lost. `dialogIsOpen()` (`src/lib/open-dialog.ts`) leaves out a dialog that is closing. Used for the letters only: the planner's Enter and Escape keep the stricter check, because those keys can close a dialog and would then also act on the page behind it. While the cursor is still in a field of the closing sheet, letters are still ignored.
+
 ## 2027-01-01: The refined site, after O's look
 
 - **Decision:** O approved the refined site and asked for: hover animations on the navbar's Sign in and Start free; a smaller demo and bigger words in Capture; a livelier Coming next; the older tall pricing cards; more space between sections. Detail in `docs/design/site.md`.

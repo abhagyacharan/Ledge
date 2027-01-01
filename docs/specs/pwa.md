@@ -17,7 +17,8 @@ Status: approved by O in chat on 2026-11-21 ("spec the PWA and start building").
 ## What this phase adds
 
 1. **A service worker** (`public/sw.js`) that:
-   - caches **static files only** (`/_next/static/*`, `/icons/*`, fonts), so the app shell opens faster;
+   - caches **static files only** (`/_next/static/*`, `/icons/*`, fonts), so the app shell opens faster, and keeps the newest 150 build files so old releases do not pile up (2027-01-01);
+   - turns on navigation preload: the browser asks for a page while the worker starts (2027-01-01);
    - never caches pages, Server Action calls, `/api/*` or anything with your data;
    - when the network is down and you open or reload a page, shows a small **offline page** (`public/offline.html`) instead of the browser's error.
 2. **Registration** (`ServiceWorkerRegister`, production only) so development hot reload is not affected.

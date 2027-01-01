@@ -85,7 +85,7 @@ Copy `.env.example` to `.env` and fill it in. Each optional group turns one feat
 | `RAZORPAY_PLAN_ID_YEARLY` (optional)                                                               | The yearly plan; without it only monthly is offered                                                               |
 | `TEST_DATABASE_URL` (optional)                                                                     | Overrides the integration-test database (default `ledge_test`)                                                    |
 
-The server's template, `.env.production.example`, adds `APP_PORT`, `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT` and `BACKUP_AGE_RECIPIENT`.
+The server's template, `.env.production.example`, adds `APP_PORT`, `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT`, `BACKUP_AGE_RECIPIENT` and `BACKUP_PING_URL`.
 
 ## Test
 
@@ -94,7 +94,7 @@ pnpm typecheck && pnpm lint && pnpm test     # about 1,400 unit and integration 
 pnpm test:e2e                                # Playwright, desktop and phone, with an accessibility audit
 ```
 
-`pnpm test` creates and migrates its own `ledge_test` database; `pnpm test:e2e` uses `ledge_e2e` and its own server on port 3100. Your dev data is never touched. CI runs typecheck, lint, format, the tests and a secret scan on every push.
+`pnpm test` creates and migrates its own `ledge_test` database; `pnpm test:e2e` uses `ledge_e2e` and its own server on port 3100. Your dev data is never touched. CI runs typecheck, lint, format, the tests, the browser tests (in three parts), a start of the production image with a migration and a backup, and a secret scan on every push.
 
 ## Deploy
 

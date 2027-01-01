@@ -124,3 +124,21 @@ A **script** is just a file of commands that the computer runs one after another
 5. deletes old copies of the app's image to free disk space (only when the update worked, so the old version stays available if you need to go back).
 
 The script is kept in the project itself, so every update brings the latest version of it too. The first time, you still type the old commands once, because the script arrives with that download. You can also give it a short name, like `ledge-update`; the deploy guide (step 10) shows how.
+
+## Knowing when something breaks (2027-01-01)
+
+Until now, if Ledge went down or a nightly backup failed, nobody was told. Two things changed:
+
+- **Backups can report themselves.** After each nightly backup, Ledge can open a private web address from a watching service: one version for "it worked", another for "it failed". The service emails you on a failure, and also if it hears nothing at all, which is what happens when the whole server has stopped. None of your data is sent.
+- **The site can be watched from outside.** Ledge already has a page that says whether the app and its database are working. The same service can look at it every few minutes.
+
+**This does nothing until you set it up**: you need an account with a watching service. The deploy guide (step 9.5) has the steps, about 15 minutes, with a way to test that the email really arrives.
+
+## More checks before a change goes live (2027-01-01)
+
+Every change sent to GitHub was already checked for mistakes in the code. GitHub now also:
+
+- **builds Ledge the way the server does**, starts it with an empty database and makes a backup, so an update that would not start is found before it reaches the server;
+- **runs the browser tests**, where a robot uses Ledge like a person would, on a computer screen and a phone screen.
+
+GitHub only tells you. It does not stop you from updating the server.

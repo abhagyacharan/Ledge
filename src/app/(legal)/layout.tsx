@@ -14,7 +14,13 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-          <Link href="/" className="font-display text-xl font-semibold tracking-tight">
+          {/* Not fetched ahead: signed out, / is the public page, and the browser would still hold
+              that copy right after signing in, when / is Home. */}
+          <Link
+            href="/"
+            prefetch={false}
+            className="font-display text-xl font-semibold tracking-tight"
+          >
             {APP_NAME}
           </Link>
           <nav aria-label="Ledge information" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -33,7 +39,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-10 md:py-14">{children}</main>
       <footer className="border-t border-border">
         <p className="mx-auto max-w-4xl px-5 py-6 text-sm text-muted-foreground">
-          <Link href="/" className="underline underline-offset-4">
+          <Link href="/" prefetch={false} className="underline underline-offset-4">
             Back to {APP_NAME}
           </Link>
         </p>

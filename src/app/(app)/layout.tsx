@@ -15,7 +15,7 @@ import { requireUser } from "@/server/session";
 import { voiceAvailable } from "@/server/voice";
 import { pushConfigured } from "@/server/push";
 import { parseReminderDefault } from "@/modules/reminders/schema";
-import { VoiceRoot } from "@/modules/voice/components/voice-sheet";
+import { VoiceRoot } from "@/modules/voice/components/voice-root";
 import { JournalAutoLock } from "@/modules/journal/components/journal-lock";
 import { journalLock } from "@/server/journal-lock";
 import { PlansNavProvider } from "@/modules/planner/components/plans/plans-nav";

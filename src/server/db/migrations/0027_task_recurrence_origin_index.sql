@@ -1,0 +1,1 @@
+CREATE INDEX "tasks_recurrence_origin_idx" ON "tasks" USING btree ("recurrence_origin_id") WHERE "tasks"."recurrence_origin_id" is not null;

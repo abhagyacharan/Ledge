@@ -2,11 +2,12 @@
 
 import { Flag, Minus, Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { addDaysIso, formatRowDay, formatTime, isOverdue } from "@/lib/dates";
 import { describeStored } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import type { ViewTask } from "@/server/data/views";
+import { subtaskLookup } from "../subtasks";
 import {
   CheckboxButton,
   DeleteTaskButton,
@@ -15,6 +16,7 @@ import {
   useToggleDone,
 } from "./task-row";
 import { PRIORITY_LABELS, type DateContext } from "./types";
+import { detailFromRow, openTaskNow } from "./open-task";
 import { useTaskLinks } from "./use-task-links";
 
 /**
@@ -31,6 +33,7 @@ export function AllTasksTable({
   ctx: DateContext;
 }) {
   const [filter, setFilter] = useState("");
+  const subtasksOf = useMemo(() => subtaskLookup(allTasks), [allTasks]);
   const words = filter.trim().toLowerCase();
   const shown = words ? tasks.filter((t) => t.title.toLowerCase().includes(words)) : tasks;
 
@@ -79,12 +82,7 @@ export function AllTasksTable({
           </thead>
           <tbody className="divide-y divide-dash-edge">
             {shown.map((t) => (
-              <Row
-                key={t.id}
-                task={t}
-                subtasks={allTasks.filter((s) => s.parentId === t.id)}
-                ctx={ctx}
-              />
+              <Row key={t.id} task={t} subtasks={subtasksOf(t.id)} ctx={ctx} />
             ))}
           </tbody>
         </table>
@@ -140,6 +138,10 @@ function Row({ task, subtasks, ctx }: { task: ViewTask; subtasks: ViewTask[]; ct
           />
           <Link
             href={hrefFor(task.id)}
+            onClick={(e) =>
+              openTaskNow(e, hrefFor(task.id), detailFromRow(task, subtasks, task.parentTitle))
+            }
+            prefetch={false}
             scroll={false}
             data-task-link
             className={cn(

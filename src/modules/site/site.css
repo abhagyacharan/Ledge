@@ -2341,7 +2341,9 @@ html:has(.lg) {
   }
   & .wm {
     display: block;
-    font: 700 clamp(110px, 17cqw, 280px) / 1 var(--fig);
+    font:
+      700 clamp(110px, 17cqw, 280px) / 1 var(--font-bricolage-widths),
+      var(--fig);
     letter-spacing: -0.012em;
     margin-left: -0.03em;
     white-space: nowrap;

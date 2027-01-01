@@ -5,6 +5,7 @@ import { db } from "@/server/db/client";
 import { lists, plans, tasks, type PlanStatus, type Task } from "@/server/db/schema";
 import { labelPhases } from "@/modules/planner/phase-label";
 import { getUserSettings } from "../settings";
+import { subtaskLookup } from "@/modules/todos/subtasks";
 import { parseEstimateLine } from "@/modules/planner/estimate";
 import { type PlanRecord, getPlan, toPlanRecord } from "./records";
 
@@ -162,5 +163,6 @@ export async function getPlanTasks(userId: string, planId: string): Promise<Task
       ),
     )
     .orderBy(asc(tasks.position));
-  return topTasks.flatMap((t) => [t, ...subs.filter((s) => s.parentId === t.id)]);
+  const subtasksOf = subtaskLookup(subs);
+  return topTasks.flatMap((t) => [t, ...subtasksOf(t.id)]);
 }

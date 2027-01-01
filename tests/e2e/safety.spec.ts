@@ -44,13 +44,96 @@ test("quick-add a task with q, complete it, and undo", async ({ page }) => {
   );
 });
 
+test("undo pressed the moment the message appears still unticks the task", async ({ page }) => {
+  await page.goto("/all");
+  await quickAdd(page, "Undo me fast");
+  const checkbox = page.getByRole("checkbox", { name: "Undo me fast: mark done" });
+  await expect(checkbox).toBeVisible();
+
+  // Press Undo from inside the page, before the refreshed list can arrive.
+  await page.evaluate(() => {
+    const look = new MutationObserver(() => {
+      const shown = [...document.querySelectorAll("[data-sonner-toast]")].find((t) =>
+        t.textContent?.includes('Completed "Undo me fast"'),
+      );
+      const undo = shown?.querySelector<HTMLElement>("button[data-action], button[data-button]");
+      if (!undo) return;
+      look.disconnect();
+      document.body.dataset.undone = "yes";
+      undo.click();
+    });
+    look.observe(document.body, { childList: true, subtree: true });
+  });
+  await checkbox.click();
+  await expect(page.locator("body")).toHaveAttribute("data-undone", "yes");
+  await expect(checkbox).toHaveAttribute("aria-checked", "false");
+  await page.waitForLoadState("networkidle");
+  await expect(checkbox).toHaveAttribute("aria-checked", "false");
+});
+
+test("a task opens and closes at once, without waiting for the server", async ({ page }) => {
+  await page.goto("/all");
+  await quickAdd(page, "Open me at once");
+  const link = page.getByRole("link", { name: /^Open me at once/ });
+  await expect(link).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Hold back every page the server sends from now on.
+  let hold = true;
+  const held: (() => void)[] = [];
+  await page.route(
+    (url) => url.searchParams.has("_rsc"),
+    async (route) => {
+      if (hold) await new Promise<void>((release) => held.push(release));
+      await route.continue().catch(() => undefined);
+    },
+  );
+  const letGo = () => {
+    hold = false;
+    for (const release of held.splice(0)) release();
+  };
+
+  const dialog = page.getByRole("dialog");
+  const title = dialog.getByLabel("Title", { exact: true });
+  await link.click();
+  await expect(title).toHaveValue("Open me at once");
+  await expect(page).toHaveURL(/[?&]task=[0-9a-f-]{36}/);
+
+  // Back closes it, still with no answer from the server, and stays on the list.
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/all$/);
+
+  // Words typed before the full details arrive are still there, and saved, afterwards.
+  await link.click();
+  await title.fill("Typed early");
+  letGo();
+  await page.waitForLoadState("networkidle");
+  await expect(title).toHaveValue("Typed early");
+  await title.press("Tab");
+  await expect(dialog.getByRole("status")).toHaveText(/^Saved \d/);
+
+  // Closing does not wait either, and Escape in a field saves it first.
+  const notes = dialog.getByLabel("Notes", { exact: true });
+  await notes.fill("Saved by closing");
+  await expect.poll(() => page.url()).toContain("task=");
+  hold = true;
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  letGo();
+  await expect(page).toHaveURL(/\/all$/);
+  await page.getByRole("link", { name: /^Typed early/ }).click();
+  await expect(notes).toHaveValue("Saved by closing");
+});
+
 test("open a task in the drawer, edit it, and the changes are saved", async ({ page }) => {
   await page.goto("/all");
   await quickAdd(page, "Edit me");
 
   await page.getByRole("link", { name: /^Edit me/ }).click();
   await expect(page).toHaveURL(/[?&]task=[0-9a-f-]{36}/);
-  const dialog = page.getByRole("dialog");
+  // By name: the sheet it was added in may still be sliding away.
+  const dialog = page.getByRole("dialog", { name: "Task details" });
   await expect(dialog).toBeVisible();
 
   // Title saves when you leave the box.
@@ -275,6 +358,49 @@ test("quick add has every task field: date, priority, notes and repeat", async (
   await expect(drawer.getByText(/^Every week on /)).toBeVisible();
 });
 
+test("the inline add field takes the next task without waiting for the last one", async ({
+  page,
+}) => {
+  await page.goto("/all");
+  await page.getByRole("button", { name: "New list" }).first().click();
+  await page.getByLabel("Name", { exact: true }).fill("Fast list");
+  await page.getByRole("button", { name: "Create list" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Fast list" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Hold back every save, and make the third one fail.
+  let sent = 0;
+  let letGo = () => {};
+  const released = new Promise<void>((resolve) => (letGo = resolve));
+  await page.route("**/lists/*", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    sent += 1;
+    const fails = sent === 3;
+    await released;
+    await (fails ? route.abort() : route.continue());
+  });
+
+  const add = page.getByRole("textbox", { name: "Add to Fast list" });
+  await add.click();
+  for (const title of ["First quick", "Second quick", "Third quick"]) {
+    await page.keyboard.type(title);
+    await page.keyboard.press("Enter");
+    await expect(add).toHaveValue("");
+    await expect(add).toBeFocused();
+    await expect(page.getByText(title, { exact: true })).toBeVisible();
+  }
+  letGo();
+
+  // The first two are in the list, in order. The third comes back to the field to try again.
+  await expect(page.getByRole("link", { name: /quick$/ })).toHaveText([
+    "First quick",
+    "Second quick",
+  ]);
+  await expect(add).toHaveValue("Third quick");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: /^Third quick/ })).toBeVisible();
+});
+
 test("the inline add field opens the full form with what was typed", async ({ page }) => {
   await page.goto("/all");
   await page
@@ -289,4 +415,27 @@ test("the inline add field opens the full form with what was typed", async ({ pa
   await expect(dialog.getByLabel("Task", { exact: true })).toHaveValue("From the inline field");
   await expect(dialog.getByRole("radiogroup", { name: "Priority" })).toBeVisible();
   await expect(dialog.getByLabel("Notes")).toBeVisible();
+});
+
+test("a shortcut works while the last sheet is still sliding away", async ({ page }) => {
+  await page.goto("/tasks");
+  await page.keyboard.press("q");
+  const sheet = page.getByRole("dialog", { name: "Add a task" });
+  await expect(sheet).toBeVisible();
+
+  // Press q the moment the sheet starts to close, which a person (or a slow machine) can do too.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector("[role=dialog][data-closed]")) return;
+      observer.disconnect();
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "q", bubbles: true }));
+      document.body.dataset.pressed = "true";
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body[data-pressed]")).toBeAttached();
+  // An open one: the sheet that is leaving is still on the page for a moment.
+  await expect(page.locator("[role=dialog]:not([data-closed])")).toBeVisible();
+  await expect(sheet).toBeVisible();
 });

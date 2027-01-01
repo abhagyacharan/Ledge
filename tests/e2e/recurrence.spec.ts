@@ -98,6 +98,77 @@ test("a weekly task moves on when completed, keeps a copy in Completed, and undo
   await expect(page.getByRole("link", { name: /^E2E repeater/ })).toBeVisible();
 });
 
+test("the Repeat box stays open while its changes are being saved", async ({ page }) => {
+  await page.goto("/all");
+  // The details are fetched in the background, before anyone opens a task.
+  await page.waitForFunction(() =>
+    performance.getEntriesByType("resource").some((r) => r.name.includes("task-drawer-body")),
+  );
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("q");
+  await page.getByLabel("Task", { exact: true }).fill("E2E slow repeat");
+  await page.keyboard.press("Enter");
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: /^Added / })
+      .first(),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByRole("link", { name: /^E2E slow repeat/ }).click();
+  await expect(drawer(page).getByRole("button", { name: "Close task" })).toBeFocused();
+
+  // Slow saves: they finish while the box is still in use.
+  await page.route("**/all*", async (route) => {
+    if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 700));
+    await route.continue();
+  });
+  const repeat = await openRepeat(page);
+  await repeat.getByRole("radio", { name: "Weekly" }).click();
+  await repeat.getByRole("radio", { name: /^Every N/ }).click();
+  const every = repeat.getByLabel("Every", { exact: true });
+  await every.fill("3");
+  await every.press("Enter");
+  await expect(repeat.getByText(/^Every 3 weeks on /)).toBeVisible();
+  await expect(drawer(page).getByRole("status")).toHaveText("Saving…");
+  await expect(drawer(page).getByRole("status")).toHaveText(/^Saved/);
+  await expect(every).toBeFocused();
+  await expect(repeat).toBeVisible();
+});
+
+test("a box opened the moment another one has closed stays open", async ({ page }) => {
+  await page.goto("/all");
+  await addTask(page, "E2E quick boxes");
+  await page.getByRole("link", { name: /^E2E quick boxes/ }).click();
+  const due = drawer(page).getByRole("button", { name: /^Due date:/ });
+  await due.click();
+  await expect(page.getByRole("button", { name: /^Today/ })).toBeVisible();
+
+  // Press Repeat in the instant the date box leaves the page: too short for a real click to hit.
+  await page.evaluate(() => {
+    const box = document.querySelector("[data-slot=popover-content]");
+    const repeat = document.querySelector<HTMLElement>('button[aria-label^="Repeat:"]');
+    new MutationObserver((_, watcher) => {
+      if (box?.isConnected) return;
+      watcher.disconnect();
+      repeat?.focus();
+      repeat?.click();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole("button", { name: /^Today/ }).click();
+  await expect(repeatEditor(page)).toBeVisible();
+  // Long enough for the focus to have been taken back, and the box to have faded out.
+  await page.waitForTimeout(600);
+  await expect(repeatEditor(page)).toBeVisible();
+
+  // Closed the normal way, a box still gives the focus back to its button.
+  await page.keyboard.press("Escape");
+  await expect(repeatEditor(page)).toHaveCount(0);
+  await expect(drawer(page).getByRole("button", { name: /^Repeat:/ })).toBeFocused();
+});
+
 test("a custom repeat: every 2 weeks on chosen weekdays, counted from when it is finished", async ({
   page,
 }) => {
@@ -122,14 +193,13 @@ test("a custom repeat: every 2 weeks on chosen weekdays, counted from when it is
     repeat.getByRole("radiogroup", { name: "Unit" }).getByRole("radio", { name: "weeks" }),
   ).toHaveAttribute("aria-checked", "true");
 
-  // Add Monday and Friday (whatever today is, pressing them keeps at least one day on).
+  // Add Monday and Friday. Today's weekday is already on, and pressing it would turn it off.
   const days = repeat.getByRole("group", { name: "Repeat on" });
-  await days.getByRole("button", { name: "Monday" }).click();
-  await days.getByRole("button", { name: "Friday" }).click();
-  await expect(days.getByRole("button", { name: "Friday" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  for (const name of ["Monday", "Friday"]) {
+    const day = days.getByRole("button", { name });
+    if ((await day.getAttribute("aria-pressed")) !== "true") await day.click();
+    await expect(day).toHaveAttribute("aria-pressed", "true");
+  }
 
   await repeat
     .getByRole("radiogroup", { name: "Next one counts from" })

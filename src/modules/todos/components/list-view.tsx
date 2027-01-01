@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shell/empty-state";
 import type { List } from "@/server/db/schema";
 import type { TaskRow as TaskRowData } from "@/server/data/tasks";
 import { setListViewSettingsAction } from "../actions/lists";
+import { subtaskLookup } from "../subtasks";
 import { applyView, filterTasks } from "../view-logic";
 import { DEFAULT_VIEW_SETTINGS, type ViewSettings } from "../view-settings";
 import { InlineAdd } from "./inline-add";
@@ -56,7 +57,7 @@ export function ListView({ list, tasks, ctx, settings: saved }: Props) {
   }
 
   const topLevel = tasks.filter((t) => !t.parentId);
-  const subtasksOf = (id: string) => tasks.filter((t) => t.parentId === id);
+  const subtasksOf = subtaskLookup(tasks);
   const doneCount = topLevel.filter((t) => t.status === "done").length;
   const visible = filterTasks(topLevel, settings);
   const manual = settings.sort === "manual" && settings.group === "none";

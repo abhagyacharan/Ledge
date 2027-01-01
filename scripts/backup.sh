@@ -4,14 +4,20 @@
 #
 #   docker compose run --rm --entrypoint "sh /backup.sh once" backup
 #
-#   sh backup.sh once   take one backup now, then prune old ones
-#   sh backup.sh loop   take a backup every day at BACKUP_AT (UTC, default 21:00 = 02:30 India time)
+#   sh backup.sh once     take one backup now, then prune old ones
+#   sh backup.sh nightly  the same, and report the result to BACKUP_PING_URL (also a way to test it)
+#   sh backup.sh loop     do that every day at BACKUP_AT (UTC, default 21:00 = 02:30 India time)
 #
 # Files: /backups/daily/ledge-YYYY-MM-DD-HHMM.sql.gz (newest 14 kept, weekly on Sundays:
 # /backups/weekly/ledge-YYYY-Www.sql.gz, newest 8 kept). If BACKUP_AGE_RECIPIENT (an age public
 # key, age1...) is set, every file is encrypted with age and ends in .sql.gz.age instead; the
 # dump is never written to disk unencrypted. A backup on the same disk is NOT enough:
 # copy ./backups somewhere else (docs/guides/deploy.md, "Copy backups off the machine").
+#
+# BACKUP_PING_URL (optional): an address from a monitoring service (Better Stack heartbeat,
+# Healthchecks.io). It is opened after a good nightly backup, and with /fail on the end after a bad
+# one. The service emails you on a failure, and also when nothing arrives at all, which is how you
+# hear about a stopped server. Nothing about the backup is sent (docs/guides/deploy.md, 9.5).
 #
 # Connection settings come from the standard PGHOST, PGUSER, PGPASSWORD and PGDATABASE variables.
 set -eu
@@ -21,6 +27,7 @@ KEEP_DAILY=${KEEP_DAILY:-14}
 KEEP_WEEKLY=${KEEP_WEEKLY:-8}
 BACKUP_AT=${BACKUP_AT:-21:00}
 BACKUP_AGE_RECIPIENT=${BACKUP_AGE_RECIPIENT:-}
+BACKUP_PING_URL=${BACKUP_PING_URL:-}
 DAILY="$BACKUP_DIR/daily"
 WEEKLY="$BACKUP_DIR/weekly"
 
@@ -77,12 +84,34 @@ run_backup() {
 
   # Sundays also feed the weekly set.
   if [ "$(date -u +%u)" = "7" ]; then
-    cp "$out" "$WEEKLY/ledge-$(date -u +%G-W%V)$ext"
+    if ! cp "$out" "$WEEKLY/ledge-$(date -u +%G-W%V)$ext"; then
+      log "FAILED: could not copy to the weekly set"
+      return 1
+    fi
     log "copied to the weekly set"
   fi
 
   prune "$DAILY" "$KEEP_DAILY"
   prune "$WEEKLY" "$KEEP_WEEKLY"
+}
+
+report() { # report [/fail]: tell the monitoring service. Never fails: the backup matters more.
+  [ -n "$BACKUP_PING_URL" ] || return 0
+  for pause in 5 30 0; do
+    # The address is a secret (whoever has it can send a false "all good"), so it is never logged.
+    wget -q -T 20 -O /dev/null "${BACKUP_PING_URL%/}${1:-}" 2>/dev/null && return 0
+    sleep "${REPORT_PAUSE:-$pause}"
+  done
+  log "could not reach the monitoring service to report this backup"
+}
+
+nightly() {
+  if run_backup; then
+    report
+  else
+    report /fail
+    return 1
+  fi
 }
 
 seconds_until() { # seconds from now until the next HH:MM UTC
@@ -101,22 +130,25 @@ case "${1:-once}" in
   once)
     run_backup
     ;;
+  nightly)
+    nightly
+    ;;
   loop)
     log "started: a backup every day at $BACKUP_AT UTC; keeping $KEEP_DAILY daily and $KEEP_WEEKLY weekly"
     # A fresh install, or a server that was off overnight, should not wait a whole day.
     mkdir -p "$DAILY"
     if [ -z "$(find "$DAILY" \( -name 'ledge-*.sql.gz' -o -name 'ledge-*.sql.gz.age' \) -mmin -1440 2>/dev/null)" ]; then
-      run_backup || log "will try again at the next scheduled time"
+      nightly || log "will try again at the next scheduled time"
     fi
     while true; do
       wait=$(seconds_until "$BACKUP_AT")
       log "next backup in $wait seconds"
       sleep "$wait"
-      run_backup || log "will try again tomorrow"
+      nightly || log "will try again tomorrow"
     done
     ;;
   *)
-    echo "usage: sh backup.sh once|loop" >&2
+    echo "usage: sh backup.sh once|nightly|loop" >&2
     exit 2
     ;;
 esac

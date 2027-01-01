@@ -2,7 +2,14 @@ import "server-only";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { lists, tasks, type Task } from "@/server/db/schema";
-import { type TaskRow, planTagOf, withPlanTags, withReminderFlags } from "./rows";
+import {
+  type TaskData,
+  type TaskRow,
+  planTagOf,
+  taskColumns,
+  withPlanTags,
+  withReminderFlags,
+} from "./rows";
 
 /** Reading tasks: a list's tasks, one task, a task with its subtasks. */
 
@@ -13,9 +20,9 @@ export const activeTask = (userId: string, taskId: string) =>
   and(eq(tasks.userId, userId), eq(tasks.id, taskId), isNull(tasks.deletedAt), listIsActive);
 
 /** Active tasks in a list (top level and subtasks, open and done), in position order. */
-export async function listTasksInList(userId: string, listId: string): Promise<Task[]> {
+export async function listTasksInList(userId: string, listId: string): Promise<TaskData[]> {
   return db
-    .select()
+    .select(taskColumns)
     .from(tasks)
     .where(
       and(

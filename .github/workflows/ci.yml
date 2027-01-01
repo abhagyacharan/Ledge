@@ -69,3 +69,89 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm test
+
+  # What the server does on every update (scripts/deploy.sh): build the images, migrate an empty
+  # database, start the app, make a backup. The settings are made up here; nothing is published.
+  image:
+    name: Production image starts, migrates and backs up
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_PASSWORD: ci-only-password
+      BETTER_AUTH_SECRET: ci-only-not-a-secret-0123456789abcdef
+      BETTER_AUTH_URL: https://ledge.ci.test
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and start
+        run: |
+          mkdir -p backups
+          docker compose up -d --build app
+      - name: The app answers, with its database
+        run: |
+          for i in $(seq 30); do
+            curl -fsS http://127.0.0.1:3000/api/health && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: The public page carries the real address in its link preview
+        run: curl -fsS http://127.0.0.1:3000/ | grep -q 'https://ledge.ci.test/site/share.png'
+      - name: A backup works
+        run: |
+          BACKUP_UID=$(id -u) BACKUP_GID=$(id -g) \
+            docker compose run --rm --build --entrypoint "sh /backup.sh once" backup
+          ls -l backups/daily/ledge-*.sql.gz
+      - name: Logs
+        if: failure()
+        run: docker compose logs --tail 100
+
+  # The browser tests, split in three so they finish in about a third of the time.
+  e2e:
+    name: Browser tests (${{ matrix.part }} of 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ledge
+          POSTGRES_PASSWORD: ledge
+          POSTGRES_DB: ledge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ledge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Playwright makes, migrates and fills ledge_e2e itself (tests/e2e/global-setup.ts).
+      DATABASE_URL: postgres://ledge:ledge@localhost:5432/ledge
+      BETTER_AUTH_SECRET: ci-only-not-a-secret-0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:3100
+      # The demo account lives in India, so the machine's own day must be the same day.
+      TZ: Asia/Kolkata
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Uses the Chrome that GitHub's machines already have.
+      - run: pnpm test:e2e --shard=${{ matrix.part }}/3
+      # Recordings of failed tests (demo data only), to open with `playwright show-trace`.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-tests-${{ matrix.part }}
+          path: test-results
+          retention-days: 7

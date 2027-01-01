@@ -6,7 +6,6 @@ import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { getPushConfig } from "@/server/env";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { connection } from "next/server";
 import { APP_DESCRIPTION, APP_NAME } from "@/config/app";
 import { shareMeta } from "@/modules/site/share-meta";
 
@@ -16,11 +15,13 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-// Page titles and the big numbers: a grotesque with some character, used sparingly.
+// Page titles and the big numbers: a grotesque with some character, used sparingly. Without its
+// width axis, which makes the file almost twice as big: only the public site's footer uses that
+// (src/app/(site)/layout.tsx).
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
   subsets: ["latin"],
-  axes: ["opsz", "wdth"],
+  axes: ["opsz"],
 });
 
 // Money, dates and column heads: the cash-book voice.
@@ -35,11 +36,11 @@ const plexMono = IBM_Plex_Mono({
 export const viewport: Viewport = { viewportFit: "cover" };
 
 /**
- * Read at request time, not at build: the Docker build only knows a placeholder address, and the
- * link preview's picture needs the real https one (BETTER_AUTH_URL) to show on X, WhatsApp and the rest.
+ * The link preview's picture needs the real https address (BETTER_AUTH_URL) to show on X, WhatsApp
+ * and the rest. The public pages are made once, at build, so the build must know it too: compose
+ * hands it to the Docker build. Reading the request here would make every page render per visit.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  await connection();
+export function generateMetadata(): Metadata {
   return {
     metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000"),
     title: { default: APP_NAME, template: `%s · ${APP_NAME}` },

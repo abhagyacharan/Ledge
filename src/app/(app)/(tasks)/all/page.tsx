@@ -17,7 +17,7 @@ import {
   type ViewSettings,
 } from "@/modules/todos/view-settings";
 import { getInbox } from "@/server/data/lists";
-import { getAllTasks } from "@/server/data/views";
+import { countDoneTasks, getAllTasks } from "@/server/data/views";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "All tasks" };
@@ -28,29 +28,31 @@ const BASE: ViewSettings = { ...DEFAULT_VIEW_SETTINGS, sort: "due" };
 export default async function AllTasksPage({ searchParams }: PageProps<"/all">) {
   const { userId } = await requireUser();
   const params = await searchParams;
-  const [{ ctx }, inbox, tasks] = await Promise.all([
+  const settings = settingsFromSearchParams(params, BASE);
+  const [{ ctx }, inbox, tasks, doneCount] = await Promise.all([
     loadDateContext(userId),
     getInbox(userId),
-    getAllTasks(userId),
+    // Finished tasks are read only when the view shows them.
+    getAllTasks(userId, { openOnly: !settings.showCompleted }),
+    countDoneTasks(userId),
   ]);
-  const settings = settingsFromSearchParams(params, BASE);
   const topLevel = tasks.filter((t) => !t.parentId);
   const groups = applyView(topLevel, settings, ctx);
 
   const open = topLevel.filter((t) => t.status === "open");
   const listCount = new Set(open.map((t) => t.listId)).size;
-  const doneCount = topLevel.length - open.length;
+  const noTasks = open.length + doneCount === 0;
   const empty =
     groups.length === 0 ? (
       <EmptyState
         icon={ListTodo}
-        title={topLevel.length === 0 ? "No tasks yet" : "No tasks match this view"}
+        title={noTasks ? "No tasks yet" : "No tasks match this view"}
         hint={
-          topLevel.length === 0
+          noTasks
             ? "Add your first task and it will show up here."
             : "Change or reset the view to see more."
         }
-        action={topLevel.length === 0 ? <QuickAddButton /> : undefined}
+        action={noTasks ? <QuickAddButton /> : undefined}
       />
     ) : null;
 

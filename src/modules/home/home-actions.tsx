@@ -2,6 +2,7 @@
 
 import { IndianRupee, Plus, Search } from "lucide-react";
 import { useEffect } from "react";
+import { dialogIsOpen } from "@/lib/open-dialog";
 import { cn } from "@/lib/utils";
 import { useLogTransaction } from "@/modules/expenses/components/transaction-launcher";
 import { QUICK_ADD_EVENT } from "@/modules/todos/components/quick-add-button";
@@ -42,7 +43,7 @@ export function HomeActions() {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "t" || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTypingTarget(event.target) || document.querySelector("[role=dialog]")) return;
+      if (isTypingTarget(event.target) || dialogIsOpen()) return;
       event.preventDefault();
       open("expense");
     }

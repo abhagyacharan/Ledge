@@ -48,6 +48,10 @@ describe("proxy without a session cookie", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("lets no shared cache keep that page: the same address is Home once signed in", () => {
+    expect(visit("/").headers.get("cache-control")).toBe("private, no-cache");
+  });
+
   it("still sends app pages to sign-in", () => {
     const res = visit("/tasks");
     expect(res.status).toBe(307);

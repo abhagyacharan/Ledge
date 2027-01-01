@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { cache } from "react";
 import { positionAtEnd, positionForStep } from "@/lib/ordering";
 import { db } from "@/server/db/client";
 import { lists, tasks, type List } from "@/server/db/schema";
@@ -21,23 +22,25 @@ export type ListPatch = Partial<
 const owned = (userId: string, listId: string) =>
   and(eq(lists.userId, userId), eq(lists.id, listId));
 
-/** Lists in sidebar order, hiding archived and trashed lists unless asked. */
-export async function listLists(
-  userId: string,
-  options: { includeArchived?: boolean } = {},
-): Promise<List[]> {
-  return db
-    .select()
-    .from(lists)
-    .where(
-      and(
-        eq(lists.userId, userId),
-        isNull(lists.deletedAt),
-        options.includeArchived ? undefined : eq(lists.isArchived, false),
-      ),
-    )
-    .orderBy(asc(lists.position));
-}
+/**
+ * Lists in sidebar order, hiding archived and trashed lists unless asked. `listLists(userId)` is
+ * read once per request: the layout, the page and the task drawer all ask for it.
+ */
+export const listLists = cache(
+  async (userId: string, options: { includeArchived?: boolean } = {}): Promise<List[]> => {
+    return db
+      .select()
+      .from(lists)
+      .where(
+        and(
+          eq(lists.userId, userId),
+          isNull(lists.deletedAt),
+          options.includeArchived ? undefined : eq(lists.isArchived, false),
+        ),
+      )
+      .orderBy(asc(lists.position));
+  },
+);
 
 export async function listArchivedLists(userId: string): Promise<List[]> {
   return db
@@ -91,8 +94,11 @@ export async function getList(
   return row ?? null;
 }
 
-/** The user's Inbox. Recreates the settings and Inbox rows if sign-up ever left them missing. */
-export async function getInbox(userId: string): Promise<List> {
+/**
+ * The user's Inbox, read once per request. Recreates the settings and Inbox rows if sign-up ever
+ * left them missing.
+ */
+export const getInbox = cache(async (userId: string): Promise<List> => {
   const find = async () => {
     const [row] = await db
       .select()
@@ -106,7 +112,7 @@ export async function getInbox(userId: string): Promise<List> {
   const created = await find();
   if (!created) throw new Error("Could not create the Inbox");
   return created;
-}
+});
 
 async function lastPosition(userId: string): Promise<string | null> {
   const rows = await db

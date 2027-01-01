@@ -1,5 +1,6 @@
 import { AnimatePresence } from "motion/react";
 import type { ViewTask } from "@/server/data/views";
+import { subtaskLookup } from "../subtasks";
 import type { TaskGroup as Group } from "../view-logic";
 import { TaskGroup } from "./task-panel";
 import { TaskRow } from "./task-row";
@@ -60,6 +61,7 @@ export function TaskList({
   /** Done rows keep a readable title (the Completed view). */
   plainDone?: boolean;
 }) {
+  const subtasksOf = subtaskLookup(allTasks);
   return (
     <ul>
       {/* A row that leaves (ticked, deleted, moved) stays until its exit has played. */}
@@ -70,7 +72,7 @@ export function TaskList({
             // row in place instead of folding it away and bringing a struck-through copy back.
             key={task.recurrenceOriginId ?? task.id}
             task={task}
-            subtasks={allTasks.filter((t) => t.parentId === task.id)}
+            subtasks={subtasksOf(task.id)}
             ctx={ctx}
             timeOnly={timeOnly}
             plainDone={plainDone}

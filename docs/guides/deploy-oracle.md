@@ -295,6 +295,8 @@ Do this **before** you put real data here.
 
    Pick an offsite place that is **not Oracle** (Backblaze B2, Google Drive and so on). If Oracle closes your account, a backup stored inside Oracle goes with it. After a few days run `rclone ls offsite:ledge-backups` to confirm files arrive.
 
+4. **Get an email when the site or a backup fails**: deploy.md section 9.5.
+
 ---
 
 ## 10. Move your existing data (from the laptop or home server)
@@ -368,5 +370,6 @@ If the new machine is x86 instead of ARM, still nothing changes: Docker builds f
 - [ ] Tunnel route set; the site opens over https
 - [ ] `BACKUP_AGE_RECIPIENT` set; private key stored off the server
 - [ ] Backups copied nightly to a place that is not Oracle; checked after a few days
+- [ ] Alerts for the site, the backup and the offsite copy set up and tested (deploy.md 9.5)
 - [ ] Old data restored and checked; practice restore done once
 - [ ] `ALLOW_SIGNUP=false` once your account exists
