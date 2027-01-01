@@ -212,7 +212,9 @@ export function RepeatField({
             value={interval}
             onChange={(e) => setInterval_(e.target.value)}
             onBlur={commitInterval}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            // Not blur(): with the focus nowhere, the sheet behind takes it back at its next
+            // change ("Saved"), and this box closes because the focus left it.
+            onKeyDown={(e) => e.key === "Enter" && commitInterval()}
             className="h-11 w-20 rounded-xl bg-dash-well md:h-9"
           />
           <div role="radiogroup" aria-label="Unit" className="flex flex-wrap gap-1.5">

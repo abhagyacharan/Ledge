@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Deferred } from "@/components/load-when-idle";
+import { useLoaded } from "@/hooks/use-loaded";
 import type { ReminderChoice } from "@/modules/reminders/schema";
 import type { TaskRow } from "@/server/data/tasks";
 import type { List } from "@/server/db/schema";
@@ -62,6 +63,8 @@ export function TaskDrawer({ detail, lists, ctx }: Props) {
   const [fromRow, setFromRow] = useState<TaskDetailData | null>(null);
   const [opening, startOpening] = useTransition();
   const [closing, startClosing] = useTransition();
+  // Fetched before the first tap. The Deferred below cannot do it: a closed sheet has no content.
+  useLoaded(loadBody, false);
 
   useEffect(() => {
     function onOpen(event: Event) {
