@@ -1141,47 +1141,61 @@ html:has(.lg) {
   /* ---------- Capture: say it or type it ---------- */
   & .say-grid {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 24px;
     align-items: center;
   }
-  & .say-grid .lead {
-    max-width: 26em;
+  /* The words lead here (O, 2027-01-01): bigger than in other sections, beside a smaller demo */
+  & .say-t {
+    & .h-sec {
+      font-size: clamp(40px, 5.6cqw, 80px);
+      line-height: 1;
+    }
+    & .lead {
+      max-width: 25em;
+      font-size: clamp(18px, 1.6cqw, 23px);
+      line-height: 1.5;
+      margin-top: 28px;
+    }
   }
   & .steps {
     list-style: none;
     counter-reset: s;
     padding: 0;
-    margin: 32px 0 0;
-    max-width: 440px;
+    margin: 36px 0 0;
+    max-width: 540px;
   }
   & .steps li {
     counter-increment: s;
     display: flex;
-    gap: 18px;
-    padding: 14px 0;
+    gap: 20px;
+    align-items: baseline;
+    padding: 16px 0;
     border-top: 1px solid var(--rule);
-    font: 500 16px/1.4 var(--ui);
+    font: 500 clamp(17px, 1.4cqw, 20px) / 1.4 var(--ui);
   }
   & .steps li::before {
     content: counter(s);
-    font: 500 14px/1.6 var(--mono);
+    font: 500 16px/1.4 var(--mono);
     color: var(--accent-text);
   }
   & .note {
-    max-width: 440px;
+    max-width: 540px;
     margin: 0;
-    padding-top: 16px;
+    padding-top: 18px;
     border-top: 1px solid var(--rule);
-    font: 400 14px/1.55 var(--ui);
+    font: 400 16px/1.55 var(--ui);
     color: var(--soft);
   }
   & .demo {
     background: var(--card);
     border: 1px solid var(--edge);
     border-radius: var(--r-panel);
-    padding: 24px;
-    height: 664px;
+    padding: 22px;
+    width: 100%;
+    max-width: 580px;
+    height: 572px;
+    justify-self: end;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1326,7 +1340,13 @@ html:has(.lg) {
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  /* The fields sit beside the title when there is room, under it when there isn't */
   & .vcard {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
     border-radius: 16px;
     padding: 11px 14px 12px;
     background: var(--well);
@@ -1342,7 +1362,6 @@ html:has(.lg) {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 8px;
   }
   & .vc-ic {
     width: 32px;
@@ -2403,6 +2422,27 @@ html:has(.lg) {
       grid-template-columns: minmax(0, 1fr) 260px;
       gap: 40px;
     }
+    & .demo {
+      height: 640px;
+    }
+    /* Room for all three examples */
+    & .tries .lbl {
+      display: none;
+    }
+    & .poster {
+      grid-column: span 6;
+      min-height: 400px;
+    }
+    & .p-sms {
+      grid-column: span 12;
+      /* The entry stays close to its message */
+      & .po-pic {
+        max-width: 560px;
+      }
+    }
+    & .after li {
+      padding-inline: 16px;
+    }
   }
 
   /* ================= Tablets ================= */
@@ -2433,6 +2473,27 @@ html:has(.lg) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 24px;
+    }
+    & .demo {
+      max-width: none;
+    }
+    /* Five narrow columns become five rows: the picture, then its words */
+    & .after {
+      grid-template-columns: minmax(0, 1fr);
+      & li,
+      & li:first-child,
+      & li:last-child {
+        display: grid;
+        grid-template-columns: 160px minmax(0, 1fr);
+        align-items: center;
+        gap: 32px;
+        padding: 20px 0;
+        border-left: 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      & h4 {
+        margin: 0;
+      }
     }
     & .trust,
     & .trust.three {

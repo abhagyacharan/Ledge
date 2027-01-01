@@ -293,9 +293,10 @@ function Capture() {
   return (
     <section className="sec" id="capture" aria-labelledby="h-say">
       <div className="wrap say-grid">
-        <div>
+        <div className="say-t">
           <h2 className="h-sec" id="h-say">
-            Say it. Or type it.
+            Say it. <br />
+            Or type it.
           </h2>
           <p className="lead">
             Hold the + button and talk, or type one line. Ledge turns it into tasks, expenses and
