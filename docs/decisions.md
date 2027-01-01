@@ -1133,3 +1133,9 @@ O asked for a code graph so Claude finds code without reading many files. Picked
 - **Reason:** O liked the vision of a bolder redesign ("The wall", on the unmerged branch `feat/site-the-wall`) but wanted it simple: use the existing site and refine it to the max. The old page had five left edges, an orange label and an italic word on every section, and 9 to 11 px text on laptops.
 - **Supersedes, from 2026-12-03:** the 80% `zoom` on laptops (it caused the tiny text; sections still fit a 1920 × 1080 screen), "See how it works" as the hero's main button (Start free leads, the other is a link beside it), and the eight roadmap cards.
 - **Cut:** the voice, one calm Home, email or Google, and your data cards (each repeated another section); the tour's fake browser bar; section labels; the "Building now" and "Coming soon" tags. "Being built now" became "Coming next", because nothing in the repo shows those three items being built.
+
+## 2027-01-01: The refined site, after O's look
+
+- **Decision:** O approved the refined site and asked for: hover animations on the navbar's Sign in and Start free; a smaller demo and bigger words in Capture; a livelier Coming next; the older tall pricing cards; more space between sections. Detail in `docs/design/site.md`.
+- **Coming next** is now three colour posters (orange, turmeric, coriander) and five pictures made of the hero's square dots. Supersedes the single ruled list of 2026-12-30.
+- **Pricing** is centred with two tall cards again. Supersedes the wide cards of 2026-12-30, and is the one section that leaves the shared left edge. The button still says "Start free" (the old one said "Start now"), so the action has one name everywhere.
