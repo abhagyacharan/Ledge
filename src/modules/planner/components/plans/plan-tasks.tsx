@@ -8,6 +8,7 @@ import { InlineAdd } from "@/modules/todos/components/inline-add";
 import { ManualBoard } from "@/modules/todos/components/manual-board";
 import { TaskRow } from "@/modules/todos/components/task-row";
 import type { DateContext } from "@/modules/todos/components/types";
+import { subtaskLookup } from "@/modules/todos/subtasks";
 import type { TaskRow as TaskRowData } from "@/server/data/tasks";
 import { inDaysWords, type ListGroup, type PhaseState } from "../../plan-page";
 import { groupByPhase, visibleTasks, type PhaseGroup } from "../../plan-view";
@@ -67,7 +68,7 @@ export function PlanTasks({
   listName?: string;
 }) {
   const milestones = new Set(milestoneIds);
-  const subtasksOf = (id: string) => tasks.filter((t) => t.parentId === id);
+  const subtasksOf = subtaskLookup(tasks);
 
   const inlineAdd = listId ? (
     <div className="mt-1 border-t border-dash-edge">
@@ -164,6 +165,7 @@ function PhaseCard({
   const [open, setOpen] = useState(folding && (state === "current" || info === null));
   const [showDone, setShowDone] = useState(false);
   const panelId = useId();
+  const subtasksOf = subtaskLookup(all);
   const { shown, hiddenDone } = visibleTasks(group.tasks, {
     desktop: true,
     showDone: showDone || showAllDone,
@@ -226,7 +228,7 @@ function PhaseCard({
                   <TaskRow
                     key={task.id}
                     task={task}
-                    subtasks={all.filter((t) => t.parentId === task.id)}
+                    subtasks={subtasksOf(task.id)}
                     ctx={ctx}
                     marker={
                       milestones.has(task.id) ? (

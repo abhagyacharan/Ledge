@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { TaskRow } from "@/modules/todos/components/task-row";
 import type { DateContext } from "@/modules/todos/components/types";
 import { useTaskLinks } from "@/modules/todos/components/use-task-links";
+import { subtaskLookup } from "@/modules/todos/subtasks";
 import type { TaskRow as TaskRowData } from "@/server/data/tasks";
 
 /**
@@ -37,6 +38,7 @@ export function UpNextCard({
   asideMinutes: string | null;
 }) {
   const { hrefFor } = useTaskLinks();
+  const subtasksOf = subtaskLookup(all);
   return (
     <section
       aria-labelledby="up-next-heading"
@@ -84,12 +86,7 @@ export function UpNextCard({
           <ul className="mt-1">
             <AnimatePresence initial={false}>
               {tasks.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  subtasks={all.filter((t) => t.parentId === task.id)}
-                  ctx={ctx}
-                />
+                <TaskRow key={task.id} task={task} subtasks={subtasksOf(task.id)} ctx={ctx} />
               ))}
             </AnimatePresence>
           </ul>
