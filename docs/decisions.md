@@ -1126,3 +1126,19 @@ O asked for a code graph so Claude finds code without reading many files. Picked
 - **Decision:** `docker-compose.yml` sets `mem_limit` on every service: `db` 512m, `migrate` 256m, `app` 768m, `backup` 256m (about 1.8 GB in all on the 12 GB VM).
 - **Reason:** the Oracle VM is shared with the portfolio and Trackr, and Trackr's containers already have limits; without them a leak or a runaway query in Ledge could starve the other apps. Measured use on 2026-12-15: app 131 MiB, db 60 MiB, backup under 1 MiB at rest. The caps leave room for traffic spikes and the nightly `pg_dump`, gzip and `age`.
 - **If a limit is hit:** Docker kills the container and `restart: unless-stopped` brings it back; `docker inspect <container> --format '{{.State.OOMKilled}}'` shows it. Raise the limit rather than removing it. The image build is not limited (it does not run under these services).
+
+## 2027-01-01: Four speed fixes on the server and in the database
+
+Measured with a made-up account of about three years (3,250 tasks, 229 of them open) on the laptop, old code against new on the same data. O asked for these four first; the phone-side items wait.
+
+- **Hidden finished tasks are not sent.** All tasks reads finished tasks only when Show completed is on (`getAllTasks(userId, { openOnly })`), plus the finished subtasks of open tasks for their "2/5"; `countDoneTasks` gives the header's count. View and list rows no longer carry the `search` column. The page went from 4,402 KB to 1,712 KB. All tasks also now sorts open tasks first in the query: reads stop at 5,000 rows, and with no order an account with more than that could lose open tasks from the page.
+- **One date formatter per time zone** in `src/lib/dates.ts` (`perTimeZone`). Only for formatters that name their zone; one that follows the device's own zone must be made fresh.
+- **Index on `tasks.recurrence_origin_id`** (migration 0027, partial: only rows with a value). Erasing a task clears that column on its copies, and without the index every erased task read the whole table: 200 tasks took about 1,250 ms, now 8 ms. `plan_id` did not get its own index: `tasks_user_plan_idx` covers the app's queries, and plans are erased one or a few at a time.
+- **Shared lookups are read once per request** with React `cache()`: lists, General, money periods, plan tags and open tasks' reminders (`getUserSettings` already was). The Tasks overview went from 34 to 36 queries to 19, Today from 21 to 23 to 12. **Keep in mind:** inside one request, a cached function called before a write still gives the old answer after it. Outside a request (tests, the reminder tick) nothing is cached.
+- **Result:** median of four loads each: Tasks 1,096 to 137 ms, Today 412 to 104 ms, All tasks 1,147 to 380 ms, Completed 462 to 245 ms (busy laptop; compare the pairs, not the numbers).
+- **Still slow:** All tasks with hundreds of open tasks on a slow phone, because every row is drawn; and All tasks with Show completed on, which sends every finished task (about 41 MB at 5,000).
+
+## 2027-01-01: Undo ends a row's kept tick itself
+
+- **Decision:** pressing Undo clears the row's own "kept" tick (`useToggleDone` in `task-row.tsx`) before it asks the server, for plain and repeating tasks.
+- **Reason:** the kept tick ended only when the page showed the task as done in between. An Undo that landed before that refresh left the row ticked although the task was open again, until a reload. The bug is older than the speed fixes (forced, it happened 10 times out of 10 on the old code too); a browser test now presses Undo the moment the message appears.
