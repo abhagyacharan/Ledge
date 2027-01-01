@@ -61,6 +61,7 @@ import {
   undoRecurringCompletionAction,
 } from "../actions/tasks";
 import { run, undoToast } from "./run-action";
+import { detailFromRow, openTaskNow } from "./open-task";
 import { useTaskLinks } from "./use-task-links";
 import { useTodos } from "./todos-provider";
 import { PRIORITY_LABELS, type DateContext } from "./types";
@@ -442,6 +443,15 @@ export function TaskRow({
         <div className="flex min-w-0 flex-1 flex-col">
           <Link
             href={hrefFor(task.id)}
+            onClick={(e) =>
+              openTaskNow(
+                e,
+                hrefFor(task.id),
+                detailFromRow(task, subtasks, context?.parentTitle ?? null),
+              )
+            }
+            // The sheet opens from the row itself, so there is nothing to fetch ahead.
+            prefetch={false}
             data-task-link
             // No native "drag this link" gesture: it cancels the swipe in a desktop browser.
             draggable={false}

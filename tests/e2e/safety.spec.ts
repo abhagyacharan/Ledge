@@ -71,6 +71,61 @@ test("undo pressed the moment the message appears still unticks the task", async
   await expect(checkbox).toHaveAttribute("aria-checked", "false");
 });
 
+test("a task opens and closes at once, without waiting for the server", async ({ page }) => {
+  await page.goto("/all");
+  await quickAdd(page, "Open me at once");
+  const link = page.getByRole("link", { name: /^Open me at once/ });
+  await expect(link).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Hold back every page the server sends from now on.
+  let hold = true;
+  const held: (() => void)[] = [];
+  await page.route(
+    (url) => url.searchParams.has("_rsc"),
+    async (route) => {
+      if (hold) await new Promise<void>((release) => held.push(release));
+      await route.continue().catch(() => undefined);
+    },
+  );
+  const letGo = () => {
+    hold = false;
+    for (const release of held.splice(0)) release();
+  };
+
+  const dialog = page.getByRole("dialog");
+  const title = dialog.getByLabel("Title", { exact: true });
+  await link.click();
+  await expect(title).toHaveValue("Open me at once");
+  await expect(page).toHaveURL(/[?&]task=[0-9a-f-]{36}/);
+
+  // Back closes it, still with no answer from the server, and stays on the list.
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/all$/);
+
+  // Words typed before the full details arrive are still there, and saved, afterwards.
+  await link.click();
+  await title.fill("Typed early");
+  letGo();
+  await page.waitForLoadState("networkidle");
+  await expect(title).toHaveValue("Typed early");
+  await title.press("Tab");
+  await expect(dialog.getByRole("status")).toHaveText(/^Saved \d/);
+
+  // Closing does not wait either, and Escape in a field saves it first.
+  const notes = dialog.getByLabel("Notes", { exact: true });
+  await notes.fill("Saved by closing");
+  await expect.poll(() => page.url()).toContain("task=");
+  hold = true;
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  letGo();
+  await expect(page).toHaveURL(/\/all$/);
+  await page.getByRole("link", { name: /^Typed early/ }).click();
+  await expect(notes).toHaveValue("Saved by closing");
+});
+
 test("open a task in the drawer, edit it, and the changes are saved", async ({ page }) => {
   await page.goto("/all");
   await quickAdd(page, "Edit me");

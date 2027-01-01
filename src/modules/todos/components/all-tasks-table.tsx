@@ -15,6 +15,7 @@ import {
   useToggleDone,
 } from "./task-row";
 import { PRIORITY_LABELS, type DateContext } from "./types";
+import { detailFromRow, openTaskNow } from "./open-task";
 import { useTaskLinks } from "./use-task-links";
 
 /**
@@ -140,6 +141,10 @@ function Row({ task, subtasks, ctx }: { task: ViewTask; subtasks: ViewTask[]; ct
           />
           <Link
             href={hrefFor(task.id)}
+            onClick={(e) =>
+              openTaskNow(e, hrefFor(task.id), detailFromRow(task, subtasks, task.parentTitle))
+            }
+            prefetch={false}
             scroll={false}
             data-task-link
             className={cn(

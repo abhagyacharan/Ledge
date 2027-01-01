@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -63,6 +63,7 @@ import { DueDateField } from "./due-date-field";
 import { ReminderField } from "./reminder-field";
 import { RepeatField } from "./repeat-field";
 import { InlineAdd } from "./inline-add";
+import { detailFromRow, OPEN_TASK_EVENT, openTaskNow, type OpenTaskRequest } from "./open-task";
 import { ListGlyph } from "../list-icons";
 import { run, undoToast } from "./run-action";
 import { repeatDate, TaskCheckbox } from "./task-row";
@@ -88,6 +89,8 @@ export type TaskDetailData = {
   } | null;
   /** The task's reminder choice (null: none set) and the Settings default that may apply to it. Null when push is not set up. */
   reminder?: { choice: ReminderChoice | null; defaultChoice: ReminderChoice | null } | null;
+  /** Only what the row knew (open-task.ts): the full details are on their way. */
+  partial?: boolean;
 };
 
 type Props = {
@@ -100,20 +103,53 @@ type Props = {
  * Task detail drawer: right side on desktop, full screen on a phone. Every field saves on its
  * own (text on blur, pickers immediately); there is no Save button. The open task is in the URL
  * as `?task=<id>`, so reload and the back button work (CLAUDE.md §6.2).
+ *
+ * It never waits for the server to open or close: a row hands over what it knows (open-task.ts),
+ * and the page with the full details replaces that when it arrives.
  */
 export function TaskDrawer({ detail, lists, ctx }: Props) {
   const router = useRouter();
   const { closeHref } = useTaskLinks();
+  const [fromRow, setFromRow] = useState<TaskDetailData | null>(null);
+  const [opening, startOpening] = useTransition();
+  const [closing, startClosing] = useTransition();
+
+  useEffect(() => {
+    function onOpen(event: Event) {
+      event.preventDefault();
+      const { detail: next, href } = (event as CustomEvent<OpenTaskRequest>).detail;
+      setFromRow(next);
+      // The address changes now, so Back closes the task even before the server has answered.
+      window.history.pushState(null, "", href);
+      startOpening(() => router.replace(href, { scroll: false }));
+    }
+    window.addEventListener(OPEN_TASK_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_TASK_EVENT, onOpen);
+  }, [router]);
+
+  // The row's copy only stands in until the page for that task is here.
+  // (`closing`: the same task tapped again while the page is still on its way out of it.)
+  const early =
+    opening && fromRow && (closing || fromRow.task.id !== detail?.task.id) ? fromRow : null;
+  const shown = early ?? detail;
+  const open = early !== null || (detail !== null && !closing);
+  // The sheet keeps its content while it slides out, even if the page without it comes first.
+  const [last, setLast] = useState(shown);
+  if (shown && shown !== last) setLast(shown);
+  const body = shown ?? last;
 
   // The detail is always a sheet over the page, like the + sheet (O, 2026-12-02): it slides in
   // from the right and the page behind blurs without moving. (It used to dock beside the list
   // from 1200px, which squeezed the page.)
   function close() {
-    router.replace(closeHref, { scroll: false });
+    // Leaving a field saves it, and the sheet may be gone before the browser moves the focus.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setFromRow(null);
+    startClosing(() => router.replace(closeHref, { scroll: false }));
   }
 
   return (
-    <Sheet open={detail !== null} onOpenChange={(open) => !open && close()}>
+    <Sheet open={open} onOpenChange={(next) => !next && close()}>
       <SheetContent
         side="right"
         showCloseButton={false}
@@ -126,8 +162,8 @@ export function TaskDrawer({ detail, lists, ctx }: Props) {
             Edit this task. Changes are saved automatically.
           </SheetDescription>
         </SheetHeader>
-        {detail ? (
-          <DrawerBody key={detail.task.id} detail={detail} lists={lists} ctx={ctx} close={close} />
+        {body ? (
+          <DrawerBody key={body.task.id} detail={body} lists={lists} ctx={ctx} close={close} />
         ) : null}
       </SheetContent>
     </Sheet>
@@ -201,15 +237,30 @@ function DrawerBody({
   }));
   const [, startTransition] = useTransition();
 
+  // Saves are sent one after another. "Saving…" shows from the tap (outside the transition, which
+  // would hold it back) until the last one is in, so "Saved" always means everything is.
+  const saving = useRef(0);
+  function startSaving() {
+    saving.current += 1;
+    setSaveState("saving");
+  }
+  function endSaving(ok: boolean) {
+    saving.current -= 1;
+    if (!ok) setSaveState("error");
+    else if (saving.current === 0) {
+      setSaveState("saved");
+      setSavedAt(formatTime(timeNowIn(timeZone), ctx.locale));
+    }
+  }
+
   /** Saves some fields. Resolves to true when the server accepted them. */
   function save(patch: Partial<TaskRow>): Promise<boolean> {
+    startSaving();
     return new Promise((resolve) => {
       startTransition(async () => {
         applyPatch(patch);
-        setSaveState("saving");
         const result = await run(updateTaskAction({ id: task.id, ...patch }));
-        setSaveState(result.ok ? "saved" : "error");
-        if (result.ok) setSavedAt(formatTime(timeNowIn(timeZone), ctx.locale));
+        endSaving(result.ok);
         resolve(result.ok);
       });
     });
@@ -220,16 +271,15 @@ function DrawerBody({
 
   function saveReminder(choice: ReminderChoice | null) {
     if (choice === null && reminderChoice === null) return;
+    startSaving();
     startTransition(async () => {
       applyReminder(choice);
-      setSaveState("saving");
       const result = await run(
         choice
           ? setTaskReminderAction({ taskId: task.id, choice })
           : clearTaskReminderAction({ taskId: task.id }),
       );
-      setSaveState(result.ok ? "saved" : "error");
-      if (result.ok) setSavedAt(formatTime(timeNowIn(timeZone), ctx.locale));
+      endSaving(result.ok);
     });
   }
 
@@ -577,6 +627,14 @@ function DrawerBody({
                 triggerClassName={rowValue}
               />
             </div>
+          ) : reminders.available && detail.partial ? (
+            // Holds the row's place, so nothing below it moves when the reminder arrives.
+            <div className={rowClass}>
+              <span className={rowLabel}>
+                <Bell aria-hidden className="size-4" /> Reminder
+              </span>
+              <span className={cn(rowValue, "font-normal text-dash-ink-soft")}>…</span>
+            </div>
           ) : null}
           {isSubtask ? null : (
             <div className={rowClass}>
@@ -660,7 +718,7 @@ function DrawerBody({
               <h2 id="subtasks-heading" className="text-[13px] font-semibold">
                 Subtasks
               </h2>
-              {subtasks.length > 0 ? (
+              {subtasks.length > 0 && !detail.partial ? (
                 <span
                   aria-label={`${subtasksDone} of ${subtasks.length} done`}
                   className="font-mono text-xs font-medium text-dash-ink-soft"
@@ -675,6 +733,7 @@ function DrawerBody({
                   <TaskCheckbox taskId={s.id} title={s.title} done={s.status === "done"} />
                   <Link
                     href={hrefFor(s.id)}
+                    onClick={(e) => openTaskNow(e, hrefFor(s.id), detailFromRow(s, [], task.title))}
                     scroll={false}
                     className={cn(
                       "min-w-0 flex-1 break-words py-2 text-[15px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm",
