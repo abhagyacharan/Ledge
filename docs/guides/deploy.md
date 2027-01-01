@@ -521,6 +521,43 @@ It asks you to type `RESTORE`, stops the app, replaces the database, starts the 
 
 Starting on a brand-new server (the old one is gone)? Do steps 2 to 5 first (so the empty database and tables exist), copy a backup file onto the new server into `~/ledge/backups/`, then run the command above. Use the **same** `BETTER_AUTH_SECRET` as before if you still have it; with a different one you will just need to sign in again.
 
+### 9.5 Get an email when something breaks (15 minutes, once)
+
+Ledge cannot tell you that it is down, because then it is not running. Something outside the server has to watch it. [Better Stack](https://betterstack.com/uptime) can watch both the site and the backups from one account. Any similar service works (for the backups, [Healthchecks.io](https://healthchecks.io) uses the same kind of address). Check what its free plan includes when you sign up.
+
+**The site.** Add a **monitor**:
+
+- Address: `https://<your Ledge address>/api/health`. It answers 200 only when the app **and** its database work, and 503 or nothing otherwise.
+- Check every 3 to 5 minutes, alert by email, and only after a second failed check if it offers that (an update stops Ledge for a few seconds).
+
+**The nightly backup.** Add a **heartbeat** named "Ledge backup": expected every **1 day**, with **3 hours** of grace. It gives you a private address. Put it in `.env` on the server and restart the backup container:
+
+```bash
+nano .env                       # BACKUP_PING_URL=https://...
+docker compose up -d backup
+```
+
+Test both answers now, or you will not know whether it works:
+
+```bash
+# A real backup, reported as good: the heartbeat turns green.
+docker compose run --rm --entrypoint "sh /backup.sh nightly" backup
+# A backup that cannot work (wrong database name), reported as failed: you get an email.
+docker compose run --rm -e PGDATABASE=nothing --entrypoint "sh /backup.sh nightly" backup
+# Good again, so the alert closes.
+docker compose run --rm --entrypoint "sh /backup.sh nightly" backup
+```
+
+You are emailed when a backup fails, and also when no word arrives in time (the server or the container stopped). Backups you make by hand with `once`, and the one `deploy.sh` makes, are not reported, so they cannot hide a missed night.
+
+**The copy off the machine** (9.2) can stop too, for example when the storage service wants you to sign in again. Add a second heartbeat, "Ledge offsite copy", and put its address in the cron line:
+
+```
+30 3 * * * rclone copy /home/youruser/ledge/backups offsite:ledge-backups >> /home/youruser/rclone-ledge.log 2>&1 && curl -fsS -m 20 -o /dev/null https://...
+```
+
+Keep these addresses private: anyone who has one could report "all good" for you. Nothing from Ledge is sent to them.
+
 ---
 
 ## 10. Updating Ledge later
@@ -632,6 +669,7 @@ Run them in `~/ledge`.
 - [x] Sign-ups closed after your account exists
 - [x] Nightly backups, kept 14 daily and 8 weekly, with a restore you tested
 - [ ] **You:** offsite copy of the backups set up and checked (step 9.2)
+- [ ] **You:** an email when the site or a backup fails, tested (step 9.5)
 - [ ] **You:** updates applied now and then (step 10) and the server's own system updates (`sudo apt update && sudo apt upgrade`)
 
 Keep your `.env` file safe: it holds the keys to your data. A copy in your password manager (as a secure note) is wise, because `BETTER_AUTH_SECRET` and `POSTGRES_PASSWORD` cannot be recovered if the server dies.

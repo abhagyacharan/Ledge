@@ -114,6 +114,8 @@ services:
       PGDATABASE: ${POSTGRES_DB:-ledge}
       BACKUP_AT: ${BACKUP_AT:-21:00}
       BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      # Told after every nightly backup, good or bad, so a failure reaches you. Empty: no alerts.
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
     volumes:
       - ./backups:/backups
       - ./scripts/backup.sh:/backup.sh:ro
