@@ -2,7 +2,7 @@
 
 import { Keyboard, Loader2, Mic, RotateCcw, Square } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DashButton } from "@/components/dash/dash-button";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/dash/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,11 +14,11 @@ import { applyVoicePlanAction, undoVoicePlanAction } from "../actions";
 import { MAX_TRANSCRIPT, type PlanItem, type VoicePlan } from "../schema";
 import { ReviewCard, type ReviewContext } from "./review-cards";
 import { useRecorder } from "./use-recorder";
-import { VOICE_EVENT, VoiceAvailable, type VoiceCommand } from "./voice-events";
+import { VOICE_EVENT, type VoiceCommand } from "./voice-events";
 
 /**
  * Voice capture (docs/specs/voice.md §3, §4): one sheet that listens, shows the words, then the
- * cards to check. Nothing is saved until Add all. Mounted once in the app layout, it answers the
+ * cards to check. Nothing is saved until Add all. Mounted once in the app (voice-root.tsx), it answers the
  * round + button's long press, the desktop mic button and `v`.
  */
 
@@ -96,26 +96,7 @@ function Meter({ level, active }: { level: number; active: boolean }) {
   );
 }
 
-export function VoiceRoot({
-  available,
-  currency,
-  locale,
-  children,
-}: {
-  available: boolean;
-  currency: string;
-  locale: string;
-  children: ReactNode;
-}) {
-  return (
-    <VoiceAvailable value={available}>
-      {children}
-      {available ? <VoiceSheet currency={currency} locale={locale} /> : null}
-    </VoiceAvailable>
-  );
-}
-
-function VoiceSheet({ currency, locale }: { currency: string; locale: string }) {
+export function VoiceSheet({ currency, locale }: { currency: string; locale: string }) {
   const { lists, inboxId, timeZone } = useTodos();
   const [phase, setPhase] = useState<Phase>({ name: "closed" });
   const [saving, setSaving] = useState(false);
@@ -213,9 +194,10 @@ function VoiceSheet({ currency, locale }: { currency: string; locale: string }) 
         go({ name: "type", text: "" });
       }
     }
-    // v starts listening and v (or Enter) finishes; outside text fields and other dialogs.
+    // v (or Enter) finishes. The v that starts it is a global shortcut (keyboard-shortcuts.tsx),
+    // which works before this sheet has loaded; it marks its key press as handled.
     function onKeyDown(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
       const typing =
         target instanceof HTMLElement &&
@@ -225,10 +207,6 @@ function VoiceSheet({ currency, locale }: { currency: string; locale: string }) 
       if (current.name === "listening" && (event.key === "v" || event.key === "Enter")) {
         event.preventDefault();
         recorder.stop();
-      } else if (event.key === "v" && current.name === "closed") {
-        if (document.querySelector("[role=dialog]")) return;
-        event.preventDefault();
-        void listen(false);
       }
     }
     window.addEventListener(VOICE_EVENT, onCommand);

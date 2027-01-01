@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 import { FAB_CLASS, FAB_ICON_CLASS, FabVoiceHint } from "@/components/shell/fab";
 import { useHoldToTalk, useVoiceAvailable } from "@/modules/voice/components/voice-events";
+import { Deferred } from "@/components/load-when-idle";
 import { useOpenOnArrival } from "@/hooks/use-open-on-arrival";
 import { cn } from "@/lib/utils";
 import type { EntryKind } from "@/server/db/schema";
@@ -13,7 +14,9 @@ import type { CycleSettings } from "../money-period";
 import type { RuleLike } from "../rules";
 import { dateInPeriod, parsePeriod, periodFromToday } from "../periods";
 import { cycleOfDate, cyclePeriodRange } from "../salary-cycle";
-import { EntrySheet } from "./entry-sheet";
+
+// The form is most of this feature's code: it comes when the page is quiet, or on the first tap.
+const loadEntrySheet = () => import("./entry-sheet").then((m) => m.EntrySheet);
 
 /**
  * "Log a transaction": one sheet for adding money entries. On Expense Tracker pages a round +
@@ -146,15 +149,19 @@ export function TransactionLauncher({
       ) : null}
       {button && voice ? <FabVoiceHint /> : null}
 
-      <EntrySheet
-        formKey={`new-${sheet.kind}-${sheet.n}`}
-        open={sheet.open}
-        onOpenChange={(next) => setSheet((s) => ({ ...s, open: next }))}
-        kind={sheet.kind}
-        context={{ currency, today, rules }}
-        defaultDate={sheet.date}
-        addedAction={addedAction}
-        onKindChange={(kind) => setSheet((s) => ({ ...s, kind, n: s.n + 1 }))}
+      <Deferred
+        load={loadEntrySheet}
+        now={sheet.open}
+        props={{
+          formKey: `new-${sheet.kind}-${sheet.n}`,
+          open: sheet.open,
+          onOpenChange: (next) => setSheet((s) => ({ ...s, open: next })),
+          kind: sheet.kind,
+          context: { currency, today, rules },
+          defaultDate: sheet.date,
+          addedAction,
+          onKindChange: (kind) => setSheet((s) => ({ ...s, kind, n: s.n + 1 })),
+        }}
       />
     </LauncherContext>
   );

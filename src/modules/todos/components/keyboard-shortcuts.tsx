@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { sendVoice, useVoiceAvailable } from "@/modules/voice/components/voice-events";
 import { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT } from "./shortcuts";
 
 function isTyping(target: EventTarget | null): boolean {
@@ -64,6 +65,7 @@ function focusTitleWhenReady() {
  */
 export function KeyboardShortcuts() {
   const router = useRouter();
+  const voice = useVoiceAvailable();
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -91,6 +93,11 @@ export function KeyboardShortcuts() {
           else router.push("/search");
           break;
         }
+        case "v":
+          if (!voice) break;
+          event.preventDefault();
+          sendVoice("toggle");
+          break;
         case "j":
           event.preventDefault();
           move(1);
@@ -131,7 +138,7 @@ export function KeyboardShortcuts() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [router]);
+  }, [router, voice]);
 
   return null;
 }

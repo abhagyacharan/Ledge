@@ -65,6 +65,7 @@ test("a task can be added, opened, changed and closed with the keyboard alone", 
 
   // Quick add with q, type, Enter, close with Escape.
   await page.keyboard.press("q");
+  await expect(page.getByRole("dialog").getByLabel("Task", { exact: true })).toBeFocused();
   await page.keyboard.type("Keyboard only task");
   await page.keyboard.press("Enter");
   await expect(
