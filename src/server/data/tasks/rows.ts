@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, getTableColumns, inArray, isNull } from "drizzle-orm";
+import { cache } from "react";
 import { todayIn } from "@/lib/dates";
 import { hasActiveReminder } from "@/modules/todos/reminders";
 import { db } from "@/server/db/client";
@@ -8,7 +9,6 @@ import { getPushConfig } from "@/server/env";
 import { phasePrefix } from "@/modules/planner/phase-label";
 import { planPhaseSchema } from "@/modules/planner/schema";
 import { z } from "zod";
-import { getReminderSettings } from "../reminders";
 import { getUserSettings } from "../settings";
 
 /** Task rows as the screens show them: plan tags and reminder bells added to plain rows. */
@@ -47,15 +47,10 @@ export type PlanTag = {
 const NO_PLAN_TAG: PlanTag = { planTitle: null, planPhaseLabel: null, planPhaseName: null };
 
 /**
- * Adds the plan tag fields to rows. One query for the plans the rows point at (none when no row
- * has a plan), never one per task. Drafts, archived plans and plans in Trash give no tag.
+ * What plan tags need from each of the user's active and done plans, by plan id. Read once per
+ * request: a page asks for several sets of tasks at the same time, and each one tags its rows.
  */
-export async function withPlanTags<T extends TaskData>(
-  userId: string,
-  rows: T[],
-): Promise<(T & PlanTag)[]> {
-  const ids = [...new Set(rows.map((r) => r.planId).filter((id): id is string => Boolean(id)))];
-  if (ids.length === 0) return rows.map((r) => ({ ...r, ...NO_PLAN_TAG }));
+const livePlans = cache(async (userId: string) => {
   const found = await db
     .select({
       id: plans.id,
@@ -68,67 +63,78 @@ export async function withPlanTags<T extends TaskData>(
     .where(
       and(
         eq(plans.userId, userId),
-        inArray(plans.id, ids),
         isNull(plans.deletedAt),
         inArray(plans.status, ["active", "done"]),
       ),
     );
-  const byId = new Map(found.map((p) => [p.id, p]));
+  return new Map(
+    found.map(({ id, title, phases, startDate, endDate }) => {
+      const parsed = z.array(planPhaseSchema).safeParse(phases);
+      const labelled = (parsed.success ? parsed.data : []).map((phase) => ({
+        id: phase.id,
+        name: phase.name,
+        label: startDate && endDate ? phasePrefix(phase, startDate, endDate) : null,
+      }));
+      return [id, { title, phases: labelled }] as const;
+    }),
+  );
+});
+
+/**
+ * Adds the plan tag fields to rows. No query when no row has a plan, otherwise the one shared by
+ * the whole request (`livePlans`). Drafts, archived plans and plans in Trash give no tag.
+ */
+export async function withPlanTags<T extends TaskData>(
+  userId: string,
+  rows: T[],
+): Promise<(T & PlanTag)[]> {
+  if (!rows.some((r) => r.planId)) return rows.map((r) => ({ ...r, ...NO_PLAN_TAG }));
+  const byId = await livePlans(userId);
   return rows.map((r) => {
     const plan = r.planId ? byId.get(r.planId) : undefined;
     if (!plan) return { ...r, ...NO_PLAN_TAG };
-    const parsed = z.array(planPhaseSchema).safeParse(plan.phases);
-    const phase = parsed.success ? parsed.data.find((p) => p.id === r.planPhase) : undefined;
-    const label =
-      phase && plan.startDate && plan.endDate
-        ? phasePrefix(phase, plan.startDate, plan.endDate)
-        : null;
+    const phase = plan.phases.find((p) => p.id === r.planPhase);
     return {
       ...r,
       planTitle: plan.title,
-      planPhaseLabel: label,
+      planPhaseLabel: phase?.label ?? null,
       planPhaseName: phase?.name ?? null,
     };
   });
 }
 
+/** The reminder rows of the user's open tasks, by task id. Read once per request, like `livePlans`. */
+const openTaskReminders = cache(async (userId: string) => {
+  const found = await db
+    .select(getTableColumns(taskReminders))
+    .from(taskReminders)
+    .innerJoin(tasks, and(eq(tasks.id, taskReminders.taskId), eq(tasks.userId, userId)))
+    .where(
+      and(eq(taskReminders.userId, userId), eq(tasks.status, "open"), isNull(tasks.deletedAt)),
+    );
+  return new Map(found.map((r) => [r.taskId, r]));
+});
+
 /**
  * Adds `hasReminder` to rows: an open task with a reminder (its own, or the Settings default for
- * a task with a time created after the default last changed) for a date that has not passed.
- * Always false when push is not set up. One query for the user's reminder rows, none per task.
+ * a task with a time) for a date that has not passed. Always false when push is not set up, and
+ * for finished tasks, so rows with no open task need no query.
  */
 export async function withReminderFlags<T extends TaskData>(
   userId: string,
   rows: T[],
 ): Promise<(T & { hasReminder: boolean })[]> {
-  if (rows.length === 0 || !getPushConfig()) {
+  if (!getPushConfig() || !rows.some((r) => r.status === "open")) {
     return rows.map((r) => ({ ...r, hasReminder: false }));
   }
-  const [reminders, reminderSettings, settings] = await Promise.all([
-    db
-      .select()
-      .from(taskReminders)
-      .where(
-        and(
-          eq(taskReminders.userId, userId),
-          inArray(
-            taskReminders.taskId,
-            rows.map((r) => r.id),
-          ),
-        ),
-      ),
-    getReminderSettings(userId),
+  const [byTask, settings] = await Promise.all([
+    openTaskReminders(userId),
     getUserSettings(userId),
   ]);
-  const byTask = new Map(reminders.map((r) => [r.taskId, r]));
-  const defaults = {
-    reminderDefault: reminderSettings?.reminderDefault ?? "none",
-    reminderDefaultSince: reminderSettings?.reminderDefaultSince ?? null,
-  };
   const today = todayIn(settings.timezone);
   return rows.map((r) => ({
     ...r,
-    hasReminder: hasActiveReminder(r, byTask.get(r.id) ?? null, defaults, today),
+    hasReminder: hasActiveReminder(r, byTask.get(r.id) ?? null, settings, today),
   }));
 }
 
