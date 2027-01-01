@@ -122,14 +122,13 @@ test("a custom repeat: every 2 weeks on chosen weekdays, counted from when it is
     repeat.getByRole("radiogroup", { name: "Unit" }).getByRole("radio", { name: "weeks" }),
   ).toHaveAttribute("aria-checked", "true");
 
-  // Add Monday and Friday (whatever today is, pressing them keeps at least one day on).
+  // Add Monday and Friday. Today's weekday is already on, and pressing it would turn it off.
   const days = repeat.getByRole("group", { name: "Repeat on" });
-  await days.getByRole("button", { name: "Monday" }).click();
-  await days.getByRole("button", { name: "Friday" }).click();
-  await expect(days.getByRole("button", { name: "Friday" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  for (const name of ["Monday", "Friday"]) {
+    const day = days.getByRole("button", { name });
+    if ((await day.getAttribute("aria-pressed")) !== "true") await day.click();
+    await expect(day).toHaveAttribute("aria-pressed", "true");
+  }
 
   await repeat
     .getByRole("radiogroup", { name: "Next one counts from" })
