@@ -132,7 +132,8 @@ test("open a task in the drawer, edit it, and the changes are saved", async ({ p
 
   await page.getByRole("link", { name: /^Edit me/ }).click();
   await expect(page).toHaveURL(/[?&]task=[0-9a-f-]{36}/);
-  const dialog = page.getByRole("dialog");
+  // By name: the sheet it was added in may still be sliding away.
+  const dialog = page.getByRole("dialog", { name: "Task details" });
   await expect(dialog).toBeVisible();
 
   // Title saves when you leave the box.
