@@ -357,6 +357,49 @@ test("quick add has every task field: date, priority, notes and repeat", async (
   await expect(drawer.getByText(/^Every week on /)).toBeVisible();
 });
 
+test("the inline add field takes the next task without waiting for the last one", async ({
+  page,
+}) => {
+  await page.goto("/all");
+  await page.getByRole("button", { name: "New list" }).first().click();
+  await page.getByLabel("Name", { exact: true }).fill("Fast list");
+  await page.getByRole("button", { name: "Create list" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Fast list" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Hold back every save, and make the third one fail.
+  let sent = 0;
+  let letGo = () => {};
+  const released = new Promise<void>((resolve) => (letGo = resolve));
+  await page.route("**/lists/*", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    sent += 1;
+    const fails = sent === 3;
+    await released;
+    await (fails ? route.abort() : route.continue());
+  });
+
+  const add = page.getByRole("textbox", { name: "Add to Fast list" });
+  await add.click();
+  for (const title of ["First quick", "Second quick", "Third quick"]) {
+    await page.keyboard.type(title);
+    await page.keyboard.press("Enter");
+    await expect(add).toHaveValue("");
+    await expect(add).toBeFocused();
+    await expect(page.getByText(title, { exact: true })).toBeVisible();
+  }
+  letGo();
+
+  // The first two are in the list, in order. The third comes back to the field to try again.
+  await expect(page.getByRole("link", { name: /quick$/ })).toHaveText([
+    "First quick",
+    "Second quick",
+  ]);
+  await expect(add).toHaveValue("Third quick");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: /^Third quick/ })).toBeVisible();
+});
+
 test("the inline add field opens the full form with what was typed", async ({ page }) => {
   await page.goto("/all");
   await page
