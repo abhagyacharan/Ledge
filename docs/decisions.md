@@ -1165,3 +1165,12 @@ The "smaller improvements" of the audit. Measured on a laptop, old build against
 - **The service worker keeps the newest 150 build files.** Old releases piled up on the device for good. A build has about 135 files, so the current release always fits; the offline page and icons are never counted. It also turns on navigation preload, so the browser asks for a page while the worker starts. It still stores nothing but static files.
 - **The public pages are made once, at build** (welcome, install, pricing, terms, privacy, refunds, contact): 15 to 5 ms, and about 5 times as many a second. The root layout used to wait for a request only to read `BETTER_AUTH_URL` for the link preview, which made every page render per visit. The Docker build now gets the address as a build argument from `.env`. So **a changed address needs `docker compose up -d --build`**, not only `up -d`. Sign-in, sign-up and the app stay per request: they read the session and the settings.
 - **At `/` the public page is sent as `private, no-cache`** (`proxy.ts`). Ready-made pages say "keep me for a year" to shared caches, and the same address is Home after signing in. For the same reason the legal pages do not fetch `/` ahead.
+
+## 2027-01-01: Alerts, and a CI that starts the app
+
+The reliability items of the audit.
+
+- **Backups report to a watching service** (`BACKUP_PING_URL`, in `backup.sh`): the address after a good nightly backup, with `/fail` after a bad one. The service also emails when it hears nothing, which the server could never do about itself. Better Stack and Healthchecks.io use the same form. Only the nightly run reports: one made by hand, or by `deploy.sh`, could otherwise hide a missed night. A report that cannot be sent never fails the backup, and the address is never logged.
+- **The site is watched from outside**, on `/api/health`. No code: it was already right. An alert from the server itself was not built, because it stops when the server does. A GitHub scheduled job was not chosen: it runs late, and GitHub turns it off in a quiet repository.
+- **CI starts the real image** the way `deploy.sh` does (build, migrate an empty database, start, back up), which covers the production build. **The browser tests run in three parts.** Nothing is deployed from CI.
+- **The Journal's 24 px day dots are an expected failure** in `phone.mobile.spec.ts`, only for the tap size. Otherwise CI would always be red and a new failure would go unseen. The test turns red when the dots are fixed, so the mark cannot be forgotten.

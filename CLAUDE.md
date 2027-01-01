@@ -9,7 +9,7 @@ _If this block disagrees with the repo (git log, file tree, `package.json`), the
 - **Last updated:** 2027-01-01
 - **State:** **v1.0.0 is live** (URL in README) on Oracle Cloud Always Free (ARM, Docker Compose) behind a Cloudflare Tunnel, with Free and Premium plans through Razorpay (₹89 a month or ₹799 a year, India only; live since 2026-12-10), email verification, Google sign-in, nightly encrypted backups copied off the machine with rclone. Phases 0 to 19 are built and merged; the project is now in **maintenance**: open items are in §14.
 - **Modules:** Home; Tasks (overview, today, upcoming, all, completed, lists, Plans inside Tasks); Expense Tracker (summary, income, EMIs and loans, expenses, investments, salary cycle, monthly budget with safe to spend, repeating entries, subscription finder, rules that learn); Journal (optional PIN lock); voice capture in eleven languages; Plans (AI goal planner); task, bill and EMI reminders (Web Push); Ledge Wrapped (`/wrapped`); Settings in sections (account, sign-in and devices, appearance, money, voice and AI usage, journal lock, tasks, notifications, billing, export, feedback, delete); public site (`/welcome`, `/install`, `/pricing`, legal pages); owner view (`/admin`). Optional features switch on with their env vars (§11).
-- **Last verified test run:** 2027-01-01 (the phone speed changes: tasks open from their row, sheets load after the page, inline add, lighter title font; two focus fixes for the pop-up boxes): `typecheck` and `lint` clean, all 1,429 Vitest tests pass; e2e, both projects, full run on the final app code: 176 passed, 1 skipped, 2 failed (the Journal's 24 px day dots, §14, left for O; a test that expected only one sheet on screen, corrected after that run and its file rerun: 12 passed). Speed measured in a Chrome slowed to a phone. Not checked: a real phone (also the iPhone keyboard opening on a tap of +), the live server, real Groq, light mode by eye. Earlier runs are in git history.
+- **Last verified test run:** 2027-01-01 (the smaller speed improvements, backup alerts, the fuller CI): `typecheck` and `lint` clean, all 1,446 Vitest tests pass; e2e on Windows, both projects, final app code: 177 passed, 1 skipped, 1 failed (the Journal's 24 px day dots, §14, since marked as expected); e2e on Linux with the CI settings, in three parts: all passed, one on its second try (ran out of time; given more). The production image was built, migrated, started and backed up in an isolated copy. Not checked: the CI jobs on GitHub itself, a real phone, the live server, alerts through a real service, real Groq, light mode by eye. Earlier runs are in git history.
 - **Open blockers:** none.
 
 **Read on demand, not at session start:** `docs/decisions.md` (search it for the area you touch), `docs/reference/completed-phases.md` (what each finished phase promised), `docs/retrospective.md` (lessons from the build), `playbook/` (the reusable kit for future projects; not part of the app).
@@ -273,7 +273,7 @@ Keep this list equal to `package.json` scripts (§17).
 
 - **Required:** `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ALLOW_SIGNUP`, `TZ`, and for the Postgres container `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (must match `DATABASE_URL`; local port 5433).
 - **Optional, each turning a feature on:** `CLIENT_IP_HEADER` (`cf-connecting-ip` behind the tunnel); `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`; `RESEND_API_KEY` + `EMAIL_FROM`; `GROQ_API_KEY` (and `VOICE_FAKE`, `GROQ_TRANSCRIBE_MODEL`, `GROQ_PARSE_MODEL`, `VOICE_DAILY_LIMIT`); `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT`; `OWNER_EMAIL`; `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` + `RAZORPAY_WEBHOOK_SECRET` + `RAZORPAY_PLAN_ID` (and `RAZORPAY_PLAN_ID_YEARLY`).
-- **Server only** (`.env.production.example`): `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT`, `APP_PORT`, `BACKUP_AGE_RECIPIENT`; compose builds `DATABASE_URL` itself.
+- **Server only** (`.env.production.example`): `BACKUP_UID`, `BACKUP_GID`, `BACKUP_AT`, `APP_PORT`, `BACKUP_AGE_RECIPIENT`, `BACKUP_PING_URL` (alerts about the nightly backup); compose builds `DATABASE_URL` itself.
 - **Tests:** `TEST_DATABASE_URL`, else `ledge_test` on the same server.
 
 ---
@@ -287,6 +287,7 @@ Guides: `docs/guides/deploy-oracle.md` (where it runs now), `docs/guides/deploy.
 - Multi-stage `Dockerfile` (base, deps, builder, migrator, runner, backup) with Next.js standalone output; the runner is `node:26-alpine` as non-root user `ledge`. Builds natively on ARM.
 - `docker-compose.yml`: `db` (Postgres 18, named volume, port **not** published), `migrate` (one-shot, must succeed before `app` and `backup`), `app` (port bound to `127.0.0.1`), `backup` (nightly sidecar). No `cloudflared` in it (removed 2026-12-14). Each service has a `mem_limit` (db 512m, migrate 256m, app 768m, backup 256m) because the VM is shared with other apps.
 - Reached only through a Cloudflare Tunnel (no inbound ports; HTTPS for `secure` cookies). On the Oracle VM one connector serves every app there: it runs on its own in `~/oracle-tunnel/` with host networking, and Ledge's route is `http://localhost:3000`. Keep the `127.0.0.1:3000` mapping (a port change means changing the route too) and never start a cloudflared from Ledge. Rate limits read `CLIENT_IP_HEADER`, safe only because the app port is reachable through the tunnel alone.
+- The public pages are made at build and carry `BETTER_AUTH_URL`, so a changed address needs `up -d --build`.
 - `GET /api/health` returns 200 only if the database answers (503 otherwise). Migrations run as the one-shot service, never on web requests. Updates: `sh scripts/deploy.sh`.
 - Security headers in `next.config.ts` (CSP with `'unsafe-inline'` scripts because Next inlines small scripts, Razorpay Checkout allowed, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, COOP, Permissions-Policy, HSTS in production).
 
@@ -310,7 +311,8 @@ Guides: `docs/guides/deploy-oracle.md` (where it runs now), `docs/guides/deploy.
 
 - **Unit (Vitest):** parsers, recurrence, ordering, money, dates and time zones (DST and month-end cases), salary cycles (with a property test), plan status, billing state.
 - **Integration:** ownership for every user-owned table; CRUD against a real test database (not mocks); webhooks and limits.
-- **E2E (Playwright):** desktop and phone projects with an axe audit. **The full suite last passed on 2026-11-11**; several specs (sidebar, drawer, planner) need updating for later redesigns (§14). Site specs were run on 2026-12-03.
+- **E2E (Playwright):** desktop and phone projects with an axe audit. Runs in CI in three parts; the Journal's 24 px dots are marked as an expected failure (§14).
+- **CI** also builds and starts the production image, migrates an empty database and makes a backup, like `deploy.sh`. It deploys nothing.
 
 ---
 
@@ -335,10 +337,10 @@ All phases are built and merged; detail of each is in `docs/reference/completed-
 
 **Open items**
 
-- **Verification debt:** the e2e suite matches the app again (updated 2026-12-09, merged 2026-12-17) but is not in CI; the shortcuts test in `safety.spec.ts` fails now and then, in small runs too (`e` pressed after a tick does not open the task); light mode across Phases 17 to 19; the two reminder integration tests that fail at random in full runs.
+- **Verification debt:** the new CI jobs (production image, browser tests) have not run on GitHub yet; the shortcuts test in `safety.spec.ts` fails now and then, in small runs too (`e` pressed after a tick does not open the task); light mode across Phases 17 to 19; the two reminder integration tests that fail at random in full runs.
 - **Journal dots (O decides):** the 14 day dots on `/journal` are 24 px on a phone, under the 44 px rule (WCAG's minimum is 24 px). Options: larger dots for fewer days, a strip that scrolls, or accept 24 px as an exception to §8.
 - **Real-device and real-API checks (O):** push notifications on Android and an installed iPhone (badge, Done, Snooze, Paid, morning and evening nudges); the voice eval set against Groq (`tests/voice/eval.json`, never made); real speech in Hindi, Telugu and the other languages.
-- **Server (O):** a practice restore on the Oracle machine; Google branding verification (domain verified in Search Console 2026-12-10; retry after 24 hours).
+- **Server (O):** set up the alerts for the site, the backup and the offsite copy (`docs/guides/deploy.md` 9.5; nothing alerts until then); a practice restore on the Oracle machine; Google branding verification (domain verified in Search Console 2026-12-10; retry after 24 hours).
 - **Product (O decides):** bulk actions (Phase 10); payments from outside India (`docs/ideas.md`; options in `playbook/skills/go-live/runbooks/payments-international.md`); the rest of the money-first roadmap (`docs/specs/money-first-roadmap.md`).
 
 ---
