@@ -89,6 +89,7 @@ for (const scheme of SCHEMES) {
     });
 
     test("the add-entry dialogs on the expense tabs", async ({ page }) => {
+      test.slow(); // four pages and four audits: over 30 seconds on a busy machine
       for (const [path, button] of [
         ["/expenses/income", "Add income"],
         ["/expenses/emis", "Add EMI or loan payment"],
