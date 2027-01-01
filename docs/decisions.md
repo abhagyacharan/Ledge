@@ -1127,6 +1127,13 @@ O asked for a code graph so Claude finds code without reading many files. Picked
 - **Reason:** the Oracle VM is shared with the portfolio and Trackr, and Trackr's containers already have limits; without them a leak or a runaway query in Ledge could starve the other apps. Measured use on 2026-12-15: app 131 MiB, db 60 MiB, backup under 1 MiB at rest. The caps leave room for traffic spikes and the nightly `pg_dump`, gzip and `age`.
 - **If a limit is hit:** Docker kills the container and `restart: unless-stopped` brings it back; `docker inspect <container> --format '{{.State.OOMKilled}}'` shows it. Raise the limit rather than removing it. The image build is not limited (it does not run under these services).
 
+## 2026-12-30: The public site refined into one ruled page
+
+- **Decision:** `/welcome` and `/install` keep their look (palette, faces, app pictures, orange dots, section order, footer word) and are laid out again on one column with hairline rules. `docs/design/site.md` holds the findings, tokens and patterns; `site.css` was rewritten to them. Branch `feat/site-refine`.
+- **Reason:** O liked the vision of a bolder redesign ("The wall", on the unmerged branch `feat/site-the-wall`) but wanted it simple: use the existing site and refine it to the max. The old page had five left edges, an orange label and an italic word on every section, and 9 to 11 px text on laptops.
+- **Supersedes, from 2026-12-03:** the 80% `zoom` on laptops (it caused the tiny text; sections still fit a 1920 × 1080 screen), "See how it works" as the hero's main button (Start free leads, the other is a link beside it), and the eight roadmap cards.
+- **Cut:** the voice, one calm Home, email or Google, and your data cards (each repeated another section); the tour's fake browser bar; section labels; the "Building now" and "Coming soon" tags. "Being built now" became "Coming next", because nothing in the repo shows those three items being built.
+
 ## 2027-01-01: Four speed fixes on the server and in the database
 
 Measured with a made-up account of about three years (3,250 tasks, 229 of them open) on the laptop, old code against new on the same data. O asked for these four first; the phone-side items wait.
@@ -1178,3 +1185,9 @@ The reliability items of the audit.
 ## 2027-01-01: A closing sheet no longer swallows a shortcut
 
 Found by the first CI run on GitHub. The single-letter shortcuts did nothing while any dialog was on the page, and a sheet stays there while it slides away, so `q` pressed right after saving was lost. `dialogIsOpen()` (`src/lib/open-dialog.ts`) leaves out a dialog that is closing. Used for the letters only: the planner's Enter and Escape keep the stricter check, because those keys can close a dialog and would then also act on the page behind it. While the cursor is still in a field of the closing sheet, letters are still ignored.
+
+## 2027-01-01: The refined site, after O's look
+
+- **Decision:** O approved the refined site and asked for: hover animations on the navbar's Sign in and Start free; a smaller demo and bigger words in Capture; a livelier Coming next; the older tall pricing cards; more space between sections. Detail in `docs/design/site.md`.
+- **Coming next** is now three colour posters (orange, turmeric, coriander) and five pictures made of the hero's square dots. Supersedes the single ruled list of 2026-12-30.
+- **Pricing** is centred with two tall cards again. Supersedes the wide cards of 2026-12-30, and is the one section that leaves the shared left edge. The button still says "Start free" (the old one said "Start now"), so the action has one name everywhere.

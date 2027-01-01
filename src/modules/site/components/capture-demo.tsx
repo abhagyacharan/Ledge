@@ -135,7 +135,7 @@ export function CaptureDemo() {
   };
 
   return (
-    <div className="demo rv">
+    <div className="demo">
       <div className="demo-h">
         <div
           className="seg slide"
@@ -306,9 +306,14 @@ export function CaptureDemo() {
                 </span>
               )}
               <span className="sp" />
-              <button type="button" className="btn-line" onClick={() => run(example, false)}>
+              <button
+                type="button"
+                className="btn-line replay"
+                aria-label="Replay"
+                onClick={() => run(example, false)}
+              >
                 <Ico name="replay" size="s" />
-                Replay
+                <span>Replay</span>
               </button>
             </div>
           </div>

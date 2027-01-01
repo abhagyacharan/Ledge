@@ -69,10 +69,9 @@ export const HERO_CALLOUTS = {
 export type TourShot = { src: string; alt: string };
 export type TourTab = {
   label: string;
-  heading: [before: string, italic: string, after: string];
+  heading: string;
   line: string;
   points: { icon: IconName; text: string }[];
-  url: string;
   laptop: TourShot;
   phone: TourShot;
 };
@@ -80,17 +79,14 @@ export type TourTab = {
 export const TOUR: readonly TourTab[] = [
   {
     label: "Tasks & Plans",
-    heading: ["Write it once. Ledge ", "keeps", " track."],
+    heading: "Write it once. Ledge keeps track.",
     line: "Quick add, clear views, repeats and reminders, and plans for the bigger goals.",
     points: [
       { icon: "zap", text: "“pay rent tomorrow 5pm #home p1” fills itself in" },
-      { icon: "listChecks", text: "Today with overdue first, Upcoming, lists with progress" },
       { icon: "repeat", text: "Repeats and routines, with an end date if you want one" },
       { icon: "bell", text: "Reminders on your phone, with Done and Snooze" },
       { icon: "target", text: "Plans: describe a goal and get the steps, checked by you first" },
-      { icon: "search", text: "Ctrl K finds any task or payment" },
     ],
-    url: "Ledge · Tasks",
     laptop: {
       src: "/site/laptop-tasks.png",
       alt: "Ledge on a laptop: the Tasks overview with what's due today, overdue, the next 7 days, the plan and the lists with their progress",
@@ -102,7 +98,7 @@ export const TOUR: readonly TourTab[] = [
   },
   {
     label: "Money",
-    heading: ["Know what's ", "safe", " to spend."],
+    heading: "Know what's safe to spend.",
     line: "One tracker shaped like a real budgeting sheet, with the daily number on top.",
     points: [
       {
@@ -110,18 +106,12 @@ export const TOUR: readonly TourTab[] = [
         text: "Count by calendar month or by salary cycle, whichever fits your pay",
       },
       {
-        icon: "pie",
-        text: "Income, EMIs and loans, expenses and investments, by month or year",
-      },
-      {
         icon: "repeat",
         text: "Rent, salary and subscriptions come back each month for you to confirm",
       },
       { icon: "search", text: "Spots your subscriptions and their yearly total" },
-      { icon: "bell", text: "Bill and EMI reminders with Paid and Snooze" },
       { icon: "rupee", text: "“₹750 a day until salary”, after EMIs and bills still due" },
     ],
-    url: "Ledge · Money",
     laptop: {
       src: "/site/laptop-money.png",
       alt: "Ledge on a laptop: the money summary for the salary cycle, with safe to spend, the cash-flow chart and where the money went",
@@ -133,16 +123,14 @@ export const TOUR: readonly TourTab[] = [
   },
   {
     label: "Journal",
-    heading: ["The day writes ", "half", " of it."],
+    heading: "The day writes half of it.",
     line: "One private page per day, with what you did and spent already there.",
     points: [
       { icon: "circleCheck", text: "Tasks done and money spent, filled in for you" },
       { icon: "zap", text: "A streak for the days you write, with the last two weeks at a glance" },
       { icon: "smile", text: "An optional mood, from Rough to Great" },
-      { icon: "calendar", text: "A day picker to go back to any page" },
       { icon: "lock", text: "A PIN lock for the journal, if you want one" },
     ],
-    url: "Ledge · Journal",
     laptop: {
       src: "/site/laptop-journal.png",
       alt: "Ledge on a laptop: today's journal page with the day's facts, the mood and a few lines written",
@@ -252,31 +240,55 @@ export const TYPE_EXAMPLES = [
 
 /* ---------------- What's next (no dates, ever) ---------------- */
 
-export const NEXT_UP = [
+/** Which little picture a card shows (components/coming-next.tsx). */
+export type NextPicture = "sms" | "share" | "statement";
+export type AfterPicture = "worth" | "day" | "habits" | "past" | "week";
+
+export const NEXT_UP: readonly { title: string; text: string; picture: NextPicture }[] = [
   {
     title: "Bank SMS to Ledge",
     text: "Forward bank and UPI messages. Ledge reads the amount, payee and date into a To review pile. Nothing is saved until you confirm, and a payment never counts twice.",
+    picture: "sms",
   },
-  { title: "Share into Ledge", text: "On Android, share any message or text straight into Ledge." },
+  {
+    title: "Share into Ledge",
+    text: "On Android, share any message or text straight into Ledge.",
+    picture: "share",
+  },
   {
     title: "Statement import",
     text: "Drop a bank statement (CSV or Excel). Ledge maps the columns and skips what's already there.",
+    picture: "statement",
   },
-] as const;
+];
 
-export const AFTER_THAT = [
+export const AFTER_THAT: readonly { title: string; text: string; picture: AfterPicture }[] = [
   {
     title: "Net worth",
     text: "Investments and balances minus what's left on loans, month by month.",
+    picture: "worth",
   },
-  { title: "Daily plan", text: "“Plan today” in the morning, “Close the day” at night." },
-  { title: "Habits", text: "Streaks, “4 of 7 this week” and a heatmap of your year." },
-  { title: "On This Day", text: "Your journal page from a month and a year ago." },
+  {
+    title: "Daily plan",
+    text: "“Plan today” in the morning, “Close the day” at night.",
+    picture: "day",
+  },
+  {
+    title: "Habits",
+    text: "Streaks, “4 of 7 this week” and a heatmap of your year.",
+    picture: "habits",
+  },
+  {
+    title: "On This Day",
+    text: "Your journal page from a month and a year ago.",
+    picture: "past",
+  },
   {
     title: "Weekly review",
     text: "Every Sunday: tasks, routines, money and moods, with space to write.",
+    picture: "week",
   },
-] as const;
+];
 
 /* ---------------- Private by design ---------------- */
 

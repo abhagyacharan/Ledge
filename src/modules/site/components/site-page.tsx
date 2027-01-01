@@ -1,12 +1,13 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { BrandTile } from "@/components/shell/brand";
-import { AFTER_THAT, FAQS, HERO_CALLOUTS, NEXT_UP, SITE_LINKS, TRUST } from "../content";
+import { FAQS, HERO_CALLOUTS, SITE_LINKS, TRUST } from "../content";
 import { BeforeWith } from "./before-with";
 import { CaptureDemo } from "./capture-demo";
+import { ComingNext } from "./coming-next";
 import { Dither } from "./dither";
 import { FaqList } from "./faq-list";
-import { Ico, type IconName } from "./icons";
+import { Ico } from "./icons";
 import { PricingCards } from "./pricing-cards";
 import { SiteFooter } from "./site-footer";
 import { SiteMotion } from "./site-motion";
@@ -16,10 +17,10 @@ import { ThemedShot } from "./themed-shot";
 import { Tour } from "./tour";
 
 /**
- * The public page about Ledge, built from O's Claude Design canvas "Ledge site" (redesign,
- * 2026-12-02). Order: hero, the problem (Before / With), the product tour, capture, the bento grid,
- * what's next, pricing, private by design, FAQ, the final call to action and the footer.
- * Styles: ../site.css. Copy and facts: ../content.ts.
+ * The public page about Ledge. Order: hero, the problem (Before / With), the product tour, capture,
+ * the small things, coming next, pricing, private by design, FAQ, the final call to action and the
+ * footer. The layout rules (one column, ruled lists, one job per typeface) are in
+ * docs/design/site.md. Styles: ../site.css. Copy and facts: ../content.ts.
  */
 export function SitePage() {
   return (
@@ -29,14 +30,10 @@ export function SitePage() {
       <Hero />
       <Problem />
       <section className="panel" data-theme="dark" id="tour" aria-labelledby="h-tour">
-        <div className="dz tr" aria-hidden="true">
-          <Dither pattern="corner" at="tr" dot={4} opacity={0.44} speed={0.6} intensity={0.95} />
-        </div>
-        <div className="wrap sec">
+        <div className="wrap">
           <Tour
             intro={
               <>
-                <span className="eyebrow">The product</span>
                 <h2 className="h-sec" id="h-tour">
                   Plan it. Pay it. <span className="ser">Write</span> it down.
                 </h2>
@@ -49,27 +46,52 @@ export function SitePage() {
         </div>
       </section>
       <Capture />
-      <Bento />
-      <WhatsNext />
-      <Pricing />
-      <Trust />
-      <section className="sec center" id="faq" aria-labelledby="h-faq">
+      <SmallThings />
+      <ComingNext />
+      <section className="sec pricing" id="pricing" aria-labelledby="h-price">
         <div className="wrap">
-          <span className="eyebrow">FAQ</span>
-          <h2 className="h-sec" id="h-faq">
-            Questions, <span className="ser">answered</span>.
+          <h2 className="h-sec" id="h-price">
+            Free to start. Cheap to keep.
           </h2>
-          <FaqList items={FAQS} className="rv" />
+          <p className="lead">
+            Everything in Ledge is free. Premium takes the monthly caps off the AI.
+          </p>
+          <PricingCards />
+          <p className="p-under">
+            Payments by Razorpay; your card and UPI details never reach Ledge. Paid in Indian
+            rupees, for now from India only.
+          </p>
+        </div>
+      </section>
+      <Trust />
+      <section className="sec" id="faq" aria-labelledby="h-faq">
+        <div className="wrap margin-grid">
+          <div className="margin-h">
+            <h2 className="h-sec" id="h-faq">
+              Questions, answered.
+            </h2>
+            <a className="lnk" href={SITE_LINKS.contact}>
+              Ask something else
+              <Ico name="arrowRight" size="s" />
+            </a>
+          </div>
+          <FaqList items={FAQS} />
         </div>
       </section>
       <section className="band" aria-labelledby="h-band">
+        <div className="dz" aria-hidden="true">
+          <Dither pattern="corner" at="br" dot={5} opacity={0.5} speed={0.5} intensity={0.95} />
+        </div>
         <div className="wrap">
-          <h2 className="h-sec" id="h-band">
+          <h2 className="h-hero" id="h-band">
             Start today. <span className="ser">Thank yourself tomorrow.</span>
           </h2>
           <div className="ctas">
-            <Cta href={SITE_LINKS.start}>Start now</Cta>
-            <InstallLink />
+            <Cta href={SITE_LINKS.start}>Start free</Cta>
+            <a className="lnk" href={SITE_LINKS.install}>
+              How to install
+              <Ico name="arrowRight" size="s" />
+            </a>
           </div>
         </div>
       </section>
@@ -89,39 +111,26 @@ function Cta({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function InstallLink() {
-  return (
-    <a className="install-link" href={SITE_LINKS.install}>
-      <Ico name="phone" size="s" />
-      How to install
-    </a>
-  );
-}
-
 function Hero() {
   return (
     <header className="hero" id="top">
       {/* Three pieces so phones can put the phone right under the heading (O, 2026-12-03); wide
           screens keep the heading and the words together on the left. */}
       <div className="wrap hero-grid">
-        <div className="hero-l hero-t">
-          <h1 className="h-hero">
-            Your day and your money, in one <span className="ser">calm</span> place.
-          </h1>
-        </div>
+        <h1 className="h-hero hero-t">
+          Your day and your money, in one <span className="ser">calm</span> place.
+        </h1>
         <HeroPhone />
-        <div className="hero-l hero-b">
+        <div className="hero-b">
           <p className="lead">
             Tasks, plans, money and a daily journal that already know about each other.
           </p>
           <div className="ctas">
-            <a className="cta down" href="#tour">
+            <Cta href={SITE_LINKS.start}>Start free</Cta>
+            <a className="lnk" href="#tour">
               See how it works
-              <span className="arr">
-                <Ico name="arrowDown" />
-              </span>
+              <Ico name="arrowDown" size="s" />
             </a>
-            <InstallLink />
           </div>
         </div>
       </div>
@@ -129,50 +138,40 @@ function Hero() {
   );
 }
 
+/**
+ * The app's Home with two cards beside it. Each card sits where the picture is empty, or level with
+ * the row it explains, so neither covers anything worth reading.
+ */
 function HeroPhone() {
   const { reminder, safeToSpend } = HERO_CALLOUTS;
   return (
     <div className="hero-r">
-      <div className="dz" aria-hidden="true">
-        <Dither pattern="blob" dot={5} opacity={0.36} speed={0.72} intensity={0.95} />
-      </div>
-      <div className="phone">
-        <div className="screen">
-          <StatusBar />
-          <ThemedShot
-            className="shot-img"
-            src="/site/phone-home.png"
-            alt="Ledge's Home on a phone: a greeting, what's due today, money safe to spend until salary, the plan's next step and today's journal"
-            width={390}
-            height={844}
-            sizes="(max-width: 720px) 260px, 380px"
-            priority
-          />
+      <div className="hero-dev">
+        <div className="dz" aria-hidden="true">
+          <Dither pattern="blob" dot={5} opacity={0.42} speed={0.72} intensity={0.95} />
         </div>
-      </div>
-      <div className="co co-a" aria-hidden="true">
-        <div className="notif">
-          <BrandTile className="app" />
-          <span className="who">
-            <span>Ledge · Reminder</span>
-            <span>now</span>
-          </span>
-          <span className="what">{reminder.title}</span>
-          <div className="acts">
-            {reminder.actions.map((a) => (
-              <span key={a}>{a}</span>
-            ))}
+        <div className="phone">
+          <div className="screen">
+            <StatusBar />
+            <ThemedShot
+              className="shot-img"
+              src="/site/phone-home.png"
+              alt="Ledge's Home on a phone: a greeting, what's due today, money safe to spend until salary, the plan's next step and today's journal"
+              width={390}
+              height={844}
+              sizes="(max-width: 720px) 260px, 380px"
+              priority
+            />
           </div>
         </div>
-      </div>
-      <div className="co co-b" aria-hidden="true">
-        <p className="eb">Safe to spend</p>
-        <p className="big">
-          <span className="money">{safeToSpend.perDay}</span> a day
-        </p>
-        <p className="sub">
-          until salary · <span className="money">{safeToSpend.left}</span> left
-        </p>
+        <div className="co co-a" aria-hidden="true">
+          <Notif label="Reminder" time="now" what={reminder.title} actions={reminder.actions} />
+        </div>
+        <div className="co co-b" aria-hidden="true">
+          <p className="k">Safe to spend</p>
+          <p className="big">{safeToSpend.perDay} a day</p>
+          <p className="sub">{safeToSpend.left} left until salary</p>
+        </div>
       </div>
     </div>
   );
@@ -180,11 +179,11 @@ function HeroPhone() {
 
 function Problem() {
   return (
-    <section className="sec center" id="problem" aria-labelledby="h-problem">
+    <section className="sec" id="problem" aria-labelledby="h-problem">
       <div className="wrap">
-        <span className="eyebrow">The problem</span>
         <h2 className="h-sec" id="h-problem">
-          Your life is in <span className="hl">four</span> places. None of them talk.
+          Your life is in <span className="hl">four</span> places. <br />
+          None of them talk.
         </h2>
         <p className="lead">
           A to-do app, a spreadsheet you forget to update, a journal nobody opens and a goal in a
@@ -195,20 +194,20 @@ function Problem() {
             <>
               <div className="bw-h">
                 <h3>Before</h3>
-                <span className="p-eb">a Thursday evening</span>
+                <span className="side">Friday evening</span>
               </div>
               <div className="scrap tilt1">
                 <Ico name="bell" size="s" />
                 <span>
                   <b>To-do app</b> · 14 tasks overdue
                 </span>
-                <span className="p-eb">ignored</span>
+                <span className="side">ignored</span>
               </div>
               <div className="scrap block tilt2">
                 <div className="row">
                   <Ico name="sheet" size="s" />
                   <b>Expenses 2026.xlsx</b>
-                  <span className="p-eb">last edited 19 days ago</span>
+                  <span className="side">last edited 19 days ago</span>
                 </div>
                 <div className="xls" aria-hidden="true">
                   <span>01/11</span>
@@ -224,14 +223,14 @@ function Problem() {
                 <span>
                   <b>Notes app</b> · Journal 2026
                 </span>
-                <span className="p-eb">last entry in September</span>
+                <span className="side">last entry in September</span>
               </div>
               <div className="scrap tilt4">
                 <Ico name="file" size="s" />
                 <span>
                   <b>Notes app</b> · “learn freelancing”
                 </span>
-                <span className="p-eb">last opened in March</span>
+                <span className="side">last opened in March</span>
               </div>
               <p className="cap">Each tool knows one thing. Nobody knows how the day went.</p>
             </>
@@ -240,7 +239,7 @@ function Problem() {
             <>
               <div className="bw-h">
                 <h3>With Ledge</h3>
-                <span className="p-eb">Journal · Fri, 27 Nov</span>
+                <span className="side">Journal · Fri, 27 Nov</span>
               </div>
               <div className="fact">
                 <Ico name="circleCheck" />
@@ -288,71 +287,50 @@ function Problem() {
 
 function Capture() {
   return (
-    <section className="say inset" data-theme="dark" id="capture" aria-labelledby="h-say">
-      <div className="dz br" aria-hidden="true">
-        <Dither pattern="corner" at="br" dot={4} opacity={0.42} speed={0.6} intensity={0.85} />
-      </div>
+    <section className="sec" id="capture" aria-labelledby="h-say">
       <div className="wrap say-grid">
-        <div>
-          <span className="eyebrow">Try it, right here</span>
+        <div className="say-t">
           <h2 className="h-sec" id="h-say">
-            Say it. Or <span className="ser">type</span> it.
+            Say it. <br />
+            Or type it.
           </h2>
           <p className="lead">
             Hold the + button and talk, or type one line. Ledge turns it into tasks, expenses and
             EMIs, and shows you exactly what it understood.
           </p>
-          <ul className="points">
-            <li>
-              <span className="n">01</span>Hold + for half a second
-            </li>
-            <li>
-              <span className="n">02</span>Check the cards, then add
-            </li>
-            <li>
-              <span className="n">03</span>One Undo takes it all back
-            </li>
-          </ul>
+          <ol className="steps">
+            <li>Hold + for half a second</li>
+            <li>Check the cards, then add</li>
+            <li>One Undo takes it all back</li>
+          </ol>
           <p className="note">
-            <Ico name="lock" size="s" />
-            Nothing is saved until you tap Add.
+            Nothing is saved until you tap Add. Speak in English, Hindi, Telugu, Tamil and seven
+            more languages.
           </p>
         </div>
-        <div>
-          <CaptureDemo />
-          <p className="langs">
-            <Ico name="globe" size="s" />
-            Speak in English, Hindi, Telugu, Tamil and seven more languages.
-          </p>
-        </div>
+        <CaptureDemo />
       </div>
     </section>
   );
 }
 
 function Card({
-  icon,
   title,
-  big,
   className,
   children,
   visual,
 }: {
-  icon: IconName;
   title: string;
-  big?: boolean;
-  /** A hook for the phone layout (site.css), e.g. "wr" for Wrapped. */
   className?: string;
   children: ReactNode;
   visual?: ReactNode;
 }) {
   return (
-    <div className={["bc", big && "big", className].filter(Boolean).join(" ")}>
-      <span className="ic">
-        <Ico name={icon} />
-      </span>
-      <h3>{title}</h3>
-      <p>{children}</p>
+    <div className={["bc", className].filter(Boolean).join(" ")}>
+      <div className="bc-t">
+        <h3>{title}</h3>
+        <p>{children}</p>
+      </div>
       {visual}
     </div>
   );
@@ -367,7 +345,7 @@ function Notif({
   label: string;
   time: string;
   what: ReactNode;
-  actions?: [string, string];
+  actions?: readonly string[];
 }) {
   return (
     <div className="notif">
@@ -379,172 +357,50 @@ function Notif({
       <span className="what">{what}</span>
       {actions && (
         <div className="acts">
-          <span>{actions[0]}</span>
-          <span>{actions[1]}</span>
+          {actions.map((a) => (
+            <span key={a}>{a}</span>
+          ))}
         </div>
       )}
     </div>
   );
 }
 
-function Bento() {
+/** Six things the rest of the page doesn't already say, each shown rather than given an icon. */
+function SmallThings() {
   return (
-    <section className="sec center" id="everything" aria-labelledby="h-bento">
+    <section className="sec" id="everything" aria-labelledby="h-bento">
       <div className="wrap">
-        <span className="eyebrow">Everywhere in Ledge</span>
         <h2 className="h-sec" id="h-bento">
-          The small things, done <span className="ser">properly</span>.
+          The small things, done properly.
         </h2>
-        <div className="bento rv">
+        <div className="bento">
           <Card
-            icon="sparkle"
-            title="Ledge Wrapped"
-            big
-            className="wr"
-            visual={
-              <div className="bc-vis">
-                <Image
-                  className="wrapped"
-                  src="/site/wrapped-card.png"
-                  alt="A Ledge Wrapped share card: the year in tasks done, streaks, savings rate and journal days, with no amounts"
-                  width={1080}
-                  height={1350}
-                  sizes="300px"
-                />
-              </div>
-            }
-          >
-            Your year as a story: tasks done, longest streak, savings rate, journal days and moods.
-            The share card shows no amounts unless you turn them on.
-          </Card>
-          <Card
-            icon="mic"
-            title="Voice in 11 languages"
-            visual={
-              <div className="mv" aria-hidden="true">
-                <div className="meter mv-meter">
-                  {Array.from({ length: 14 }, (_, i) => (
-                    <i key={i} />
-                  ))}
-                </div>
-              </div>
-            }
-          >
-            English, Hindi, Telugu and eight more. The audio is never stored.
-          </Card>
-          <Card
-            icon="home"
-            title="One calm Home"
-            visual={
-              <div className="mv" aria-hidden="true">
-                <div className="mv-home">
-                  <span className="g">Good evening</span>
-                  <span className="r">
-                    <i className="a" />2 due today
-                  </span>
-                </div>
-              </div>
-            }
-          >
-            A greeting, what&apos;s due, money left and today&apos;s journal.
-          </Card>
-          <div className="bc">
-            <span className="ic">
-              <Ico name="phone" />
-            </span>
-            <h3>Installs like an app</h3>
-            <p>Add it to your home screen, no app store needed. It opens full screen.</p>
-            <a className="bc-link" href={SITE_LINKS.install}>
-              How to install
-              <Ico name="arrowRight" size="s" />
-            </a>
-          </div>
-          <Card
-            icon="moon"
-            title="Light and dark"
-            visual={
-              <div className="mv" aria-hidden="true">
-                <div className="mv-theme">
-                  <div className="half">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                  <div className="half dk2">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                </div>
-              </div>
-            }
-          >
-            Follows your phone&apos;s setting, or pick one. Calm colours either way.
-          </Card>
-          <Card
-            icon="signIn"
-            title="Email or Google"
-            visual={
-              <div className="mv mv-auth" aria-hidden="true">
-                <span>
-                  <Ico name="mail" size="s" />
-                  Email
-                </span>
-                <span>
-                  <Ico name="user" size="s" />
-                  Google
-                </span>
-              </div>
-            }
-          >
-            Sign in either way, on any device.
-          </Card>
-          <Card
-            icon="download"
-            title="Your data, your exit"
-            visual={
-              <div className="mv mv-data" aria-hidden="true">
-                <span className="chip ring">JSON</span>
-                <span className="chip ring">CSV</span>
-                <span className="chip ring">PDF</span>
-                <span className="dl">
-                  <Ico name="arrowDownShort" size="s" />
-                </span>
-              </div>
-            }
-          >
-            Export everything, any time. Delete your account and it all goes.
-          </Card>
-          <Card
-            icon="bell"
             title="Reminders, even with Ledge closed"
-            big
             className="rem"
             visual={
-              <div className="bc-vis" aria-hidden="true">
-                <div className="stack">
-                  <Notif
-                    label="Ledge · Reminder"
-                    time="5:00 pm"
-                    what="Pay rent"
-                    actions={["Done", "Snooze"]}
-                  />
-                  <Notif
-                    label="Ledge · EMI due today"
-                    time="9:00 am"
-                    what={
-                      <>
-                        Bike loan · <span className="money">₹7,000</span>
-                      </>
-                    }
-                    actions={["Paid", "Snooze"]}
-                  />
-                  <Notif
-                    label="Ledge · This morning"
-                    time="9:00 am"
-                    what="3 tasks today: Gym, Call mom, Water plants"
-                  />
-                </div>
+              <div className="stack rv" aria-hidden="true">
+                <Notif
+                  label="Reminder"
+                  time="5:00 pm"
+                  what="Pay rent"
+                  actions={["Done", "Snooze"]}
+                />
+                <Notif
+                  label="EMI due today"
+                  time="9:00 am"
+                  what={
+                    <>
+                      Bike loan · <span className="money">₹7,000</span>
+                    </>
+                  }
+                  actions={["Paid", "Snooze"]}
+                />
+                <Notif
+                  label="This morning"
+                  time="9:00 am"
+                  what="3 tasks today: Gym, Call mom, Water plants"
+                />
               </div>
             }
           >
@@ -552,109 +408,73 @@ function Bento() {
             tasks with a date but no time.
           </Card>
           <Card
-            icon="undo"
+            title="Ledge Wrapped"
+            className="wr"
+            visual={
+              <Image
+                className="wrapped"
+                src="/site/wrapped-card.png"
+                alt="A Ledge Wrapped share card: the year in tasks done, streaks, savings rate and journal days, with no amounts"
+                width={1080}
+                height={1350}
+                sizes="280px"
+              />
+            }
+          >
+            Your year as a story: tasks done, longest streak, savings rate and moods. The share card
+            shows no amounts unless you turn them on.
+          </Card>
+          <Card
+            title="Installs like an app"
+            visual={
+              <a className="lnk mv" href={SITE_LINKS.install}>
+                How to install
+                <Ico name="arrowRight" size="s" />
+              </a>
+            }
+          >
+            Add it to your home screen, no app store needed. It opens full screen.
+          </Card>
+          <Card
+            title="Light and dark"
+            className="half"
+            visual={
+              <div className="mv mv-theme" aria-hidden="true">
+                <span className="lt">
+                  <Ico name="sun" size="s" />
+                </span>
+                <span className="dkk">
+                  <Ico name="moon" size="s" />
+                </span>
+              </div>
+            }
+          >
+            Follows your phone&apos;s setting, or pick one. Calm colours either way.
+          </Card>
+          <Card
             title="Undo and Trash"
+            className="half"
             visual={
               <div className="mv mv-undo" aria-hidden="true">
-                <span className="toast">
-                  <span>Task deleted</span>
-                  <span className="undo">Undo</span>
-                </span>
-                <span className="cd">
-                  <i />
-                </span>
+                <span>Deleted</span>
+                <span className="undo">Undo</span>
               </div>
             }
           >
             Undo on every delete. Trash keeps things for 30 days.
           </Card>
           <Card
-            icon="command"
             title="Ctrl K for everything"
+            className="keys"
             visual={
               <div className="mv mv-keys" aria-hidden="true">
-                <span className="key">Ctrl</span>
-                <span className="key k2">K</span>
-                <span className="lbl">Search everything</span>
+                <kbd>Ctrl</kbd>
+                <kbd>K</kbd>
               </div>
             }
           >
-            Jump to any page, find any task or payment, and keep your hands on the keyboard.
+            Jump to any page, or find any task or payment, without leaving the keyboard.
           </Card>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function WhatsNext() {
-  return (
-    <section className="wrap next" id="next" aria-labelledby="h-next">
-      <span className="eyebrow">What&apos;s next</span>
-      <h2 className="h-sm" id="h-next">
-        Being built <span className="ser">now</span>.
-      </h2>
-      <div className="ng rv">
-        <h3 className="ng-lab">Next up</h3>
-        <ul className="ngrid">
-          {NEXT_UP.map((item) => (
-            <li key={item.title} className="nc now">
-              <div className="dz" aria-hidden="true">
-                <Dither
-                  pattern="corner"
-                  at="tr"
-                  pulse
-                  dot={4}
-                  opacity={0.5}
-                  speed={0.8}
-                  intensity={0.7}
-                />
-              </div>
-              <span className="soon now">Building now</span>
-              <b>{item.title}</b>
-              <span>{item.text}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="ng rv">
-        <h3 className="ng-lab">After that</h3>
-        <ul className="ngrid five">
-          {AFTER_THAT.map((item) => (
-            <li key={item.title} className="nc">
-              <span className="soon later">Coming soon</span>
-              <b>{item.title}</b>
-              <span>{item.text}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-function Pricing() {
-  return (
-    <section
-      className="sec center"
-      id="pricing"
-      aria-labelledby="h-price"
-      style={{ paddingTop: 0 }}
-    >
-      <div className="wrap">
-        <span className="eyebrow">Pricing</span>
-        <h2 className="h-sec" id="h-price">
-          Free to start. <span className="ser">Cheap</span> to keep.
-        </h2>
-        <p className="lead">
-          Everything in Ledge is free. Premium takes the monthly caps off the AI.
-        </p>
-        <PricingCards />
-        <div className="p-under">
-          <span>
-            Cancel any time. Payments by Razorpay; your card and UPI details never reach Ledge. Paid
-            in Indian rupees, for now from India only.
-          </span>
         </div>
       </div>
     </section>
@@ -663,21 +483,16 @@ function Pricing() {
 
 function Trust() {
   return (
-    <section className="wrap" aria-labelledby="h-trust">
-      <div className="trust-wrap">
-        <div>
-          <span className="eyebrow">Private by design</span>
-          <h2 className="h-sm" id="h-trust">
-            Yours, and only yours.
-          </h2>
-        </div>
-        <ul className="trust rv">
+    <section className="sec" aria-labelledby="h-trust">
+      <div className="wrap">
+        <h2 className="h-sec" id="h-trust">
+          Yours, and only yours.
+        </h2>
+        <ul className="trust">
           {TRUST.map((t) => (
-            <li key={t.text} className="tru-i">
-              <span className="ic">
-                <Ico name={t.icon} />
-              </span>
-              <span>{t.text}</span>
+            <li key={t.text}>
+              <Ico name={t.icon} size="l" />
+              {t.text}
             </li>
           ))}
         </ul>

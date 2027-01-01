@@ -44,7 +44,6 @@ export function Dither({
   opacity = 1,
   speed = 0.6,
   intensity = 0.85,
-  pulse = false,
 }: {
   pattern: Pattern;
   at?: Corner;
@@ -52,7 +51,6 @@ export function Dither({
   opacity?: number;
   speed?: number;
   intensity?: number;
-  pulse?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -102,7 +100,6 @@ export function Dither({
         const fv = Math.max(0, Math.min(1, (1 - cv) / 0.35));
         b *= fu * fu * (3 - 2 * fu) * (fv * fv * (3 - 2 * fv));
       }
-      if (pulse) b *= 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 4));
       return b;
     };
 
@@ -166,7 +163,7 @@ export function Dither({
       ro.disconnect();
       io.disconnect();
     };
-  }, [pattern, at, dot, speed, intensity, pulse]);
+  }, [pattern, at, dot, speed, intensity]);
 
   return (
     <canvas

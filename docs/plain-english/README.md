@@ -47,7 +47,7 @@ The work was done in steps called phases. A phase is "done" only when its checkl
 
 - [Salary cycle](salary-cycle.md): count money from one payday to the next instead of by calendar month, set up once, with your logged salary moving the start (30 November 2026).
 - [The new Settings](settings.md): one section at a time, the profile picture, devices, change password, the Google button under the form, and no tab bar on Settings on a phone (23 November 2026).
-- [The public site](public-site.md): what signed-out visitors see at Ledge's address and the Install page, rebuilt from your new design (21 November 2026, redesigned 3 December 2026).
+- [The public site](public-site.md): what signed-out visitors see at Ledge's address and the Install page, rebuilt from your new design (21 November 2026, redesigned 3 December 2026, refined 30 December 2026).
 - [How the tests work](how-tests-work.md): where test data comes from, why tests were slow, and how they were sped up.
 - [What comes next](whats-next.md): what is still open after the launch, and the ideas that might come later (updated 9 December 2026).
 - [Glossary](glossary.md): plain meanings of technical words.

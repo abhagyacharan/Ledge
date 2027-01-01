@@ -8,13 +8,12 @@ import { ThemeSwitch } from "./theme-switch";
 
 /**
  * The site's nav, no pill (O's design, 2026-12-02): the logo on the left, the links floating as
- * plain text in the middle, the light and dark button, Sign in and Start free on the right. Transparent at the top of the page;
- * once the page scrolls it gets the canvas colour and a hairline under it. It slides away while you
- * scroll down to read and comes back on the first scroll up. On phones the links move into a
- * full-width sheet behind a menu button.
- *
- * `base` is where the section links point: "" on the home page (same-page jumps), "/welcome" on
- * /install so they lead back to the home page's sections for everyone, signed in or not.
+ * plain text in the middle, the light and dark button, Sign in and Start free on the right. Sign in
+ * is plain text, so Start free is the one button. On hover Sign in gets the logo's orange rule and
+ * Start free opens a dark circle with an arrow, the hero button's colours swapped. Transparent at the top of the page; once the page
+ * scrolls it gets the canvas colour and a hairline under it. It slides away while you scroll down
+ * to read and comes back on the first scroll up. On phones the links move into a full-width sheet
+ * behind a menu button.
  */
 export function SiteNav({ base = "", current }: { base?: string; current?: "install" }) {
   const [scrolled, setScrolled] = useState(false);
@@ -93,10 +92,13 @@ export function SiteNav({ base = "", current }: { base?: string; current?: "inst
           <div className="nright2">
             <ThemeSwitch />
             <a className="signin" href={SITE_LINKS.signIn}>
-              Sign in
+              <span>Sign in</span>
             </a>
             <a className="startbtn" href={SITE_LINKS.start}>
-              Start free
+              <span>Start free</span>
+              <span className="go" aria-hidden="true">
+                <Ico name="arrowRight" size="s" />
+              </span>
             </a>
             <button
               className="menubtn2"
