@@ -324,3 +324,14 @@ You sent fifteen changes in one message. Here is each one in plain words.
 ## Dark by default (7 December 2026)
 
 You asked for Ledge to open in dark mode. It used to copy your phone or computer setting (light in the day for most people). Now it starts dark everywhere. You can still choose Light, or System (copy the device), in Settings › Appearance or with the theme button, and that browser remembers your choice. New accounts are saved as Dark, so Settings shows the right word. One catch: a browser where you had already picked System or Light keeps that choice, so on those, pick Dark once. The public page about Ledge will open dark too once its redesign is merged; until then it stays light.
+
+## Faster on a phone (2027-01-01)
+
+- **Opening a task no longer waits for the server.** The row you tap already knows the title, notes, date and priority, so the details slide in straight away with those. The reminder and the full list of subtasks arrive a moment later. Closing is immediate too.
+- **"Saved" can be trusted.** The small word at the top of the details now says "Saving…" until every change has really reached the server.
+- **Pages start with less to download.** The forms you might open (add a task, log a transaction, voice, the command box) used to load with every page. Now the page comes first and the forms follow quietly behind it. If you tap one before it has arrived, it opens as soon as it does.
+- **Adding several tasks in a row.** The "Add a task" line at the bottom of a list empties the moment you press Enter, so you can keep typing. If one cannot be saved, its words come back.
+- **Small boxes stay open.** If you picked a date and opened Repeat very quickly, the Repeat box could close by itself. It no longer does.
+- **A lighter title font.** The same letters, in a file a little over half the size.
+
+Checked with automatic tests and a computer pretending to be a slow phone. **Not checked:** a real phone, and the iPhone keyboard opening when you tap +.
