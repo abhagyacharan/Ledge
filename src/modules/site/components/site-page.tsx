@@ -1,9 +1,10 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { BrandTile } from "@/components/shell/brand";
-import { AFTER_THAT, FAQS, HERO_CALLOUTS, NEXT_UP, SITE_LINKS, TRUST } from "../content";
+import { FAQS, HERO_CALLOUTS, SITE_LINKS, TRUST } from "../content";
 import { BeforeWith } from "./before-with";
 import { CaptureDemo } from "./capture-demo";
+import { ComingNext } from "./coming-next";
 import { Dither } from "./dither";
 import { FaqList } from "./faq-list";
 import { Ico } from "./icons";
@@ -480,39 +481,6 @@ function SmallThings() {
             Jump to any page, or find any task or payment, without leaving the keyboard.
           </Card>
         </div>
-      </div>
-    </section>
-  );
-}
-
-function ComingNext() {
-  return (
-    <section className="sec" id="next" aria-labelledby="h-next">
-      <div className="wrap margin-grid">
-        <div className="margin-h">
-          <h2 className="h-sec" id="h-next">
-            Coming next.
-          </h2>
-        </div>
-        <dl className="rows">
-          {NEXT_UP.map((item) => (
-            <div key={item.title}>
-              <dt>{item.title}</dt>
-              <dd>{item.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <div className="wrap margin-grid after">
-        <h3>After that</h3>
-        <dl className="rows quiet">
-          {AFTER_THAT.map((item) => (
-            <div key={item.title}>
-              <dt>{item.title}</dt>
-              <dd>{item.text}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </section>
   );

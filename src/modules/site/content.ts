@@ -240,31 +240,55 @@ export const TYPE_EXAMPLES = [
 
 /* ---------------- What's next (no dates, ever) ---------------- */
 
-export const NEXT_UP = [
+/** Which little picture a card shows (components/coming-next.tsx). */
+export type NextPicture = "sms" | "share" | "statement";
+export type AfterPicture = "worth" | "day" | "habits" | "past" | "week";
+
+export const NEXT_UP: readonly { title: string; text: string; picture: NextPicture }[] = [
   {
     title: "Bank SMS to Ledge",
     text: "Forward bank and UPI messages. Ledge reads the amount, payee and date into a To review pile. Nothing is saved until you confirm, and a payment never counts twice.",
+    picture: "sms",
   },
-  { title: "Share into Ledge", text: "On Android, share any message or text straight into Ledge." },
+  {
+    title: "Share into Ledge",
+    text: "On Android, share any message or text straight into Ledge.",
+    picture: "share",
+  },
   {
     title: "Statement import",
     text: "Drop a bank statement (CSV or Excel). Ledge maps the columns and skips what's already there.",
+    picture: "statement",
   },
-] as const;
+];
 
-export const AFTER_THAT = [
+export const AFTER_THAT: readonly { title: string; text: string; picture: AfterPicture }[] = [
   {
     title: "Net worth",
     text: "Investments and balances minus what's left on loans, month by month.",
+    picture: "worth",
   },
-  { title: "Daily plan", text: "“Plan today” in the morning, “Close the day” at night." },
-  { title: "Habits", text: "Streaks, “4 of 7 this week” and a heatmap of your year." },
-  { title: "On This Day", text: "Your journal page from a month and a year ago." },
+  {
+    title: "Daily plan",
+    text: "“Plan today” in the morning, “Close the day” at night.",
+    picture: "day",
+  },
+  {
+    title: "Habits",
+    text: "Streaks, “4 of 7 this week” and a heatmap of your year.",
+    picture: "habits",
+  },
+  {
+    title: "On This Day",
+    text: "Your journal page from a month and a year ago.",
+    picture: "past",
+  },
   {
     title: "Weekly review",
     text: "Every Sunday: tasks, routines, money and moods, with space to write.",
+    picture: "week",
   },
-] as const;
+];
 
 /* ---------------- Private by design ---------------- */
 

@@ -142,6 +142,10 @@
   color: #f2f4f1;
 }
 
+:root.dark .lg {
+  --dhaniya: #35b07c;
+}
+
 :root.dark .lg .themebtn .tb-sun {
   opacity: 0;
   transform: rotate(90deg) scale(0.6);
@@ -167,6 +171,10 @@ html:has(.lg) {
   --ui: var(--font-sans), system-ui, sans-serif;
   --mono: var(--font-plex-mono), ui-monospace, monospace;
   --serif: var(--font-serif), Georgia, serif;
+
+  /* Two spices beside the orange, only in Coming next: turmeric and coriander */
+  --haldi: #ffc53a;
+  --dhaniya: #17825a;
 
   /* One column: every section, the nav and the footer start on the same edge. */
   --gut: clamp(20px, 5.6cqw, 80px);
@@ -1668,49 +1676,326 @@ html:has(.lg) {
     }
   }
 
-  /* ---------- Coming next: ruled rows ---------- */
-  & .rows {
-    margin: 0;
-    & > div {
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
-      gap: 24px;
-      padding: 22px 0;
-      border-top: 1px solid var(--rule);
-    }
-    & dt {
-      font: 600 19px/1.4 var(--fig);
-      letter-spacing: -0.01em;
-    }
-    & dd {
-      margin: 0;
-      font: 400 16px/1.55 var(--ui);
-      color: var(--soft);
-    }
-  }
+  /* ---------- Coming next: three posters, then five pictures in dots ---------- */
+  & .posters,
   & .after {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  & .posters {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
     margin-top: var(--head);
+  }
+  /* Printed colours: the same in light and dark */
+  & .poster {
+    --paper: #fffdf8;
+    --print: #121514;
+    grid-column: span 3;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    min-height: 460px;
+    padding: 28px;
+    border-radius: var(--r-panel);
+    color: var(--print);
+    overflow: hidden;
     & h3 {
-      font: 600 var(--t-sub) / 1.15 var(--fig);
+      font: 700 var(--t-sub) / 1.12 var(--fig);
       letter-spacing: -0.02em;
-      margin: 12px 0 0;
-      color: var(--soft);
+      margin: 0;
+    }
+    & p {
+      margin: 0;
+    }
+    & h3 + p {
+      font: 400 16px/1.5 var(--ui);
+      margin-top: 10px;
     }
   }
-  & .rows.quiet {
-    & > div {
-      padding: 13px 0;
+  & .p-sms {
+    grid-column: span 6;
+    padding: 36px;
+    background: #f5793a;
+    & h3 {
+      font-size: clamp(28px, 2.8cqw, 40px);
     }
-    & dt {
-      font: 500 16px/1.55 var(--ui);
-      letter-spacing: 0;
+    & h3 + p {
+      max-width: 34em;
     }
-    & dd {
-      text-wrap-style: balance;
+  }
+  & .p-share {
+    background: var(--haldi);
+  }
+  & .p-statement {
+    background: #0e5f42;
+    color: #f4f8ef;
+  }
+  & .po-pic {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  & .po-k {
+    display: block;
+    font: 500 13px/1.3 var(--ui);
+    color: #5b5f66;
+  }
+  & .sms,
+  & .slip,
+  & .msg,
+  & .csv {
+    background: var(--paper);
+    color: var(--print);
+  }
+  & .sms {
+    width: min(100%, 430px);
+    padding: 16px 20px 18px;
+    border-radius: 22px 22px 22px 6px;
+    font: 400 18px/1.6 var(--ui);
+    & p {
+      margin-top: 4px;
+    }
+    & mark {
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: inherit;
+      font-weight: 600;
+      white-space: nowrap;
+      background: linear-gradient(var(--haldi), var(--haldi)) 0 0 / 100% 100% no-repeat;
+      transition: background-size 0.45s var(--ease) 0.3s;
+    }
+    & mark:nth-of-type(2) {
+      transition-delay: 0.55s;
+    }
+    & mark:nth-of-type(3) {
+      transition-delay: 0.8s;
+    }
+  }
+  & .slip {
+    align-self: flex-end;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: min(88%, 340px);
+    margin-top: -6px;
+    padding: 14px 14px 14px 20px;
+    border-radius: 18px;
+    box-shadow: 0 16px 32px -14px rgba(70, 22, 0, 0.55);
+    transition:
+      transform 0.5s var(--ease) 1.05s,
+      opacity 0.3s 1.05s;
+    & b {
+      display: block;
+      font: 600 17px/1.3 var(--ui);
+    }
+    & .money {
+      margin-left: auto;
+      font-size: 18px;
+    }
+    & .ok {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #0e5f42;
+      color: #fff;
+    }
+  }
+  & .msg {
+    align-self: flex-start;
+    padding: 14px 18px;
+    border-radius: 20px 20px 20px 6px;
+    font: 500 16px/1.45 var(--ui);
+  }
+  & .share-to {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 260px;
+    margin-top: 28px;
+    & > i {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: rgba(18, 21, 20, 0.14);
+    }
+    & .lt {
+      display: grid;
+      border-radius: 13px;
+      box-shadow: 0 14px 24px -10px rgba(80, 50, 0, 0.7);
+      transition: transform 0.5s var(--ease) 0.4s;
+    }
+  }
+  & .csv {
+    padding: 14px 16px 6px;
+    border-radius: 16px;
+    & .r {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+      border-top: 1px solid rgba(18, 21, 20, 0.12);
+      font: 500 14px var(--ui);
+    }
+    & .po-k {
+      margin-bottom: 10px;
+    }
+    & .known {
+      color: #5b5f66;
+      text-decoration: line-through;
+    }
+    & .tk {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: #0e5f42;
+      color: #fff;
+      transition: transform 0.4s var(--ease) 0.3s;
+    }
+    & .r:nth-of-type(2) .tk {
+      transition-delay: 0.42s;
+    }
+    & .r:nth-of-type(3) .tk {
+      transition-delay: 0.54s;
+    }
+    & .r:nth-of-type(4) .tk {
+      transition-delay: 0.66s;
+    }
+    & .known .tk {
+      background: rgba(18, 21, 20, 0.1);
+      color: #5b5f66;
+    }
+  }
+  /* Where each picture starts, before it scrolls in */
+  & .poster.out {
+    & mark {
+      background-size: 0 100%;
+    }
+    & .slip {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    & .lt {
+      transform: translateY(14px) scale(0.7);
+    }
+    & .tk {
+      transform: scale(0);
+    }
+  }
+  /* Hover plays it again */
+  @media (hover: hover) {
+    & .poster:hover {
+      & mark {
+        animation: lg-mark 0.45s var(--ease) both;
+      }
+      & mark:nth-of-type(2) {
+        animation-delay: 0.2s;
+      }
+      & mark:nth-of-type(3) {
+        animation-delay: 0.4s;
+      }
+      & .slip {
+        animation: lg-slip 0.45s var(--ease) 0.55s;
+      }
+      & .lt {
+        animation: lg-hop 0.6s var(--ease);
+      }
+      & .tk {
+        animation: lg-tick 0.35s var(--ease) both;
+      }
+      & .r:nth-of-type(2) .tk {
+        animation-delay: 0.1s;
+      }
+      & .r:nth-of-type(3) .tk {
+        animation-delay: 0.2s;
+      }
+      & .r:nth-of-type(4) .tk {
+        animation-delay: 0.3s;
+      }
+    }
+    & .after li:hover .px g {
+      animation: lg-px 0.5s var(--ease) calc(var(--c) * 22ms);
     }
   }
 
-  /* ---------- Pricing ---------- */
+  & .after-h {
+    font: 600 var(--t-sub) / 1.15 var(--fig);
+    letter-spacing: -0.02em;
+    margin: 56px 0 24px;
+  }
+  & .after {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid var(--rule);
+    & li {
+      padding: 28px 24px 0;
+      border-left: 1px solid var(--rule);
+    }
+    & li:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+    & li:last-child {
+      padding-right: 0;
+    }
+    & h4 {
+      font: 600 19px/1.3 var(--fig);
+      letter-spacing: -0.01em;
+      margin: 24px 0 0;
+    }
+    & p {
+      font: 400 15px/1.5 var(--ui);
+      color: var(--soft);
+      margin: 6px 0 0;
+    }
+  }
+  & .px {
+    display: block;
+    width: 160px;
+    height: 90px;
+    max-width: 100%;
+    & g {
+      transition: opacity 0.3s calc(var(--c) * 28ms);
+    }
+    & .k-o {
+      fill: var(--accent);
+    }
+    & .k-y {
+      fill: var(--haldi);
+    }
+    & .k-g {
+      fill: var(--dhaniya);
+    }
+    & .k-i {
+      fill: var(--ink);
+    }
+    & .k-e {
+      fill: color-mix(in srgb, var(--ink) 11%, transparent);
+    }
+  }
+  & .after .out .px g {
+    opacity: 0;
+  }
+
+  /* ---------- Pricing: the one centred section, two tall cards ---------- */
+  & .pricing {
+    text-align: center;
+    & .lead,
+    & .p-under {
+      margin-inline: auto;
+    }
+  }
+  & .bill-row {
+    margin-top: 32px;
+  }
   & .price3 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2755,10 +3040,34 @@ html:has(.lg) {
       margin-top: 8px;
     }
 
-    & .rows > div {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 4px;
-      padding: 18px 0;
+    & .posters {
+      gap: 12px;
+    }
+    & .poster,
+    & .p-sms {
+      grid-column: span 12;
+      min-height: 0;
+      padding: 24px 20px;
+      border-radius: 24px;
+    }
+    & .sms {
+      font-size: 16px;
+    }
+    & .share-to {
+      justify-content: flex-start;
+      gap: 16px;
+    }
+    & .after li,
+    & .after li:first-child,
+    & .after li:last-child {
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 20px;
+    }
+    & .px {
+      height: 54px;
+    }
+    & .after-h {
+      margin: 40px 0 16px;
     }
 
     & .price3 {
@@ -2922,6 +3231,35 @@ html:has(.lg) {
   }
   100% {
     transform: none;
+  }
+}
+/* Coming next, played again on hover */
+@keyframes lg-mark {
+  from {
+    background-size: 0 100%;
+  }
+}
+@keyframes lg-slip {
+  0% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes lg-hop {
+  35% {
+    transform: translateY(-12px) rotate(-6deg);
+  }
+}
+@keyframes lg-tick {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes lg-px {
+  40% {
+    transform: translateY(-8px);
   }
 }
 @keyframes lg-fadein {
