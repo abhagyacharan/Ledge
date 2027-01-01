@@ -371,6 +371,8 @@ test("the chart's bars open a month", async ({ page }) => {
 test("the round button opens the sheet on the page's kind, and the type row switches", async ({
   page,
 }) => {
+  // Its own name each time, so a second try does not find the first one's entry.
+  const stream = `Launcher income ${Date.now()}`;
   await page.goto("/expenses/spending?y=2025&m=7");
   // On expense screens the round button logs a transaction instead of adding a task.
   await expect(page.getByRole("button", { name: /Quick add task/ })).toHaveCount(0);
@@ -392,16 +394,14 @@ test("the round button opens the sheet on the page's kind, and the type row swit
 
   // Logged from the Expenses tab, so the toast offers a way to see it.
   await setDate(dialog, "2025-07-04");
-  await dialog.getByLabel("Income stream").fill("Launcher income");
+  await dialog.getByLabel("Income stream").fill(stream);
   await choose(dialog, "Category", "Freelance");
   await dialog.getByLabel("Amount", { exact: true }).fill("1500");
   await save(dialog).click();
   await expect(toast(page)).toContainText("Added");
   await toast(page).getByRole("button", { name: "View" }).click();
   await expect(page).toHaveURL(/\/expenses\/income\?y=2025&m=7/);
-  await expect(
-    page.getByRole("button", { name: "Edit Launcher income", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: `Edit ${stream}`, exact: true })).toBeVisible();
 
   // The task quick add is still one key away.
   await page.keyboard.press("q");

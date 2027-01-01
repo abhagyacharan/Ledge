@@ -161,11 +161,13 @@ for (const scheme of SCHEMES) {
       await page.goto("/tasks");
       await page.keyboard.press("Control+k");
       await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
+      await page.waitForTimeout(400); // fading in: its colours are paler until it settles
       await audit(page, `the command palette (${scheme})`);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.keyboard.press("?");
       await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+      await page.waitForTimeout(400);
       await audit(page, `the shortcuts list (${scheme})`);
     });
   });
